@@ -14,6 +14,7 @@ describes:
   - back-end/tests/test_undoing_a_verdict.py
   - back-end/tests/test_what_a_role_may_change.py
   - back-end/utils/identity.py
+  - front-end/src/__tests__/noScreenComparesARole.test.ts
   - front-end/src/assets/types/datatypes.ts#OrganizationPlace
   - front-end/src/assets/types/datatypes.ts#PersonWithAccess
   - front-end/src/utils/api.ts#api
@@ -171,7 +172,9 @@ See [the organization document](../../implementation/data/organization-document.
 - The market read serves every row's answer for the person asking, `actionRefusals`, asked of the same rows the writes ask, of the role resolved once (`role_action_refusals` in [`back-end/api/markets.py`](../../../back-end/api/markets.py), E39/F01/S02): null where they may, else the archived rule's words where it refuses that row, else the row's sentence.
   `readOnlyReason` (`read_only_reason`) is set when the market is archived, or none of the table's changing rows is the person's.
 - **A screen offers a control only on the answer of the action it takes, through `mayTake` and `actionRefusal`** ([`front-end/src/utils/marketActions.ts`](../../../front-end/src/utils/marketActions.ts)); no screen reads the person's role, and Manage market's role helpers ([`front-end/src/utils/permissions.ts`](../../../front-end/src/utils/permissions.ts)) ask the row that gives each role.
-  `noScreenComparesARole.test.ts` fails on a source file that compares or ranks a market role, or reads the role the person holds.
+  [`noScreenComparesARole.test.ts`](../../../front-end/src/__tests__/noScreenComparesARole.test.ts) fails on a source file that compares or ranks a market role, or reads the role the person holds.
+  A rule written into a screen as well as the server is left behind by a change on the server, and the screen goes on offering the old one.
+  The `Market` type carries no `userRole`, so the type checker refuses a read of it, and the test's last pattern catches one written past the type.
   [The market frame](../../implementation/modules/market-frame.md) says `readOnlyReason` once, under the rail, on every page of the market, so a page whose controls are gone is never taken for broken; a page says only its own lock (T15).
   [The phase rail](../../implementation/modules/phase-rail.md) offers no move to someone the Move the phase row refuses, and still says where the market stands.
   It offers a remedy or a step, and its refused move's panel a remedy's link, only on the answer for the action that remedy or step takes, which [the guards](../../implementation/modules/guards.md) name with each blocker and [the market guide](../../implementation/modules/market-guide.md) with each phase's step: an Editor on a draft missing its dates is offered "Pick market dates", a Viewer is not (T142).

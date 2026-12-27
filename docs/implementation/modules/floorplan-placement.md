@@ -19,6 +19,7 @@ describes:
   - back-end/services/gridfs_service.py
   - back-end/services/placement_service.py
   - back-end/utils/pdf_converter.py
+  - front-end/src/__tests__/helpers/drawnByHand.ts
   - front-end/src/assets/types/datatypes.ts#FloorplanObject
   - front-end/src/assets/types/datatypes.ts#TableTypeObject
   - front-end/src/components/daymap/DayMap.vue
@@ -256,11 +257,13 @@ A section's legend swatch is its tint and hue with no out shade, since the expor
 It draws the working copy through [the drawing](#the-drawing) in `edit` mode and turns the pointer and the keys into the model's commands; it holds no table of its own.
 
 - **The model is [`useLayoutEditor.ts`](../../../front-end/src/components/layout/useLayoutEditor.ts)**, held by the page: the layout's working copy, never changed in place, the selection, and the commands `addTables`, `moveTables`, `turnTables`, `removeTables`, and for many at once `setSection`, `setType`, `duplicate`, `align`, `distribute`, `renumber` and `setSectionStyle`.
+  Each of these commands is one step of undo, and one that changes nothing is none.
   A new table takes its section's next number, a move stops where a centre meets the floorplan's edge and pushes a centre already outside it no further, a turn of several goes about the middle of the box they stand in ([`layoutSelection.ts`](../../../front-end/src/components/layout/layoutSelection.ts)), those carried past a wall coming back inside together (`shiftInside`), only a group wider or deeper than the hall then held table by table, and of one about its own centre, and a removal in a draft closes the gap in its section's numbers, so a section is always numbered 1 to N, as the save requires; on a layout that follows the plan a new table takes its section's lowest free number instead, and a removal leaves the other numbers alone ([above](#the-layout-page)).
   A selection's turn knob and R with Shift turn by one step, `ANGLE_STEP` of 15°, and a zone draft's knob and a point-to-point row's line from its last point hold to the same step from the page's axis, not from the angle before (item 16, D11).
   Positions are kept to 0.01 mm and turns to 0.001°, a hundredth of a millimetre or so at the end of a table (`roundMm`, `roundTurn`): tables that touch along a curve are each at their own angle, and kept any coarser a row's neighbours overlapped by more than 0.05 mm.
 - **Many tables at once**: tables put in another section are numbered after its own, in the order of the numbers they had, and the sections they left close their gaps; put in no section they lose their numbers.
   A duplicate stands one table depth and 300 mm down from its original, or, where that would cover a table or a no-table zone or leave the floorplan, at the next free place to the right of the selection, then to its left, then up the page (`duplicateOffset`, which judges turned tables as they stand, `shapesOverlap`), and is numbered on in its section.
+  The copies are made, and numbered, in the order of their originals' numbers, those of no section last.
   It steps to either side by the selection's width and 300 mm (`DUPLICATE_GAP_MM`), and up the page by one table depth and 300 mm.
   The search tries at most a hundred places each way; with none free the copies go one place down, right, left or up, the first of these that keeps every centre inside the floorplan, over what stands there, for the organizer to move, and down where none does, the move stopping at the floorplan's edge as any move does.
   `shapesOverlap` takes convex shapes, and shapes that only touch, or meet no deeper than its slack (0.001 mm unless told, which is float error), share no floor.
@@ -420,6 +423,8 @@ It draws the working copy through [the drawing](#the-drawing) in `edit` mode and
   Where two chosen points are so near that the path's rules take them as one, its spans no longer match the points, so the fit reads none of them.
   So a drawn path has no corner and stands within 12 px of the smoothed stroke, except where the hand turned tighter than the points can stand apart or drew more than 48 points' worth, and it is nothing but points for `smoothRuns`.
   Of the 300 random strokes of `aStrokeBecomesACurve.test.ts`, some are read as no straight line though drawn with no turn past 100° and no bend under 0.7 m radius, and none of those comes out with a corner.
+  Its strokes are made by [`drawnByHand.ts`](../../../front-end/src/__tests__/helpers/drawnByHand.ts), not recorded from a person: `hand` samples a true curve every 6 to 14 px, strays from it by a drift, a wobble and a tremor of 4, 2 and 1 px over 150, 60 and 25 px, all times `shake`, which every other one of the 300 sets to 1.5, and rounds to whole pixels, the press and the release taking no stray.
+  `optionsAt` there writes `STROKE_PX`'s numbers but `keep` out again, so a number changed in `layoutRow.ts` is changed there too.
   `poseOnPath` stands one table on a run: a chord of the path as long as the table is wide (`chordEnd`) gives its turn, held above -90° and at most 90° so a number never reads upside down.
   Beside the line the table stands to its side of the path and never across it; centred, its middle is on the path where the path is straight, and on a bend halfway between the furthest the path swings to either side of that chord.
   Beside the line, a table on the inside of a bend touches the path with its two back corners, and one on the outside with the middle of its back edge.

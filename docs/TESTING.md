@@ -267,8 +267,11 @@ A date used as data trips it too: write the date out, so it reads the same on ev
 
 A test's timeout is for a test that hangs, not one that is slow: a test whose work takes a second on an idle core sets its own, forty times that work, since Vitest's default 5 s fails it on a busy machine (ten workers on two cores).
 A test that mounts a screen with a timer unmounts it once the test ends, or the timer fires into a later test of its file on a run slow enough to reach it.
+A test that asserts which stack a configuration dials (Playwright's, the E2E suite's `fixtures.ts`, Vite's proxy) goes through [`helpers/aStackOfItsOwn.ts`](../front-end/src/__tests__/helpers/aStackOfItsOwn.ts), which sets only the stack variables the test names, so the stack of the machine running it does not leak in, and resets the modules before the load, since `stack()` in `e2e/helpers/stack.ts` keeps what it first computed.
+Its file calls `afterEach(restoreStackVars)`, and each such test takes `LOADS_A_CONFIG` as its timeout, since importing a whole configuration outlasts the 5 s default on a loaded machine.
 
 `pointer()` and `key()` in `aNoTableZoneIsADraftFirst.test.ts` advance the fake clock before they dispatch: Vue runs a later listener of an event only when that listener was attached before the millisecond the first one stamped on the event, and fake timers hold the clock still.
+`exportingVendors.test.ts` waits past that millisecond before it presses Enter on a filter just unfolded, since a picker's own listener stamps the event first, and the guard on the filters, attached in the same millisecond, would be skipped.
 
 A happy-dom unit test makes no network call.
 happy-dom would send an unstubbed request for real, to its page's address, `http://localhost:3000`, or to the app's `VITE_FLASK_HOST`, and log an `ECONNREFUSED` that names no test.
@@ -281,6 +284,8 @@ The same setup ([`setup.ts`](../front-end/src/__tests__/support/setup.ts)) blank
 A test that runs in Node (`@vitest-environment node`) has no window, and nothing refuses its `fetch`.
 
 happy-dom's `WheelEvent` keeps neither the modifier keys nor the pointer's place from its init, so a test that turns a wheel with them defines them on the event, as `aLayoutIsReadByHand.test.ts` does.
+happy-dom moves the focus only to an element in the document, so a test that asserts on `document.activeElement`, as `listFrame.test.ts` does, mounts with `attachTo: document.body`.
+With JavaScript evaluation off, happy-dom's default, a `<script src>` attached to the document is not fetched but gets an `error` event at once, so `humanCheck.test.ts` stubs `document.head.appendChild` to hold the loader's script out of the document and fires its `load` or `error` itself.
 A happy-dom test does not read a file of the repository through `new URL('./x', import.meta.url)`, which Vite rewrites into an asset URL, which is no `file:` URL: most resolve it from `process.cwd()`, which is `front-end/`, and `serialSpecs.test.ts` from `import.meta.dirname`.
 
 Configuration: `front-end/vitest.config.ts` with `happy-dom` environment.

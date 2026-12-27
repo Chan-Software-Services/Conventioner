@@ -169,6 +169,10 @@ Android's fallback, Roboto, drew a space of about 0.248 em, so each space of a h
 **Form controls do not inherit `font-family`.**
 The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css) gives `button`, `input`, `select` and `textarea` `font: inherit`, which lands on Outfit only because `body` names it: the same reset while `body` declared Inter would have made every control Inter and left the Outfit rules around them as they were, so `body` became Outfit first (E15/F01/S01).
 `font` is a shorthand and carries `line-height` too, and a control's height is its line box, so the reset pairs it with `line-height: normal`.
+[`everyControlRendersInOutfit.test.ts`](../front-end/src/__tests__/everyControlRendersInOutfit.test.ts) parses `base.css` and `main.css` as they ship, and holds that `body` names `--font-ui`, whose first family is Outfit, and that a rule of those two sheets gives each of the four controls `font: inherit`.
+It asks for the shorthand, which brings the size and the weight with the family, since a control left at the browser's own 13.3333px is as wrong as one left in Arial.
+It checks that the inheriting rule exists, not that nothing later overrides it, and for the controls it does not read a component's `<style>`: [`e2e/typography.spec.ts`](../front-end/e2e/typography.spec.ts) walks what the browser draws.
+It also fails on the word `Inter` in any `.css`, `.vue` or `.ts` file under `src` but itself, outside `/* */` and whole-line `//` comments, which may name it to say why it went.
 
 Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the three `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.
 The layout's SVG text (the map, its table and its row preview) and the printed layout's PNG name `Outfit` and `Merge One` in their own `font-family` attributes and font stacks, outside the CSS, and `textWidthPx` in [`front-end/src/components/layout/layoutDrawing.ts`](../front-end/src/components/layout/layoutDrawing.ts) defaults its `family` argument to `Outfit`, which measures the layout's words, the printed layout's among them.
@@ -200,6 +204,11 @@ Such a line sets `line-height: var(--leading)` itself, so a parent's line height
 ### Weight
 
 `400` and `600` only, both as real loaded faces. `500` reads as 400 at these sizes and just doubles the number of things to keep in step; `700` is heavier than this type wants.
+[`everyWeightIsALoadedFace.test.ts`](../front-end/src/__tests__/everyWeightIsALoadedFace.test.ts) fails on a `font-weight` in a `.css` or `.vue` file under `src` that no face `main.css` declares for its family covers, and on one other than 400 or 600.
+Both checks are needed, since Outfit's variable face covers every weight, so another one would creep in with nothing looking broken.
+It is read per family, since Merge One ships one weight and a bold Merge One heading is synthesised however many weights Outfit covers.
+A rule that sets a weight and names no family, or `inherit`, is measured against the body face.
+It does not see a weight set from TypeScript, by the `font` shorthand or by an SVG `font-weight` attribute, as the layout's text carries.
 
 **Weight does not inherit here.**
 The global reset in `base.css` gives every element `font-weight: 400`, so a span inside a 600 cell is 400 until it says otherwise.
@@ -511,6 +520,7 @@ Their inks are `--mm-black`, `--mm-text-muted-on-beige`, `--mm-text-link`, `--mm
 **A note stands on a faint green ground, never beside a rule** (T936).
 `.note` takes `--mm-tint-note` (`#eff5f3`, `--mm-green` at 8% over white), opaque so it reads the same on a white page and on a beige card, with no radius, as the import's tinted callouts take none.
 A note is a fact the page states about itself, neither an error nor a control.
+A caption under a row of a list is not one: [`PermissionRows.vue`](../front-end/src/components/PermissionRows.vue) styles its own `.caption`, since `.note` would put a ground behind a line on every row.
 A link in one is underlined, since colour alone does not set a link apart from the sentence around it (WCAG 1.4.1, axe's `link-in-text-block`).
 The market page's "Sign in" after "Already applied?" is underlined for the same reason.
 A table-share notice stands on `--mm-tint-attention-light` instead, over the note's green.
@@ -691,6 +701,7 @@ What an icon on a home screen then opens is the phone's to decide: on iOS 26 the
 
 An icon lives in [`front-end/src/components/icons/`](../front-end/src/components/icons/) as `Icon<Name>.vue`, a local SVG drawing in `currentColor` ([ADR 0015](adr/0015-the-app-owns-its-components.md)).
 An icon is added when a screen uses it, and [`everyIconIsUsed.test.ts`](../front-end/src/__tests__/everyIconIsUsed.test.ts) fails, naming the icon, for one that no source file outside the tests, the icons folder and the dev-only component library in `src/dev/` imports.
+It reads what a file imports, never a name, so an icon named only in a comment, or imported only by a line commented out, still fails.
 
 ## The primitive layer
 
@@ -1013,6 +1024,10 @@ The import and the start from a Google Form take their CSV on it, and a location
 | `.data-table` | `--one-line`                                                                            | A proposal (T200) for the six tables that each draw their own, and only Export vendors' preview wears it yet: a muted header, a rule between rows and the cells' padding, in a `<table>` whose columns are the screen's own. In a `ScrollBox` with `axis="x"`, a `label` naming the region and `.data-table-scroll` on its root, it scrolls sideways alone and never moves the page: the root keeps the border, the radius and the corners, and the box is a Tab stop while the table scrolls. A cell wraps; `--one-line` keeps each on one line, for a table read across, and on paper lets them wrap to the page, with each word whole and sizing its column, so a table whose longest words outgrow the paper runs off it. An address drawn by `EmailAddress` stays in its pieces there too.                                                                                                                                                                                                                                                                                                                                                                                        |
 | `.link-alone` | none                                                                                    | A link on a line of its own is a target: a line box `--target-min` tall, 44px on a phone, with no padding, so it still sits on its text.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
+[`everySelectWearsThePrimitive.test.ts`](../front-end/src/__tests__/everySelectWearsThePrimitive.test.ts) reads the source since no E2E spec reaches every select cheaply.
+It reads only `.vue` files, and only the rules of the select's own file, so a select drawn from a shared stylesheet or a parent's `:deep()` passes it.
+Nor does it see one drawn by a `style` attribute, by a class that `:class` names only through a variable, or by a rule that reaches it only by an id, an attribute or a plain `.field`, which it leaves unread because such a rule reaches the file's inputs too and may well set their padding.
+
 **A chip holds one line, its status and no more**: who made the status is not in it, but on a plain line after it at `--text-xs` in `--mm-text-muted`, beside the chip at a desk and under it, ending where it ends, on a phone, as Attendance's "Checked in 9:41 AM" and "by" an organizer's address (T501).
 A pill made for one line ran its words into its rounded ends when an address wrapped it to two, and stretched across the row though its first line was short.
 An application's status takes its chip and tone from `statusChip` in [`verdicts.ts`](../front-end/src/utils/verdicts.ts), never a solid fill, which once made a "Rejected" status and the "Approve instead" button beside it read as two pills of one kind, with nothing to say which was the verdict and which the action.
@@ -1217,8 +1232,10 @@ A convention nothing enforces is how the product got here. Seven checks, the fir
      Only a value that is not a token carries a `stylelint-disable`, with its reason on that declaration ([Spacing](#spacing)); the floorplan beta's own values did too, until it went (T257).
      The script refuses a disable with no reason, and one left with nothing to disable, as `reportDescriptionlessDisables` and `reportNeedlessDisables` in the config say.
      A legitimate value it refuses widens the patterns in `stylelint.config.js`, with an example in the test, rather than a disable comment.
-2. **A custom-property resolution check**, `src/__tests__/everyTokenResolves.test.ts`, fails the build when any `var(--x)` references a property nothing defines. This is the one that matters: `var(--mm-text-red)` is not a raw value, it is a well-formed reference to nothing, and it rendered the market-archive confirmation button as white text on a white dialog with no border for as long as it existed.
+2. **A custom-property resolution check**, `src/__tests__/everyTokenResolves.test.ts`, fails the build when any `var(--x)` in a `.css` or `.vue` file under `src` references a property nothing defines. This is the one that matters: `var(--mm-text-red)` is not a raw value, it is a well-formed reference to nothing, and it rendered the market-archive confirmation button as white text on a white dialog with no border for as long as it existed.
    Stylelint's `value-no-unknown-custom-properties` now refuses one in a style block too (T903), by the sheets it reads; this test stays the check of every reference, and of a fallback.
+   A property defined outside `base.css` and `main.css` is named in the test's `LOCALLY_DEFINED` list, not found by scanning every file for definitions: a token defined next to its only use is a local variable, and one defined in a component but used across the product is the bug the check exists to catch.
+   The same test fails when `base.css` and `main.css` define no token of a name in its `SCALE` list, which is written out in the test and not read from this file, so a step added here is added there too.
    **Never write `var(--mm-x, #fallback)`**, and the same test refuses one: a fallback on a defined token is a second definition waiting to drift, and on an undefined one it hides the bug.
 3. **A rendered-usage contrast sweep**, the contrast check of the screen sweeps ([`e2e/helpers/screenSweeps.ts`](../front-end/e2e/helpers/screenSweeps.ts)), walks each screen and fails on any text node below its AA threshold. The token test stays as well - it fails in milliseconds with a precise message when `base.css` changes, where the sweep would only say "something on the Applications screen went dark".
    It measures text as it is drawn: the colour's own alpha times every opacity up the chain, laid over the ground, since a line dimmed with `opacity: 0.8` drew the Vendors page's 4.59:1 green counts at 3.2:1 and passed while the sweep read colours alone (T162).

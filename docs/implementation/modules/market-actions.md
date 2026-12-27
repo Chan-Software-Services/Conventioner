@@ -161,6 +161,8 @@ Asked by:
 - `GET /markets/:id/assignment-csv`
 - `POST /markets/:id/vendor-export` and its `/preview`
 
+The buttons that ask them, the Vendors page's Export, the All view's Export and the Assignments page's Download CSV, show only to someone the row lets, not to everyone who can open the page: the default, Viewer, is Read's own, but a market that raises the row would otherwise offer a button the server refuses with a 403.
+
 ### Change Market Setup (`change-setup`)
 
 Default: Editor.

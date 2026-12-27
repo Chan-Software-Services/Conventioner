@@ -118,6 +118,7 @@ Covered by:
 - `application-form.spec.ts`
 
 "Add Discord username", beside "Add field" ([`FormBuilder.vue`](../../../front-end/src/components/application/FormBuilder.vue)), adds an optional Text question "Discord username" in one click, for a market that gives its vendors a role on Discord; the Discord card picks it up as the question that holds each vendor's username when the market connects ([the Discord connection](../../implementation/modules/discord.md#the-discord-card)).
+Its Key follows its label as that of any question added by hand does, until one is typed or the saved form is read again (`addDiscordUsername` starts its `keyTouched` flag false).
 The row of these adding controls (`.builder-actions`) wraps when it runs short of room, so the "Add from your file" field is never squeezed to nothing, and "Add field" takes the control height (`--control-height`) to stand level with that field beside it.
 It is not offered once the form has a Text question whose label names Discord.
 Covered by:

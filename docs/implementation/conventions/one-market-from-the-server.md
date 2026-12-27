@@ -38,7 +38,7 @@ The write itself names what it changes; there is no whole-market write ([ADR 000
 **Unsaved work is the editor's working copy, never layered on the store.**
 The plan keeps its own `setupObject` and `planIntakeMode`, and the form builder its own form.
 The editor writes, the store re-reads, and the working copy is reset from it; a re-read never overwrites a working copy that holds unsaved edits.
-A phase move once replaced the whole local market with the transition's response, which carries the setup as last saved, so advancing a phase silently discarded every unsaved edit, and Assign was then disabled for a reason the screen never stated.
+A phase move once replaced the whole local market with the transition's response, which then carried the setup as last saved, so advancing a phase silently discarded every unsaved edit, and Assign was then disabled for a reason the screen never stated.
 
 **A market-keyed read goes through `useServerRead`; no new read goes on a watch of a market id.**
 A read of something keyed by the market open (the market itself, a roster, a list, a vendor's account) is one keyed read, [`useServerRead`](../../../front-end/src/utils/useServerRead.ts): a move to another market drops what the last one showed in the same tick, an answer or a refusal for the market left never lands, and a write held through it keeps every read asked before it from landing ([reads keyed by market](../modules/market-store.md#reads-keyed-by-market), [ADR 0036](../../adr/0036-a-market-keyed-read-is-one-keyed-read.md)).
@@ -46,6 +46,8 @@ The reads still made by hand, outside it, the review's own queue and the market'
 Each screen once read on `watch(marketId, load)` and checked each answer by hand, nine guards under eight names or none, and where one was missing a late answer for the market just left landed under the next one's name.
 [`everyMarketReadIsKeyed.test.ts`](../../../front-end/src/__tests__/everyMarketReadIsKeyed.test.ts) fails, naming the file, on a `watch(` whose source names a market id outside the files it lists, each listed with why its watches are allowed (a reset of what is shown, a write resumed, the store opened, who is signed in asked again, or a read with its own guard: the review's queue and the history), or on more such watches in a file than it allows.
 A screen forgets what it showed on a move by a watch of its read's `key`, which the test does not match.
+It reads only a call named `watch` and only its source, from the syntax tree of each `.vue` script and `.ts` file under `src` outside the tests and `dev/`, so a comment or a string that says `watch(marketId` is no watch.
+It does not see a read in a `watchEffect`, in a `watch` imported under another name, or in the callback of a watch whose source names no market id, nor a watch of another ref that follows the market, nor a market id under another name than `marketId` or `market.id` (`planMarket?.id`).
 
 **Nothing about a market is stored in the browser.**
 The `localStorage` key `market` is gone, and [`noMarketInTheBrowser.test.ts`](../../../front-end/src/__tests__/noMarketInTheBrowser.test.ts) fails, naming the file, if any source file reads, writes or removes it again.
