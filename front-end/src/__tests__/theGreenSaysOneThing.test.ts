@@ -59,11 +59,17 @@ const SAYS_GOOD: Record<string, { why: string; rules: string[] }> = {
     why: 'a green text button',
     rules: ['.library-reviewed-open'],
   },
+  'views/CsvImportView.vue': {
+    why: "the import's tints",
+    rules: ['.import-restored', '.ledger-group-row', '.rail-unasked'],
+  },
+  'views/LoginView.vue': { why: 'success words', rules: ['.success-message'] },
   'views/PaymentsView.vue': { why: 'a summary figure', rules: ['.payments-summary-strong'] },
   'views/ResultView.vue': {
     why: 'the Assigned count and badge',
     rules: ['.count-badge--assigned', '.count-badge--assigned:hover:not(:disabled)'],
   },
+  'views/VendorsView.vue': { why: 'a summary figure', rules: ['.summary-strong'] },
 };
 
 const SAYS_GOOD_IN_SCRIPT: Record<string, { why: string; lines: string[] }> = {
@@ -71,17 +77,6 @@ const SAYS_GOOD_IN_SCRIPT: Record<string, { why: string; lines: string[] }> = {
     why: "the approved part of a chart's bar",
     lines: ["reviewer_approved: '--mm-green',"],
   },
-};
-
-const STILL_TO_TAKE_ITS_ROLE: Record<string, string> = {
-  'components/AppBar.vue': 'the current page and a hovered link',
-  'components/MarketBar.vue': "the open tab's line and dot",
-  'views/CsvImportView.vue': "the main button, beside the import's tints, which stay",
-  'views/LoginView.vue': 'the current mode, beside success words, which stay',
-  'views/MarketsView.vue': 'New market and a hovered market',
-  'views/OrganizationsView.vue': 'New organization',
-  'views/VendorsView.vue':
-    'hovered and open rows and the spinner, beside a summary figure, which stays',
 };
 
 function stylesOf(file: string): postcss.Root[] {
@@ -115,13 +110,7 @@ const naming = sourceFiles(SRC, ['.vue', '.ts'])
 
 describe('the green', () => {
   it('is named outside the style sheets only by the files listed here', () => {
-    expect(naming).toEqual(
-      [
-        ...Object.keys(SAYS_GOOD),
-        ...Object.keys(SAYS_GOOD_IN_SCRIPT),
-        ...Object.keys(STILL_TO_TAKE_ITS_ROLE),
-      ].sort(),
-    );
+    expect(naming).toEqual([...Object.keys(SAYS_GOOD), ...Object.keys(SAYS_GOOD_IN_SCRIPT)].sort());
   });
 
   it.each(Object.entries(SAYS_GOOD).map(([file, { why, rules }]) => ({ file, why, rules })))(
@@ -243,6 +232,55 @@ describe('a brand use', () => {
         color: 'var(--brand-ink)',
         'font-weight': '600',
       },
+    ],
+    ['New market', 'views/MarketsView.vue', '.new-market-button', BRAND_BUTTON],
+    [
+      'New market under the pointer',
+      'views/MarketsView.vue',
+      '.new-market-button:hover',
+      { background: 'var(--brand-fill-hover)' },
+    ],
+    [
+      'New market pressed',
+      'views/MarketsView.vue',
+      '.new-market-button:active',
+      { background: 'var(--brand-fill-pressed)' },
+    ],
+    ['New organization', 'views/OrganizationsView.vue', '.new-button', BRAND_BUTTON],
+    [
+      'New organization under the pointer',
+      'views/OrganizationsView.vue',
+      '.new-button:hover',
+      { background: 'var(--brand-fill-hover)' },
+    ],
+    [
+      'New organization pressed',
+      'views/OrganizationsView.vue',
+      '.new-button:active',
+      { background: 'var(--brand-fill-pressed)' },
+    ],
+    [
+      "the import's main button",
+      'views/CsvImportView.vue',
+      '.button-primary',
+      {
+        '--focus-border': 'var(--brand-focus)',
+        background: 'var(--brand-fill)',
+        color: 'var(--brand-ink)',
+        'border-color': 'var(--brand-edge)',
+      },
+    ],
+    [
+      "the import's main button under the pointer",
+      'views/CsvImportView.vue',
+      '.button-primary:hover:not(:disabled)',
+      { background: 'var(--brand-fill-hover)' },
+    ],
+    [
+      "the import's main button pressed",
+      'views/CsvImportView.vue',
+      '.button-primary:active:not(:disabled)',
+      { background: 'var(--brand-fill-pressed)' },
     ],
   ])('draws %s by the brand', (_what, file, selector, drawn) => {
     expect(drawnBy(file, selector)).toMatchObject(drawn);
@@ -368,6 +406,14 @@ describe('a mark', () => {
       "a spinner's turning part",
       'components/layout/FloorplanUploader.vue',
       '.progress-spinner',
+      { 'border-top-color': 'var(--mark)' },
+    ],
+    ['a hovered market', 'views/MarketsView.vue', '.previously-opened:hover', MARKED_EDGE],
+    ['a hovered vendor', 'views/VendorsView.vue', '.vendor-row-button:hover', MARKED_EDGE],
+    [
+      "the vendor list's spinner",
+      'views/VendorsView.vue',
+      '.spinner',
       { 'border-top-color': 'var(--mark)' },
     ],
   ])('draws %s in grey', (_what, file, selector, drawn) => {
