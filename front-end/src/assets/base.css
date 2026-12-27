@@ -101,7 +101,6 @@
   --bar-hover-underline: none;
   --bar-shade: var(--edge-shade-on-dark);
   --bar-sign: var(--mm-green);
-  --bar-halo: var(--focus-halo-on-dark);
   --bar-halo-inset: var(--focus-halo-on-dark-inset);
 
   --look-ground: var(--mm-white);

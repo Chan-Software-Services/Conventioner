@@ -729,7 +729,7 @@ There is one disabled look for every intent, in which a toggle that is on keeps 
 
 A button shows a grey outline inside its edge on `:focus-visible`, `--focus-border`, or the deep `--focus-border-on-fill` on a fill of its own colour or while it is on.
 `.add-row`, `.drag-handle` and the step header's `.step-button` wear the same outline.
-A link or any other stop shows the soft `--focus-halo`, and `--focus-halo-on-dark` on the dark bar.
+A link or any other stop shows the soft `--focus-halo`, and a tab of the dark bar `--bar-halo-inset`, inside its edge.
 A field shows no focus at all, only its caret: that was decided knowing a keyboard user loses the ring too, so do not add one.
 
 - **`btn-focus`** (`.btn`, `.btn:focus-visible` with `.add-row:focus-visible`, `.drag-handle:focus-visible`, `.step-button:focus-visible`, `button:focus-visible`, `[role='button']:focus-visible`): `outline: var(--focus-border-width) solid var(--focus-border)`, `outline-offset: var(--focus-border-offset)`.
@@ -741,7 +741,6 @@ A field shows no focus at all, only its caret: that was decided knowing a keyboa
 | Token | Value |
 | --- | --- |
 | `--bar-hover-underline` | `none` |
-| `--bar-halo` | `var(--focus-halo-on-dark)` |
 | `--bar-halo-inset` | `var(--focus-halo-on-dark-inset)` |
 | `--font-ui` | `Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif` |
 | `--font-display` | `'Merge One', sans-serif` |

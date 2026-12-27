@@ -89,7 +89,7 @@ import { settle } from './settle';
  * - Any other control focused by Tab draws the soft halo and no outline, so neither the old ring
  *   nor the browser's own is left anywhere; a control with no shadow of its own may have a box
  *   around it wear the halo. The halo is `--focus-halo` on a light ground and
- *   `--focus-halo-on-dark` on a dark one (the market bar's tabs).
+ *   `--focus-halo-on-dark-inset` on a dark one (the market bar's tabs).
  * - Both hug what they mark: the corners are rounded, and a text control with no fill or border is
  *   about as wide as its words, not the row it sits in.
  * - A dialog's window, which AppDialog focuses when no control in it is ready, draws no outline.

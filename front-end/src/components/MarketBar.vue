@@ -84,7 +84,6 @@ function linkFor(tab: MarketTab): string {
 }
 
 .market-bar-tab {
-  --focus-halo: var(--bar-halo);
   --focus-halo-inset: var(--bar-halo-inset);
   display: inline-flex;
   align-items: center;
@@ -106,7 +105,7 @@ function linkFor(tab: MarketTab): string {
 
 .market-bar-tab:focus-visible {
   border-radius: var(--radius-control);
-  box-shadow: var(--focus-halo);
+  box-shadow: var(--focus-halo-inset);
 }
 
 .market-bar-tab.active {
@@ -124,10 +123,6 @@ function linkFor(tab: MarketTab): string {
 
   .market-bar-tab {
     white-space: nowrap;
-  }
-
-  .market-bar-tab:focus-visible {
-    box-shadow: var(--focus-halo-inset);
   }
 }
 

@@ -7,7 +7,7 @@ import { expect, type Page } from '@playwright/test';
  * is meant to catch.
  */
 
-/** The halos' outer colours, as the browser computes `--focus-halo` and `--focus-halo-on-dark`. */
+/** The halos' outer colours, as the browser computes `--focus-halo` and `--focus-halo-on-dark-inset`. */
 const HALO = 'rgba(119, 116, 116, 0.35)';
 const HALO_ON_DARK = 'rgba(255, 255, 255, 0.35)';
 
