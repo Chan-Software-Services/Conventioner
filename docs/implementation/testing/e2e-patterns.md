@@ -14,6 +14,7 @@ describes:
   - front-end/e2e/helpers/mongoScript.ts
   - front-end/e2e/helpers/mongoSession.ts
   - front-end/e2e/helpers/networkSettles.ts
+  - front-end/e2e/helpers/pagesThrew.ts
   - front-end/e2e/helpers/phoneWindow.ts#inTheWindow
   - front-end/e2e/helpers/savedSignIns.ts
   - front-end/e2e/helpers/seeds.ts#SEED_MARKET_DATE
@@ -28,6 +29,7 @@ describes:
   - front-end/e2e/helpers/withUser.ts
   - front-end/e2e/pages/
   - front-end/e2e/serialSpecs.ts
+  - front-end/e2e/what-a-page-throws-is-kept.spec.ts
   - front-end/src/utils/utils.ts#getFormattedDate
 sources:
   - E21/F02/S02
@@ -116,6 +118,14 @@ Every `page`, and the page `withUser()` opens, is watched by [`helpers/browserSa
 The fixture's page attaches it when the test fails, and a `withUser()` page when its sign-in or body throws, headed with whose page it was; when the form sign-in behind a saved sign-in fails, its own context attaches what it said, headed "the saved sign-in of <email>", for `authenticatedPage` and `withUser()` alike; [`a-stalled-helper-says-why.spec.ts`](../../../front-end/e2e/a-stalled-helper-says-why.spec.ts) shows the `withUser()` page's attachment and the people-at-scale wait for quiet naming each API request still open and its age.
 That wait ([`helpers/peopleAtScale.ts`](../../../front-end/e2e/helpers/peopleAtScale.ts), `requestsWhile`) lets go of the requests the old page still had out when a reload or a `goto` inside it brings a new page, since Playwright reports neither their end nor their failure, and still waits for the new page's own.
 It fails after 15 seconds, or after the `within` its caller gives: the self-test gives it 2, since its stall is certain.
+Every test, passing or failing, also carries the errors its pages threw, attached to its result as `what the pages threw`, which CI's `e2e-results-shard-*` artifacts keep, and it fails nothing.
+The automatic fixture `whatThePagesThrew` ([`helpers/pagesThrew.ts`](../../../front-end/e2e/helpers/pagesThrew.ts)) hears every context of the test's browser, those the test opens itself included, until the test's own context has closed, and returns what it has heard so far to a test that asks.
+Each entry is `uncaught` (no code handled it), `logged` (printed bare with `console.error`), `caught` (printed after words) or `crash`, with its words, its first stack frames, its page's path and how many times it came.
+Beside the entries are Vue's unhandled-error warnings, the requests that failed and the ones aborted.
+The record holds 20 distinct errors, 10 warnings, 10 aborted requests and 10 failed ones (the first `net::ERR_NETWORK_CHANGED` beyond them too), so a full list may have had more.
+A test whose pages threw nothing attaches nothing, whatever its requests did.
+Three places are not heard: the browser [`helpers/classicBars.ts`](../../../front-end/e2e/helpers/classicBars.ts) launches for itself, [`helpers/stackReady.ts`](../../../front-end/e2e/helpers/stackReady.ts), which runs before any test, and a page opened in a `beforeAll`, which is heard only from the first test on.
+[`what-a-page-throws-is-kept.spec.ts`](../../../front-end/e2e/what-a-page-throws-is-kept.spec.ts) is its self-test, whose errors are thrown on purpose and say `fixture:`.
 `expectAccessible(state)` runs axe over the page as it stands and fails on any WCAG A or AA violation, one line per element as `rule (impact) target`; its configuration and why `color-contrast` is off are [the design language's](../../design-system.md#what-keeps-this-true).
 `settle(page)` ([`helpers/settle.ts`](../../../front-end/e2e/helpers/settle.ts)) waits, bounded, for CSS transitions to end, since a control mid-transition reports its passing paint rather than its own; every sweep calls it before it looks.
 The screen sweeps' tests are registered by `sweepTheScreens()`, so Playwright reports each under [`helpers/screenSweeps.ts`](../../../front-end/e2e/helpers/screenSweeps.ts), the line of its `test()` call, never the group's spec file; the describe title names the group, a screen's test runs each check as a step, `<check> at <width>x<height>`, and `npx playwright test e2e/screen-sweeps- --grep '<screen>'` runs the checks of the screens whose names match alone.
