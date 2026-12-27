@@ -216,7 +216,7 @@ With `fills` (T465, the public map's; false unless given, so Attendance draws as
 In a box under 30rem the slot and the zoom stand in a row under the map, their feet on one line, so a legend that wraps grows upward and the zoom never moves.
 In a box 30rem and wider the slot stands over the map's bottom-left corner and the zoom over its bottom-right, each 12px in, the slot no wider than the box less 10rem; narrower, both stand in a row under the map, 12px in from the box's sides and bottom.
 It holds no market state and reads no store and no API: each page hands it its own data.
-`theDayMap.test.ts` snapshots a day map without `fills` with `LayoutMap` stubbed, so the snapshot holds the day map's own markup alone.
+`theDayMap.test.ts` snapshots a day map without `fills` with `LayoutMap` stubbed, so the snapshot holds none of the drawing's markup.
 It counts the six `grid-template-areas` values in `DayMap.vue`'s styles, four without `fills` and two with it, none naming the switch.
 Its `floatingRects` test mocks the element boxes again after the mount, since the mount measures the map's box with the mock the second one replaces.
 

@@ -279,7 +279,7 @@ Its file calls `afterEach(restoreStackVars)`, and each such test takes `LOADS_A_
 `pointer()` and `key()` in `aNoTableZoneIsADraftFirst.test.ts` advance the fake clock before they dispatch: Vue runs a later listener of an event only when that listener was attached before the millisecond the first one stamped on the event, and fake timers hold the clock still.
 `exportingVendors.test.ts` waits past that millisecond before it presses Enter on a filter just unfolded, since a picker's own listener stamps the event first, and the guard on the filters, attached in the same millisecond, would be skipped.
 
-A test that stubs `vue-router` for a screen that follows its address holds the stubbed `route` in `reactive`, and has the stubbed `replace` write the query back, since a computed value that reads a plain object never runs again, and a `replace` that writes nothing leaves the screen on the address it had.
+A test that needs a screen to follow an address the screen itself writes, with `vue-router` stubbed, holds the stubbed `route` in `reactive`, and has the stubbed `replace` write the query back, as `theReviewToolbar.test.ts` does, since a computed value that reads a plain object never runs again, and a `replace` that writes nothing leaves the screen on the address it had.
 Unmounting the last app that uses a `vue-router` router puts its `currentRoute` back to the start location, so a test reads the query before `wrapper.unmount()`, as `theFilterBarsClearAll.test.ts` does.
 
 A happy-dom unit test makes no network call.
