@@ -1,0 +1,418 @@
+[
+  {
+    "name": "the same revision",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 200,
+    "refusal": null,
+    "stored": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 4, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    }
+  },
+  {
+    "name": "an older revision",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 2, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 2,
+    "status": 409,
+    "refusal": "stale",
+    "stored": null
+  },
+  {
+    "name": "one revision ahead",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 4, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 4,
+    "status": 409,
+    "refusal": "stale",
+    "stored": null
+  },
+  {
+    "name": "a body that names another revision than the request",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 9, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 200,
+    "refusal": null,
+    "stored": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 4, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    }
+  },
+  {
+    "name": "another location, starting counts and plan rule in the body",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [{"sectionId": "gold", "count": 2}], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-lower", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [{"sectionId": "gold", "count": 9}], "followsPlan": true, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 200,
+    "refusal": null,
+    "stored": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 4, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [{"sectionId": "gold", "count": 2}], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    }
+  },
+  {
+    "name": "a new scale with tables",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.02, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 200,
+    "refusal": null,
+    "stored": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 4, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.02, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    }
+  },
+  {
+    "name": "no scale and no tables",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": null, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": []
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": null, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": []
+    },
+    "revision": 3,
+    "status": 200,
+    "refusal": null,
+    "stored": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 4, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": null, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": []
+    }
+  },
+  {
+    "name": "tables with no scale",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": null, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": []
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": null, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 400,
+    "refusal": "uncalibrated",
+    "stored": null
+  },
+  {
+    "name": "numbers with a gap",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 3, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 400,
+    "refusal": "numbering",
+    "stored": null
+  },
+  {
+    "name": "past Draft, a table moved",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": true,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 200,
+    "refusal": null,
+    "stored": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 4, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 7000, "yMm": 5000, "rotation": 0}
+      ]
+    }
+  },
+  {
+    "name": "past Draft, a table added",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": true,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0},
+        {"id": "c", "sectionId": "gold", "number": 3, "tableTypeId": "six-foot", "xMm": 8000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 409,
+    "refusal": "settled",
+    "stored": null
+  },
+  {
+    "name": "past Draft, a table removed",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": true,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 409,
+    "refusal": "settled",
+    "stored": null
+  },
+  {
+    "name": "past Draft, tables renumbered",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": true,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 409,
+    "refusal": "settled",
+    "stored": null
+  },
+  {
+    "name": "past Draft, a table of another type",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": true,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "round", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 409,
+    "refusal": "settled",
+    "stored": null
+  },
+  {
+    "name": "past Draft, a table of another section",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": true,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "silver", "number": 1, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 409,
+    "refusal": "settled",
+    "stored": null
+  },
+  {
+    "name": "an older revision past Draft, a table added",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": true,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 2, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0},
+        {"id": "c", "sectionId": "gold", "number": 3, "tableTypeId": "six-foot", "xMm": 8000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 2,
+    "status": 409,
+    "refusal": "stale",
+    "stored": null
+  },
+  {
+    "name": "an older revision, tables with no scale",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": null, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": []
+    },
+    "settled": false,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 2, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": null, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 2,
+    "status": 409,
+    "refusal": "stale",
+    "stored": null
+  },
+  {
+    "name": "past Draft, numbers with a gap",
+    "held": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 2, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "settled": true,
+    "sent": {
+      "id": "fp-1", "locationId": "loc-upper", "revision": 3, "imageGridfsId": null, "imageWidth": 800, "imageHeight": 600, "scalePxPerUnit": 0.025, "startingCounts": [], "followsPlan": false, "zones": [], "sectionStyles": [],
+      "tables": [
+        {"id": "a", "sectionId": "gold", "number": 1, "tableTypeId": "six-foot", "xMm": 4000, "yMm": 5000, "rotation": 0},
+        {"id": "b", "sectionId": "gold", "number": 3, "tableTypeId": "six-foot", "xMm": 6000, "yMm": 5000, "rotation": 0}
+      ]
+    },
+    "revision": 3,
+    "status": 409,
+    "refusal": "settled",
+    "stored": null
+  }
+]
