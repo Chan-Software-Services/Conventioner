@@ -1081,7 +1081,7 @@ A button the grey would not show on sets `--focus-border` to `--focus-border-on-
 - the primary button, through `--brand-focus`, and each screen's own green button, on whose fill the grey is under 3:1;
 - the destructive button, whose fill is the grey itself;
 - a toggle that is on, whose own edge is the grey, so that focus is told from on;
-- the Vendors page's open row, whose own green border the grey would lie over at the same lightness.
+- the Vendors page's open row, whose own edge is the grey, so that focus is told from open.
 
 On a dark ground, the vendor drawer's and the save dialog's close, it is the plain grey, 3.36:1 on `--mm-black`.
 A text button, with no fill, no border and no padding, would have it lie over its words, so it sets `--focus-border-offset` to the border's width in its own rule, and the border runs 2px clear around its words: a vendor's name, a seat's Change, a history entry's toggle, Payments' sorts, the first of a form's steps, which starts at its header's edge.
@@ -1114,10 +1114,10 @@ A disabled toggle that is on keeps its grey edge and bold words, in the disabled
 The key on the tool that is on is white because anything fainter falls under AA on that green, and the key of a tool that cannot be used takes the disabled ink because `--mm-text-muted` reads 4.23 on the disabled control's beige.
 A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as a `--mm-green` square with a white check.
 **A tap shows on the control, never as the browser's box** (T142): `base.css` turns off the tap highlight, which flashed a square light-blue box over a tapped control whatever its shape, and a `.btn` shows its press itself, its pressed fill under `:active`, a step past its hover's ([a fill of its own](#the-contrast-contract)).
-The [Vendors page](business/flows/vendors.md)'s open vendor takes `--on-fill` inside a `--mark` border (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), a step darker under the pointer and held down as the toggle is; its words are black and keep their weight, its muted lines take `--mm-text-muted-on-beige`, and a focused row keeps its white ground and draws the grey border.
+The [Vendors page](business/flows/vendors.md)'s open vendor takes `--on-fill` inside a `--mark` border (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), a step darker under the pointer (`--on-fill-hover`), and held down it keeps that ground and moves 1px, as every vendor's row does, since its muted lines read 4.36:1 on `--on-fill-pressed`; its words are black and keep their weight, its muted lines take `--mm-text-muted-on-beige`, and a focused row keeps its white ground and draws the grey border.
 The Payments page's row whose drawer is open takes the `--mm-chip-positive` tint instead (`.payments-row--open` in [`PaymentsView.vue`](../front-end/src/views/PaymentsView.vue)), and a row under the pointer there takes `--mm-beige`, as a held seat does on the Assignments page.
-Inside either open row a chip keeps its ink on white, since the tint is a chip's own ground, and the muted lines, the address under a name and the date count, take `--mm-text-muted-on-beige`, since `--mm-text-muted` is 4.27:1 on the tint.
-`contrast.test.ts` holds the muted lines to both grounds and to the vendor row's hover.
+Inside either open row a chip keeps its ink on white, since the Payments tint is a chip's own ground and the Vendors beige is the neutral chip's, and the muted lines, the address under a name and the date count, take `--mm-text-muted-on-beige`, since `--mm-text-muted` is 4.27:1 on the tint and 4.23 on the beige.
+`contrast.test.ts` holds the muted lines to the tint and to every ground the vendor row's rules set.
 
 They were built in `E16/F04`, deliberately **after** `E16/F03` rewrote Market Setup, so they had a real consumer rather than a layout about to be replaced. **Nothing migrated onto them in that feature**: `E16/F05`-`F08` move one surface at a time.
 

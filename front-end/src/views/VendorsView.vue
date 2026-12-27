@@ -702,10 +702,6 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   background: var(--on-fill-hover);
 }
 
-.vendor-row--open .vendor-row-button:active {
-  background: var(--on-fill-pressed);
-}
-
 .vendor-row--open :is(.chip, .vendor-badge) {
   background: var(--mm-white);
 }

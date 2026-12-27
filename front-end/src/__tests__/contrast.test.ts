@@ -8,6 +8,8 @@ const AA_NORMAL = 4.5;
 
 const DESIGN_SYSTEM = readFileSync(resolvePath(process.cwd(), '../docs/design-system.md'), 'utf8');
 
+const VENDORS_VIEW = readFileSync(resolvePath(process.cwd(), 'src/views/VendorsView.vue'), 'utf8');
+
 const tokenHex = (name: string): string =>
   `#${resolve(name)
     .map((channel) => channel.toString(16).padStart(2, '0'))
@@ -696,8 +698,19 @@ describe("the open payment's row is legible on its tint", () => {
   });
 });
 
-describe("the open vendor's row is legible on the on ground and under the pointer", () => {
-  for (const ground of ['--on-fill', '--on-fill-hover']) {
+describe("the open vendor's row is legible on every ground it takes", () => {
+  const grounds = [
+    ...VENDORS_VIEW.matchAll(
+      /\.vendor-row--open \.vendor-row-button[^{]*\{[^}]*background:\s*var\((--[\w-]+)\)/g,
+    ),
+  ].map((rule) => rule[1]);
+
+  it('its grounds are the on ones', () => {
+    expect(grounds).toContain('--on-fill');
+    expect(grounds.every((ground) => ground.startsWith('--on-fill'))).toBe(true);
+  });
+
+  for (const ground of grounds) {
     it(`its muted lines are legible on ${ground}`, () => {
       const fill = resolve(ground);
       expect(contrast(inkOn('--mm-text-muted-on-beige', fill), fill)).toBeGreaterThanOrEqual(
