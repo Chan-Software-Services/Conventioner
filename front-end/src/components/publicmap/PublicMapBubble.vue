@@ -1,29 +1,12 @@
 <script setup lang="ts">
-/**
- * The public map's speech bubble at a desk (T465): the card of the table picked, standing in the
- * hall at that table, its tail on it, where `placeBubble` puts it (up and to the right by default,
- * to the left near the hall's right edge, under the table near its top, always inside the hall, and
- * clear of what floats over the hall where it has room).
- *
- * Its root is a layer the hall's size, the live region the card is announced in, which stays while
- * the bubble comes and goes; the bubble is drawn only while it has an anchor. It places itself again
- * when its anchor changes, when the page bumps `moved` (on the day map's `viewed`, as the map pans
- * and zooms), and when the hall or the bubble is resized; there is no animation-frame loop. It hides
- * while its table is out of view, and keeps a press and a wheel on it to itself, so pressing it
- * never pans the map under it. It says where it opened by `data-side`, `data-vert` and `--tail-x`.
- */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { SeatHalf } from '@/components/layout/layoutDrawing';
 import { edgesIn, placeBubble, type BubblePlace } from './bubblePlacement';
 
 const props = defineProps<{
-  /** The table, or its half, the bubble speaks for; null draws no bubble. */
   anchor: { tableId: string; half: SeatHalf } | null;
-  /** Where a table, or a half of it, is drawn on the screen now; null when it is not drawn. */
   locate: (tableId: string, half: SeatHalf) => DOMRect | null;
-  /** Where what floats over the hall (its zoom, its legend) is drawn on the screen now. */
   clearOf: () => readonly DOMRect[];
-  /** Bumped by the page whenever the map shows another part of the hall. */
   moved: number;
 }>();
 
@@ -52,7 +35,6 @@ function place() {
   );
 }
 
-// After the render, so a bubble just drawn, and a table just drawn elsewhere, are measured.
 watch(() => [props.anchor?.tableId, props.anchor?.half, props.moved], place, { flush: 'post' });
 
 const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
@@ -62,7 +44,6 @@ onMounted(() => {
   place();
 });
 
-// The bubble itself comes and goes with its anchor: its own size is watched while it is drawn.
 watch(
   bubble,
   (now, before) => {
@@ -104,7 +85,6 @@ onBeforeUnmount(() => resized?.disconnect());
 </template>
 
 <style scoped>
-/* The hall's box, over the map; only the bubble in it takes a press. */
 .public-map-bubble-layer {
   position: absolute;
   inset: 0;
@@ -130,8 +110,6 @@ onBeforeUnmount(() => resized?.disconnect());
   visibility: hidden;
 }
 
-/* The tail: a square turned a quarter on its corner, its two outer sides edged as the bubble is,
-   its point on the table at `--tail-x`; under the bubble when it opens up, over it when down. */
 .public-map-bubble::after {
   content: '';
   position: absolute;

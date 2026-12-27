@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * One chosen reviewer, as the Reviewers panel says them in its line and lists them in its dialog:
- * their address, "(you)" on the reader's own, and a chip on one who no longer holds a role on the
- * market, dealt nothing until an Admin removes them (E38/F07/S02).
- */
 import { computed } from 'vue';
 import type { ReviewTeam } from '@/assets/types/datatypes';
 import EmailAddress from '@/components/EmailAddress.vue';

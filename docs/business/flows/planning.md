@@ -130,8 +130,9 @@ Covered by:
 1. Choose "I collect applications elsewhere" ("You import a spreadsheet of the responses you already have.") or "Vendors apply on this market's page" (the form goes live on the market's vendor page, `/<market-slug>/vendor`, while applications are open, and the market page, `/<market-slug>`, calls for applications); the create-market dialog asked first, so one is already chosen.
 2. It saves at once, and is greyed out once the market leaves Draft: "This is fixed once a market leaves draft, because changing it would strand whatever the previous choice produced."
 
-Under it, "Draft from a Google Form's responses" opens the start from a Google Form ([G2](starting-from-a-google-form.md#g2-from-an-existing-draft)) and leaves this choice as it is.
+Under it, "Draft from a Google Form's responses" opens the start from a Google Form ([G2](starting-from-a-google-form.md#g2-from-an-existing-draft)) and leaves this choice as it is, since drafting from one serves either way of applying.
 A help line under the button says, by the choice above as it is clicked, that it drafts the market's dates, tiers and questions and imports no one, and how vendors come in after: on the market's page, or by Import responses, the phase rail's next step, once the market is ready (T205).
+A draft with no intake mode stored reads as imported applications, as the server reads it.
 A market whose vendors are imported has applicant pages that answer exactly as a nonexistent market's ([a gated market answers as absent](../rules/a-gated-market-answers-as-absent.md)).
 Covered by:
 
@@ -142,8 +143,9 @@ Covered by:
 
 **Status:** Works (T257): a location's floorplan, its scale, its table types and no-table zones, and tables placed one at a time, as rows along a drawn line, or filling an area, then moved, turned, duplicated, lined up, renumbered and removed, one or several at a time, by pointer or by keyboard, moved and turned after Draft, read on a phone and exported as a PNG; walked whole, from a new market's two halls to the Assignments page naming a moved table's vendor, by `a-layout-is-the-plans-tables.spec.ts`.
 It replaced the floorplan beta, a wizard whose save nothing read again.
-Under Section setup's rows, each named location offers "Lay out Upper Hall", or "Open Upper Hall's layout · 49 tables" once it has one; a location with no name offers nothing until it has one, and a person who may not change the setup is offered only the layouts it has, to read; past Draft a person who may is offered "Lay out Upper Hall" too, since a layout started then follows the plan ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)).
+Under Section setup's rows, each named location offers "Lay out Upper Hall", or "Open Upper Hall's layout · 49 tables" once it has one; a location with no name offers nothing until it has one, nor does one with no id, as a location stored before ids has until a write or the migration gives it one, and a person who may not change the setup is offered only the layouts it has, to read; past Draft a person who may is offered "Lay out Upper Hall" too, since a layout started then follows the plan ([ADR 0034](../../adr/0034-a-layout-started-after-draft-follows-the-plan.md)).
 Opening one saves the plan's pending edits first, then goes to `/markets/<id>/layout/<location>`, under the Market Setup tab; `/markets/<id>/layout` opens the first location's, and the floorplan beta's old address, `/markets/<id>/floorplan`, lands there too.
+The save comes first so that the server holds the location before its layout begins; a plan that cannot change offers each as a plain link.
 
 1. **Upload:** "Drop the floorplan's image or PDF here, or choose a file", the app's one drop zone, with "Upload the venue's floorplan for Upper Hall to start." beside it.
    PNG, JPG, WebP or PDF up to 4 MB: a larger image is made smaller first, a larger PDF is refused ("This PDF is larger than 4 MB. Export the page with the plan on it as a PNG or a smaller PDF."), and so are a PDF of more than 20 pages and one that cannot be read ("Venue plan.pdf could not be read as a PDF."), each said as an alert; a PDF of several pages shows the page chosen with "Use page N".
@@ -213,8 +215,10 @@ Covered by:
 
 **Status:** Works, as changed by E31/F01: the setup no longer changes after Draft (read from the code: `setup_lock_reason` in `back-end/api/markets.py`; `what-to-show-and-when.spec.ts`, "past draft the setup is settled, and a form market imports nothing").
 Once the market leaves Draft every card on Market Setup is disabled under one line: "The setup is settled: it cannot change once applications have opened, because applicants and the table allocation rely on it." (on the Google Form path, "once its responses have been imported").
+One `<fieldset>` around the cards disables their form controls, so a card added later has its buttons and fields disabled without asking.
+Add rows, row removes, date removes and drag handles are not drawn there, rather than drawn disabled, and the calendar's days stay, as the record, but no longer answer the pointer.
 While nobody has applied it adds the way back: "While no one has applied, go back to draft to change it: Reopen for editing, under More… on the phase rail."
-The Application form card is not shown past Draft.
+The Application form card is guidance for building the form, which a record has no use for, so it is not drawn past Draft, nor for a person who may not change the setup.
 On an archived market every page is read only, and says so (bug 30).
 A person who may change nothing finds every card disabled too, and reads why once, above the page ([what each role may do](../rules/what-each-role-may-do.md)); the plan's own line says only that the setup settled (T15).
 
