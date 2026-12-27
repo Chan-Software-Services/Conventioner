@@ -85,7 +85,8 @@ test.describe('on the result of a test that does not ask for the record', () => 
 
   test.afterAll(() => {
     const attached = ran.attachments.find(({ name }) => name === 'what the pages threw');
-    const record = JSON.parse(String(attached?.body)) as ThrownRecord;
+    expect(attached, 'the record is attached to the result').toBeDefined();
+    const record = JSON.parse(String(attached!.body)) as ThrownRecord;
     expect(record.threw).toContainEqual(
       expect.objectContaining({
         kind: 'caught',
