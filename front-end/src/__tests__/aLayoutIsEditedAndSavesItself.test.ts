@@ -5,7 +5,12 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloorplanObject, FloorplanTable } from '@/assets/types/datatypes';
-import { SAVE_FAILED, STALE_LAYOUT, type SavedLayout } from '@/components/layout/layoutSave';
+import {
+  SAVE_FAILED,
+  STALE_LAYOUT,
+  type SavedLayout,
+  type SaveIds,
+} from '@/components/layout/layoutSave';
 import { useLayoutEditor } from '@/components/layout/useLayoutEditor';
 import { OFFLINE_MESSAGE } from '@/utils/api';
 
@@ -45,21 +50,30 @@ function aServer(revision = 3) {
     waiting: [] as { resolve: () => void; reject: (err: unknown) => void }[],
     held: false,
     stored: null as FloorplanObject | null,
-    anotherTabSaves(layout: FloorplanObject) {
+    storedSaveId: undefined as string | undefined,
+    knowsSaveIds: true,
+    takes(layout: FloorplanObject, saveId?: string) {
       server.revision += 1;
       server.stored = layout;
+      server.storedSaveId = server.knowsSaveIds ? saveId : undefined;
+    },
+    anotherTabSaves(layout: FloorplanObject) {
+      server.takes(layout, 'the-save-of-another-tab');
       return layout;
     },
-    saveOnUnload(layout: FloorplanObject, read: number) {
-      if (read === server.revision) server.anotherTabSaves(layout);
+    saveOnUnload(layout: FloorplanObject, read: number, { saveId, followsSaveId }: SaveIds) {
+      const follows =
+        read + 1 === server.revision &&
+        followsSaveId !== undefined &&
+        followsSaveId === server.storedSaveId;
+      if (read === server.revision || follows) server.takes(layout, saveId);
       return true;
     },
-    save: vi.fn((layout: FloorplanObject, read: number): Promise<SavedLayout> => {
+    save: vi.fn((layout: FloorplanObject, read: number, ids: SaveIds): Promise<SavedLayout> => {
       server.sent.push({ layout, revision: read });
       const answer = () => {
         if (read !== server.revision) throw refused(409, STALE_LAYOUT);
-        server.revision += 1;
-        server.stored = layout;
+        server.takes(layout, ids.saveId);
         return { floorplan: { ...layout, revision: server.revision }, sections: [] };
       };
       if (!server.held) {
@@ -476,28 +490,33 @@ describe('the save queue', () => {
     expect(editor.saveState.value).toBe('saved');
   });
 
-  it('as the page goes with a write out, names the revision that write will leave', async () => {
+  it('as the page goes with a write out, names the revision it read and the save it follows', async () => {
     const server = aServer();
-    const onUnload: { revision: number; x: number }[] = [];
+    const onUnload: { revision: number; x: number; ids: SaveIds }[] = [];
     const editor = useLayoutEditor({
       save: server.save,
-      saveOnUnload: (layout, revision) => {
-        onUnload.push({ revision, x: layout.tables[0].xMm });
+      saveOnUnload: (layout, revision, ids) => {
+        onUnload.push({ revision, x: layout.tables[0].xMm, ids });
         return true;
       },
     });
     editor.adopt(aLayout([table('a', 'gold', 1)]));
     editor.moveTables(['a'], 100, 0);
     expect(editor.sendOnUnload()).toBe(true);
-    // Nothing out: the layout as it stands, at the revision read.
-    expect(onUnload.at(-1)).toEqual({ revision: 3, x: 5100 });
+    expect(onUnload.at(-1)).toMatchObject({ revision: 3, x: 5100 });
+    expect(onUnload.at(-1)!.ids.followsSaveId).toBeUndefined();
 
     server.held = true;
     await settle();
     editor.moveTables(['a'], 100, 0);
     editor.sendOnUnload();
-    // The write that is out most likely lands first and makes the revision 4.
-    expect(onUnload.at(-1)).toEqual({ revision: 4, x: 5200 });
+    const saveOut = server.save.mock.lastCall![2].saveId;
+    expect(onUnload.at(-1)).toMatchObject({
+      revision: 3,
+      x: 5200,
+      ids: { followsSaveId: saveOut },
+    });
+    expect(new Set([...onUnload.map((sent) => sent.ids.saveId), saveOut])).toHaveLength(3);
   });
 
   it('as the page goes with a write out of a copy it dropped, names the revision it read', async () => {
@@ -565,6 +584,44 @@ describe('the save queue', () => {
       editor.sendOnUnload();
 
       expect(server.stored!.tables.map((held) => held.yMm)).toEqual([14_000, 5000]);
+    });
+
+    it("leaves another tab's save standing when that one followed its own", async () => {
+      const { editor, server } = await aTabWithItsSaveOut();
+      editor.moveTables(['a'], 0, 9000);
+      server.waiting[0].resolve();
+      const theirs = server.anotherTabSaves(aLayout([table('a', 'gold', 1, 5000, 20_000)]));
+
+      editor.sendOnUnload();
+
+      expect(server.stored).toEqual(theirs);
+    });
+
+    it("follows no save once it took the server's layout", async () => {
+      const server = aServer();
+      server.held = true;
+      const saveOnUnload = vi.fn<typeof server.saveOnUnload>(() => true);
+      const editor = useLayoutEditor({ save: server.save, saveOnUnload });
+      editor.adopt(aLayout([table('a', 'gold', 1)]));
+      editor.moveTables(['a'], 100, 0);
+      await settle();
+      editor.reload(aLayout([table('a', 'gold', 1)], 9));
+      editor.moveTables(['a'], 100, 0);
+
+      editor.sendOnUnload();
+
+      expect(saveOnUnload.mock.lastCall![2].followsSaveId).toBeUndefined();
+    });
+
+    it('on a server that knows no save ids, writes only over the revision it read', async () => {
+      const { editor, server } = await aTabWithItsSaveOut();
+      server.knowsSaveIds = false;
+      editor.moveTables(['a'], 0, 9000);
+
+      server.waiting[0].resolve();
+      editor.sendOnUnload();
+
+      expect(server.stored!.tables.map((held) => held.yMm)).toEqual([5000, 5000]);
     });
   });
 

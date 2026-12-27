@@ -65,6 +65,30 @@ test.describe('A layout tab that closes with its save out', () => {
     expect(await storedTables(request, market.marketId)).toEqual(theirs);
   });
 
+  test('keeps its last table when its own save landed first', async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const market = await seedLayout(request, BACKEND_URL, TEST_USER.email, TEST_USER.password, {
+      metresAcross: 30,
+      tables: [{ section: 'sec-gold', at: [6000, 6000] }],
+    });
+    const closing = new LayoutPage(await page.context().newPage());
+    await closing.goto(market.marketId, market.upper.id);
+    await expect(closing.tables).toHaveCount(1);
+
+    const save = await holdTheNextSave(closing.page);
+    await closing.toolAdd.click();
+    await closing.clickAt([20_000, 6000]);
+    await save.sent();
+    await closing.clickAt([20_000, 12_000]);
+    await expect(closing.tables).toHaveCount(3);
+    expect(await save.reachesTheServerUnanswered()).toBe(200);
+    await closing.page.close();
+
+    await expect.poll(() => storedTables(request, market.marketId)).toHaveLength(3);
+  });
+
   test('keeps its last move when its save was refused for the setup being settled', async ({
     authenticatedPage: page,
     request,
