@@ -8,6 +8,7 @@ from typing import List, Literal, Optional, Dict, Any, Tuple
 from pydantic import (
     BaseModel, ConfigDict, Field, PrivateAttr, computed_field, field_validator, model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 from datetime import datetime
 
 logger = logging.getLogger(__name__)
@@ -952,6 +953,7 @@ class FloorplanObject(BaseModel):
     id: str = Field(default_factory=new_id)
     location_id: Optional[str] = None
     revision: int = 0
+    save_id: SkipJsonSchema[Optional[str]] = Field(default=None, exclude=True)
     image_gridfs_id: Optional[str] = None
     image_width: Optional[int] = None
     image_height: Optional[int] = None

@@ -51,6 +51,7 @@ Conventioner runs a vendor market from applications to the door, in production a
   A worktree's stack and ports come from its [treehouse slot](scripts/README-treehouse.md).
 - **The whole E2E suite**: `./scripts/seed_fixture.sh` (a team worker's `team-stack seed`) then `cd front-end && npm run test:e2e`, on a running stack: the seed never starts one.
   The seed empties the stack's database, so it refuses unless it is told the stack: the slot it sits in, the exported `team-stack env` or `th-compose.sh ports`, or `--primary` in the primary checkout ([why](docs/TESTING.md#quick-start-seed-fixture)).
+- **The scripted walk of the app's screens**: `cd front-end && npm run tiles -- capture --out <dir>`, on a running, seeded stack ([the visual pass](docs/implementation/testing/the-visual-pass.md)).
 - The whole back-end suite: `cd back-end && python -m pytest tests/ -v`, with both `requirements.txt` and `requirements-dev.txt` installed.
   Its real-MongoDB suite, which skips there: `scripts/real-mongo-test.sh`, which starts a MongoDB of its own and removes it; never start one for it by hand with `docker run` ([why](docs/TESTING.md#the-real-mongodb-suite)).
   The whole front-end unit suite: `cd front-end && npm run test:unit`.

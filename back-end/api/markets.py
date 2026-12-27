@@ -69,6 +69,7 @@ from market_documents import (
     market_doc_key,
     market_from_document,
     leave_out_what_no_read_serves,
+    SAVE_ID_KEY,
 )
 from market_write import (
     MARKET_CHANGED, MarketChanged, MarketNotFoundError, document_as_read, write_market,
@@ -2367,6 +2368,14 @@ def _setup_as_held(
     return held
 
 
+def stored_plan(plan: SetupObject) -> Dict[str, Any]:
+    document = convert_keys_to_camel_case(plan.model_dump())
+    for row, floorplan in zip(document["floorplans"] or [], plan.floorplans or []):
+        if floorplan.save_id is not None:
+            row[SAVE_ID_KEY] = floorplan.save_id
+    return document
+
+
 def prepared_plan(
     market: Market, body: Dict[str, Any], *,
     floorplans: Optional[List[FloorplanObject]] = None,
@@ -2390,7 +2399,7 @@ def prepared_plan(
     refused = _plan_refusal(plan)
     if refused:
         raise BadRequestError(refused)
-    update: Dict[str, Any] = {market_doc_key("setup_object"): convert_keys_to_camel_case(plan.model_dump())}
+    update: Dict[str, Any] = {market_doc_key("setup_object"): stored_plan(plan)}
 
     if body.get("intakeMode") is not None:
         try:

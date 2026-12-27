@@ -420,7 +420,7 @@
     "front-end/src/__tests__/aLayoutHasAnAddress.test.ts": 3,
     "front-end/src/__tests__/aLayoutIsCalibratedByALine.test.ts": 3,
     "front-end/src/__tests__/aLayoutIsCalibratedByKeyboard.test.ts": 7,
-    "front-end/src/__tests__/aLayoutIsEditedAndSavesItself.test.ts": 21,
+    "front-end/src/__tests__/aLayoutIsEditedAndSavesItself.test.ts": 19,
     "front-end/src/__tests__/aLayoutIsReadByHand.test.ts": 22,
     "front-end/src/__tests__/aLayoutIsReadOnAPhone.test.ts": 12,
     "front-end/src/__tests__/aLayoutStartedAfterDraftFollowsThePlan.test.ts": 15,

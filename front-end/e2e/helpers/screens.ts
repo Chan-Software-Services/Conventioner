@@ -14,6 +14,7 @@ import {
 import { mongoEval } from './mongo';
 import { createApplicantLoginChallenge } from './seedApplicantMarket';
 import { loginViaApi, UPPER_HALL_SECTIONED_TABLES, UPPER_HALL_TABLES } from './seeds';
+import { askToConnect } from './connectAnApp';
 import { letVendorsCheckThemselvesIn } from './selfCheckIn';
 import { HUMAN_CHECK_TOKEN } from './humanCheck';
 import { calendarToday } from './vendorSignIn';
@@ -22,6 +23,7 @@ import {
   LATER_IMPORT,
   SCREENS_EDITOR,
   SCREENS_INVITEE,
+  SCREENS_APP_OWNER,
   type TheScreensSeed,
 } from './seedTheScreens';
 import { settle } from './settle';
@@ -61,6 +63,7 @@ export type Who =
   | 'no organization'
   | 'approved newcomer'
   | 'invitee'
+  | 'app owner'
   | 'club'
   | 'applicant'
   | 'nobody';
@@ -808,6 +811,25 @@ export const SCREEN_GROUPS = {
         await page.goto(`/organizations/approval${tokenOf(link)}`);
         await visible(page, 'approval-link-form');
       },
+    },
+    {
+      name: 'the consent screen for a connecting app',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: async (page) => {
+        const { consentPath } = await askToConnect(page.request, APP_API, {
+          scope: 'markets:read markets:write',
+          state: 'the-screens',
+        });
+        await page.goto(consentPath);
+        await visible(page, 'connect-heading');
+      },
+    },
+    {
+      name: 'Connected apps, one app connected',
+      who: 'app owner',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/account/connected-apps'), 'connected-app-row'),
     },
     {
       // Someone with no market yet whom two invitations wait for: the line above the first-time
@@ -2045,6 +2067,18 @@ export const SCREEN_GROUPS = {
       open: at(fixed('/no/such/page'), 'page-not-found'),
     },
     {
+      name: 'the refused connection',
+      who: 'nobody',
+      sizes: PUBLIC,
+      open: at(fixed('/connect/refused?reason=client'), 'connect-refused-reason'),
+    },
+    {
+      name: 'the Discord return page, reached without a connection',
+      who: 'organizer',
+      sizes: FITS_A_PHONE,
+      open: at(fixed('/discord/connected'), 'discord-connected-error'),
+    },
+    {
       // A market's public map, signed out (T422, T465): one sheet filling the window on the
       // app's white, the map side holding the market's name, the day and hall selects at its
       // top right and North Wing's hall filling the rest, its section legend and zoom at the hall's
@@ -2362,6 +2396,7 @@ export async function signIn(page: Page, who: Who, seed: TheScreensSeed): Promis
     editor: SCREENS_EDITOR,
     'no organization': NO_ORG_USER,
     invitee: SCREENS_INVITEE,
+    'app owner': SCREENS_APP_OWNER,
     club: seed.approvalClub,
     'approved newcomer': seed.approvedNewcomer,
   }[who];

@@ -118,8 +118,9 @@ const ownSections = () =>
   );
 
 const editor = useLayoutEditor({
-  save: (layout, revision) => saveLayout(marketId.value, layout, revision),
-  saveOnUnload: (layout, revision) => saveLayoutOnUnload(marketId.value, layout, revision),
+  save: (layout, revision, ids) => saveLayout(marketId.value, layout, revision, ids),
+  saveOnUnload: (layout, revision, ids) =>
+    saveLayoutOnUnload(marketId.value, layout, revision, ids),
   onSaved: () => void refresh(),
   draft: () => !settled.value,
   may: () => editable.value,

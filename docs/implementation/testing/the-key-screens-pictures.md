@@ -16,7 +16,7 @@ describes:
 
 Ten key screens have a picture of each kept in git, and an end-to-end spec fails on any pixel that changes.
 It catches what no other check measures: spacing, a corner, a shadow or a shift of colour that nobody planned.
-The decision to keep them this way is [ADR 0056](../../adr/0056-the-key-screens-pictures-are-drawn-in-a-pinned-container.md).
+The decision to keep them this way is [ADR 0057](../../adr/0057-the-key-screens-pictures-are-drawn-in-a-pinned-container.md).
 
 ## The parts
 

@@ -92,6 +92,9 @@ STALE_LAYOUT = "This layout changed elsewhere. Reload to see the latest."
 STANDARD_TABLE_TYPE = {"name": "Standard 6 ft", "width_mm": 1830, "depth_mm": 760}
 
 
+SAVE_ID_MAX_LENGTH = 64
+
+
 class StaleLayout(Exception):
     pass
 
@@ -103,13 +106,32 @@ def _revision(data: Dict[str, Any]) -> Optional[int]:
     return revision
 
 
+def _save_id(data: Dict[str, Any], field: str) -> Optional[str]:
+    save_id = data.get(field)
+    if save_id is None:
+        return None
+    if not isinstance(save_id, str) or not save_id.strip() or len(save_id) > SAVE_ID_MAX_LENGTH:
+        raise BadRequestError(f"{field} must be a short text")
+    return save_id
+
+
+def _stands_where_the_save_read_it(
+    held: FloorplanObject, revision: int, follows_save_id: Optional[str],
+) -> bool:
+    if held.revision == revision:
+        return True
+    return (follows_save_id is not None and held.save_id == follows_save_id
+            and held.revision == revision + 1)
+
+
 def _stored_layout(
     stored: Optional[SetupObject], floorplan: FloorplanObject, revision: int,
+    follows_save_id: Optional[str],
 ) -> Optional[FloorplanObject]:
     floorplans = (stored.floorplans if stored else None) or []
     for held in floorplans:
         if held.id == floorplan.id:
-            if held.revision != revision:
+            if not _stands_where_the_save_read_it(held, revision, follows_save_id):
                 raise StaleLayout()
             return held
     if revision != 0:
@@ -146,6 +168,8 @@ def save_floorplan_to_market() -> Tuple[Any, int]:
     revision = _revision(data)
     if revision is None:
         return jsonify({"error": "revision is required"}), 400
+    save_id = _save_id(data, "save_id")
+    follows_save_id = _save_id(data, "follows_save_id")
 
     context = MarketsApi.load_market_context(market_id)
     if context is None:
@@ -168,7 +192,7 @@ def save_floorplan_to_market() -> Tuple[Any, int]:
     proposed = stored or _empty_plan()
 
     try:
-        held = _stored_layout(stored, floorplan, revision)
+        held = _stored_layout(stored, floorplan, revision, follows_save_id)
     except StaleLayout:
         return jsonify({"error": STALE_LAYOUT}), 409
     table_types = None
@@ -181,7 +205,8 @@ def save_floorplan_to_market() -> Tuple[Any, int]:
             "location_id": held.location_id, "starting_counts": held.starting_counts,
             "follows_plan": held.follows_plan})
     floorplan = Layout.in_its_sections(
-        floorplan.model_copy(update={"revision": revision + 1}), proposed)
+        floorplan.model_copy(update={
+            "revision": (held.revision if held else 0) + 1, "save_id": save_id}), proposed)
     floorplans = _with_floorplan(stored.floorplans if stored else None, floorplan)
     if settled:
         refused = Layout.settled_layout_refusal(
