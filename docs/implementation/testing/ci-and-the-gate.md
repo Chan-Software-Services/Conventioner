@@ -129,6 +129,7 @@ Each job is one block, what it runs one item a line ([two features never share a
 - skipped, before its matrix expands, on a pull request whose selection named no spec
 - it posts a flaky-test summary and uploads its JSON report, its deal record and its passes' seconds (`e2e-phases.json`) (`e2e-results-shard-<n>`, kept 90 days) on every run, and on failure uploads the whole report
 - on a nightly or hand-started run alone (`RECORD_TEST_MAP`) it also records [the test map](the-test-map.md) (`TEST_MAP_OUT`) and uploads the records with the back end's timestamped log (`test-map-shard-<n>`, kept 90 days)
+- the shard dealt `e2e/key-screens.spec.ts` starts Playwright's container, on the image `front-end/e2e/pinned-browser.json` pins, to draw [the key screens' pictures](the-key-screens-pictures.md)
 
 **`warm-caches`**
 
