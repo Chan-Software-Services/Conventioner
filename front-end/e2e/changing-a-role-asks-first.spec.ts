@@ -7,14 +7,6 @@ import { acceptInvitation, type MarketInvitationRole } from './helpers/invitatio
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { withUser } from './helpers/withUser';
 
-/**
- * Changing a market role asks first, and says what it changes on this market (T211).
- *
- * A slip of a role select in Manage market changed someone's access at once, while Remove and a
- * permission row's change both ask first. Choosing a role now opens a confirmation naming the
- * person, the role they hold and the role chosen, with what they gain or lose read from this
- * market's own table; nothing is sent until "Change role".
- */
 const PASSWORD = 'e2erolechange123';
 const COLLEAGUE = 'e2e-role-change-colleague@example.com';
 const EDITOR = 'e2e-role-change-editor@example.com';
@@ -23,7 +15,6 @@ test.beforeAll(() => {
   for (const email of [COLLEAGUE, EDITOR]) ensureVerifiedUser(email, PASSWORD);
 });
 
-/** A market of the test user's, with `email` holding `role` on it, by an invitation accepted. */
 async function seed(request: APIRequestContext, email: string, role: MarketInvitationRole) {
   const { marketId, marketName } = await seedApplicantMarket(
     request,
@@ -48,7 +39,6 @@ const person = (page: Page, email: string) =>
 const roleSelect = (page: Page, email: string) =>
   person(page, email).getByTestId('manage-market-role-select');
 
-/** Every write of a role this page sends, from here on. */
 function roleWrites(page: Page): string[] {
   const writes: string[] = [];
   page.on('request', (request) => {
@@ -59,7 +49,6 @@ function roleWrites(page: Page): string[] {
   return writes;
 }
 
-/** Choosing as a person does: the select holds focus when its value changes. */
 async function choose(select: Locator, role: string) {
   await select.focus();
   await select.selectOption(role);
@@ -145,13 +134,11 @@ test.describe('at a desk', () => {
     await expect(select).toBeFocused();
     expect(writes).toEqual([JSON.stringify({ role: 'editor' })]);
 
-    // It landed: a fresh read says so.
     const read = await request.get(`${BACKEND_URL}/markets/${marketId}`);
     const { market } = await read.json();
     const held = market.peopleWithAccess.find((p: { email: string }) => p.email === COLLEAGUE);
     expect(held.role).toBe('editor');
 
-    // Moving back down says what they would lose.
     await choose(select, 'viewer');
     await expect(page.getByRole('dialog', { name: `Make ${COLLEAGUE} a Viewer?` })).toBeVisible();
     await expect(manage.roleChangeWas).toHaveText(`They are an Editor on ${marketName} now.`);
@@ -281,7 +268,6 @@ test.describe('at a desk', () => {
       const select = roleSelect(page, COLLEAGUE);
       await choose(select, 'editor');
 
-      // The owner makes them an Admin, a role only the owner may take.
       const colleagueId = (await select.getAttribute('name'))!.replace('role-', '');
       const moved = await request.put(`${BACKEND_URL}/markets/${marketId}/roles/${colleagueId}`, {
         data: { role: 'admin' },
@@ -317,7 +303,6 @@ test.describe('at a desk', () => {
     browser,
   }) => {
     const { marketId, marketName } = await seed(request, EDITOR, 'editor');
-    // An Editor gives and takes Editor and Viewer roles only once the owner lowers that row to them.
     const lowered = await request.put(
       `${BACKEND_URL}/markets/${marketId}/permissions/manage-editors-and-viewers`,
       { data: { role: 'editor' } },
@@ -372,7 +357,6 @@ for (const { name, use } of [
       await inSight(title, 'the question');
       await inSight(manage.roleChangeConfirmButton, 'Change role');
 
-      // What is long scrolls in the body, and neither of the pinned parts moves with it.
       const scrolls = await manage.roleChangeBody.evaluate((el) => {
         const reach = el.scrollHeight - el.clientHeight;
         el.scrollTop = reach;

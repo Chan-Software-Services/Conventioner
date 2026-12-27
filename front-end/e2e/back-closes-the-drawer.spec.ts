@@ -6,18 +6,8 @@ import { TablesPage } from './pages/TablesPage';
 import { VendorsPage } from './pages/VendorsPage';
 import { marketScreenPath } from './helpers/marketScreens';
 
-/**
- * Back closes the vendor drawer (E38/F13/S01).
- *
- * The drawer opened and closed by replacing the address, so a phone's back gesture with it open left
- * the page: from Vendors, it went to Markets. Opening it is a step of the browser's history
- * now, and closing it takes that step back, so Back closes the drawer and leaves the page as it was,
- * its search and scroll included. A drawer reached by a link or a reload opens, and closing it stays
- * on the page.
- */
 const ON_THE_DAY = '2099-05-02';
 
-/** A door long enough to scroll on a phone. */
 const VENDORS = Array.from(
   { length: 24 },
   (_, i) => `door${String(i + 1).padStart(2, '0')}@example.com`,
@@ -26,7 +16,6 @@ const LAST = VENDORS[VENDORS.length - 1];
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
-/** The page is where it was: no drawer, the same search, the same scroll. */
 async function expectThePageAsItWas(
   page: Page,
   path: string,
@@ -54,7 +43,6 @@ test.describe('on a phone', () => {
       { marketDate: ON_THE_DAY, vendors: VENDORS },
     );
 
-    // Attendance: search, scroll to the last vendor, open their drawer, and Back.
     await page.goto('/markets');
     const attendance = new AttendanceStatusPage(page);
     await attendance.goto(seed.marketId);
@@ -75,7 +63,6 @@ test.describe('on a phone', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/markets$/);
 
-    // Vendors: the same, from its own list.
     await page.goto('/markets');
     const vendors = new VendorsPage(page);
     await vendors.goto(seed.marketId);
@@ -109,7 +96,6 @@ test.describe('on a phone', () => {
     const vendors = new VendorsPage(page);
     const vendorsPath = marketScreenPath(seed.marketId, 'vendors');
 
-    // Two tab changes are no steps of their own.
     await page.goto('/markets');
     await vendors.goto(seed.marketId);
     await vendors.clickVendor(0);
@@ -120,8 +106,6 @@ test.describe('on a phone', () => {
     await expect(vendors.detailCloseButton).toBeHidden();
     await expect(page).toHaveURL((url) => url.pathname === vendorsPath && url.search === '');
 
-    // The close button, Escape and a tap outside each take the step back: Back after them leaves
-    // the page, rather than opening the drawer again.
     const closes: Record<string, () => Promise<void>> = {
       'the close button': () => vendors.closeDetail(),
       Escape: () => page.keyboard.press('Escape'),
@@ -154,7 +138,6 @@ test.describe('on a phone', () => {
     );
     const vendorsPath = marketScreenPath(seed.marketId, 'vendors');
 
-    // A link to the drawer, opened in a tab of its own.
     const linked = await page.context().newPage();
     await linked.goto(`${vendorsPath}?vendor=alice@example.com&vendorTab=assignments`);
     const fromTheLink = new VendorsPage(linked);
@@ -165,7 +148,6 @@ test.describe('on a phone', () => {
     await expect(fromTheLink.vendorListItems).toHaveCount(2);
     await linked.close();
 
-    // A reload with the drawer open.
     const vendors = new VendorsPage(page);
     await page.goto('/markets');
     await vendors.goto(seed.marketId);
@@ -214,7 +196,6 @@ test.describe('a vendor named in the History tab', () => {
   const ALICE = 'alice@example.com';
   const BOB = 'bob@example.com';
 
-  /** A market where Alice and Bob swapped tables, so Alice's History names Bob as a link. */
   async function swapped(request: APIRequestContext): Promise<string> {
     const seed = await seedPublishedMarketWithAssignments(
       request,
@@ -229,7 +210,6 @@ test.describe('a vendor named in the History tab', () => {
     return seed.marketId;
   }
 
-  /** From Markets to Vendors, Alice's drawer on its History tab, then Bob's name in it. */
   async function toBobFromAlice(page: Page, marketId: string): Promise<VendorsPage> {
     const vendors = new VendorsPage(page);
     await page.goto('/markets');
@@ -254,7 +234,6 @@ test.describe('a vendor named in the History tab', () => {
     const marketId = await swapped(request);
     const vendorsPath = marketScreenPath(marketId, 'vendors');
     const vendors = await toBobFromAlice(page, marketId);
-    // The page's own search is kept: the drawer changed vendor, the page did not change.
     await expect(vendors.searchInput).toHaveValue(ALICE);
 
     await page.goBack();
@@ -266,7 +245,6 @@ test.describe('a vendor named in the History tab', () => {
         !url.searchParams.has('vendor'),
     );
 
-    // Closed by "×" instead, Back goes to the page before, and no drawer opens again.
     await toBobFromAlice(page, marketId);
     await vendors.closeDetail();
     await expect(vendors.detailCloseButton).toBeHidden();
@@ -279,8 +257,6 @@ test.describe('a vendor named in the History tab', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // The name was the focused element, and the History panel it sat in goes as the drawer shows
-    // Bob on his Application tab, so focus fell to `<body>`, the top of the page behind the drawer.
     const marketId = await swapped(request);
     const vendors = new VendorsPage(page);
     await vendors.goto(marketId);
