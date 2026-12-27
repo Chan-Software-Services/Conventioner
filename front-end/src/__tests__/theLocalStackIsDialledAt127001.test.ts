@@ -9,9 +9,11 @@
  * nothing dialling 127.0.0.1 finds it. So this loads each client's own configuration (Playwright's,
  * the suite's fixtures, Vite's proxy) and starts the dev server to see where it listens.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { createServer, loadConfigFromFile, type ViteDevServer } from 'vite';
 
 import {
@@ -77,19 +79,25 @@ describe('the clients of a local stack dial 127.0.0.1', () => {
 
 describe('the dev server', () => {
   let server: ViteDevServer | undefined;
+  let ownCache: string;
 
   afterEach(async () => {
     await server?.close();
     server = undefined;
+    vi.unstubAllEnvs();
+    rmSync(ownCache, { recursive: true, force: true });
   });
 
   it('listens on 127.0.0.1, where the docs and the email links send a browser', async () => {
+    ownCache = mkdtempSync(join(tmpdir(), 'vite-cache-'));
+    vi.stubEnv('DEV_SERVER_CACHE_DIR', ownCache);
     server = await createServer({
       configFile: resolve(ROOT, 'vite.config.ts'),
       root: ROOT,
       logLevel: 'silent',
       server: { port: 0, watch: null },
     });
+    expect(server.config.cacheDir).toBe(ownCache);
     await server.listen();
     const address = server.httpServer!.address() as AddressInfo;
     expect(address.address).toBe('127.0.0.1');

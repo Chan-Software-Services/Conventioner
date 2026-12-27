@@ -1,43 +1,4 @@
 <script setup lang="ts">
-/**
- * A location's layout, its page (T257): `/markets/:marketId/layout/:locationId`, under the Market
- * Setup tab, in the market's frame like every market page.
- *
- * The head row says where it is and how it stands: "Layout", the switch between the market's
- * named locations (each a link to its own address), the save state and the scale ("36.0 m
- * across", or "Not calibrated"), "Export PNG" once the layout has a scale, for anyone who reads it
- * (`LayoutExportDialog.vue`, `exportLayoutPng.ts`), and the way back to Market Setup. Below it the map column and the
- * side panel, the panel going under the map with less than 1100px of room.
- *
- * A location's layout begins with its floorplan: before an image the map column is the upload's
- * drop zone, and its first save (`layoutSave.ts`) is the layout's start, which the server answers
- * with the layout as stored; before a scale it is the calibration over the image
- * (`LayoutCalibration.vue`), and Recalibrate draws the line again; with a scale it is the layout's
- * drawing (`LayoutMap.vue`): the editor (`LayoutEditor.vue`) for someone who may change the
- * layout, at a desk, with the selection's card heading the panel, and the whole hall, read, for
- * anyone else (a Viewer, anyone on an archived market) and at a phone's width, with the card of the
- * table last tapped, pressed or focused (`LayoutPanelTable.vue`) heading the panel. A phone, 640px
- * and below, only reads: no upload, no scale, no edit, the map pinched and dragged by hand, the
- * Floorplan card left out and a hint saying how to read it, under the sections. Past Draft the
- * editor of a layout started in Draft stays under the setup-settled sentence, its seats settled:
- * tables still move and turn, and the zones, the image, the scale and the colours still change,
- * while what would add, remove, renumber, re-section or re-type a table is disabled. A location
- * with no layout past Draft offers the upload all the same, and its layout follows the plan (T422,
- * ADR 0034): under the follows-the-plan sentence its tables are added, removed, numbered and put
- * in another section, up to each section's count, which the Sections card counts against, and the
- * selection's card numbers one table by hand; only the table types stay settled.
- * It is drawn over the floor alone while the image is on its way or could not be had, and the
- * panel lists the location's sections in the colours the map draws them in. The page holds the
- * layout's working copy (`useLayoutEditor.ts`): each save names the revision it read, a save over
- * one another tab saved says so with Reload, and the market is re-read through the one store
- * after every answer. A change still waiting is saved before the page is left; when that save did
- * not land, a move in the app asks before it drops the change, and a reload is asked by the browser.
- * While the layout is edited the page holds one polite live region, which says each move, turn,
- * placement and removal the editor or the selection's card made (`layoutAnnouncements.ts`).
- *
- * With no location in the address it opens the market's first named one. A location with no id
- * (a market stored before ids, until its next write) or no name offers no layout.
- */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router';
 import type {
@@ -103,22 +64,16 @@ const router = useRouter();
 const marketId = computed(() => String(route.params.marketId ?? ''));
 const locationId = computed(() => String(route.params.locationId ?? ''));
 const { market, refresh } = useOpenMarket(marketId);
-/** The editor's tool on: any but Select shows its card in place of the selection's. */
 const editorTool = ref<Tool>('select');
-/** The section and the type the adding tools give a new table, shared by the three, chosen on the
- *  tool's card; the editor starts them at the first of each. */
 const toolSectionId = ref<string | null>(null);
 const toolTypeId = ref('');
 const editorView = ref<InstanceType<typeof LayoutEditor> | null>(null);
 
-/** "Select them" on the Sections card: the tables in no section are selected and the map takes the
- *  focus, so the arrow keys move them at once (D13). */
 function selectUnsectioned() {
   editor.select(unsectioned.value.map((table) => table.id));
   void editorView.value?.focusSelection();
 }
 
-/** The locations a layout can be opened for: named, and with the id a layout names. */
 const locations = computed<(LocationObject & { id: string })[]>(() =>
   (market.value?.setupObject?.locations ?? []).filter(
     (location): location is LocationObject & { id: string } =>
@@ -128,7 +83,6 @@ const locations = computed<(LocationObject & { id: string })[]>(() =>
 
 const location = computed(() => locations.value.find((l) => l.id === locationId.value) ?? null);
 
-// The market's layout address opens its first location's.
 watch(
   [market, locationId],
   () => {
@@ -139,29 +93,16 @@ watch(
   { immediate: true },
 );
 
-/** Whether this person may change the layout here: the Market Setup row's answer, which refuses
- * everyone on an archived market. */
 const editable = computed(() => mayTake(market.value, MarketAction.ChangeSetup));
-/** Whether the market has left Draft, so a layout started in Draft has its seats settled: where a
- * table stands still changes, but no table is added, removed, renumbered or given another section
- * or type (`the-setup-settles-on-leaving-draft.md`); a layout started then follows the plan. */
 const settled = computed(() => Boolean(market.value?.setupLockReason));
-/** Whether the layout follows the plan: started after Draft, it draws the seats the plan settled
- * and numbers them up to each section's count, in any phase (T422, D21). */
 const followsPlan = computed(() => Boolean(floorplan.value?.followsPlan));
-/** Whether the layout's seats are settled: past Draft, on a layout started in Draft. */
 const seatsSettled = computed(() => settled.value && !followsPlan.value);
-/** Whether the page says the layout follows the plan: one that does, past Draft, and a location
- * with no layout yet past Draft for someone who may start it here, since the layout they start
- * will; a reader is told the setup is settled. */
 const saysFollowsPlan = computed(
   () => followsPlan.value || (settled.value && !floorplan.value && editsHere.value),
 );
-/** What the page says under its head past Draft, of a layout that follows the plan. */
 const FOLLOWS_THE_PLAN =
   "This layout follows the plan: place each section's tables, up to its count. The seats " +
   'themselves are settled.';
-/** Whether the market is archived, which its rail says, so the page does not say it is settled. */
 const archived = computed(() => market.value?.phase === MarketPhase.Archived);
 
 const stored = computed<FloorplanObject | null>(
@@ -171,18 +112,11 @@ const stored = computed<FloorplanObject | null>(
     ) ?? null,
 );
 
-// ── The working copy and its saves ───────────────────────────────────────────
-
-/** The plan's sections of this location, with the id a table names its section by. */
 const ownSections = () =>
   (market.value?.setupObject?.sections ?? []).filter(
     (section) => section.id && section.location?.id === locationId.value,
   );
 
-/** The layout as the page shows and changes it: the server's, and what is not saved yet. A change
- * to the layout's own fields (its start, its image, its scale) is written at once; a change to
- * its tables saves itself (`useLayoutEditor.ts`). Every answer is followed by the market's
- * re-read through the one store. */
 const editor = useLayoutEditor({
   save: (layout, revision) => saveLayout(marketId.value, layout, revision),
   saveOnUnload: (layout, revision) => saveLayoutOnUnload(marketId.value, layout, revision),
@@ -190,9 +124,7 @@ const editor = useLayoutEditor({
   draft: () => !settled.value,
   may: () => editable.value,
   tableTypes: () => market.value?.setupObject?.tableTypes ?? [],
-  // The location's sections, by which a table whose section is gone is put in no section.
   sectionIds: () => ownSections().map((section) => section.id as string),
-  // Their counts in the plan, which a layout that follows it numbers its tables up to.
   counts: () => new Map(ownSections().map((section) => [section.id as string, section.count])),
 });
 const floorplan = editor.layout;
@@ -200,15 +132,9 @@ const saveState = editor.saveState;
 const saveMessage = editor.saveMessage;
 
 watch(stored, (held) => editor.adopt(held), { immediate: true });
-// Once this person may no longer change the layout here (the market was archived elsewhere, or
-// their role went), a change no save stored can never land: it is dropped, with its failed line,
-// and the layout shown is the server's, as Market Setup forgets such a plan.
 watch(editable, (may) => {
   if (!may && editor.pending()) editor.reload(stored.value);
 });
-// Once the market leaves Draft with the layout open, a change made in Draft and not stored may
-// change a seat, which the server now refuses: it is dropped the same way. And undo forgets its
-// steps, since taking one back could put back a table removed or renumbered in Draft.
 watch(settled, (now) => {
   if (!now) return;
   if (editor.pending()) editor.reload(stored.value);
@@ -222,25 +148,17 @@ watch(locationId, () => {
   stopReplacing();
 });
 
-// A change still waiting is saved before the page is left, for another location's layout or
-// another page, and before a phase move, which reads the market as the server holds it.
 onBeforeRouteUpdate(async () => {
   await editor.flush();
 });
 onBeforeRouteLeave(async () => {
   await editor.flush();
 });
-// Called after the guards above, so its question comes only once that save has been tried: what is
-// still unsaved then is a change whose save failed or was refused, which leaving would drop.
 useUnsavedWork({
   unsaved: () => editor.pending(),
   sentence: "This layout's last changes are not saved. Leaving drops them.",
 });
 
-// ── The floorplans' images ───────────────────────────────────────────────────
-
-/** A floorplan image's bytes, read with the session, since the image is read on its market by
- *  anyone with a role on it (T272). */
 async function fetchFloorplanImage(id: string): Promise<Blob> {
   const { data } = await api.get<Blob>(`/floorplans/${encodeURIComponent(id)}`, {
     responseType: 'blob',
@@ -248,13 +166,8 @@ async function fetchFloorplanImage(id: string): Promise<Blob> {
   return data;
 }
 
-/** The bytes of the replacement's image, once its own loader read them, so the layout that takes
- *  that image draws them as they came rather than asking for them again. */
 let replacementBytes: { id: string; blob: Blob } | null = null;
 
-/** Every image the page may draw: each layout's as the market holds it, and the open layout's as
- *  the page holds it, which differs from the market's from a write until its re-read (a first
- *  image, or a replacement). An image leaves once neither names it, and its URL is let go. */
 const imageSources = computed<FloorplanImageSource[]>(() => {
   const ids = (market.value?.setupObject?.floorplans ?? []).map((each) => each.imageGridfsId);
   const open = floorplan.value?.imageGridfsId;
@@ -270,8 +183,6 @@ const imageSources = computed<FloorplanImageSource[]>(() => {
   }));
 });
 
-/** The open location's image: its tables wait for it (`imagePending`), for at most two seconds,
- *  and never stand over another location's (T501). */
 const { open: image } = useFloorplanImages(
   imageSources,
   computed(() => floorplan.value?.imageGridfsId),
@@ -283,34 +194,14 @@ const scaleText = computed(() => metresAcross(floorplan.value) ?? 'Not calibrate
 const calibrated = computed(() => Boolean(floorplan.value?.scalePxPerUnit));
 const recalibrating = ref(false);
 
-/** Whether the venue's floorplan is drawn under the tables; unticked, the hall is its floor. */
 const showImage = rememberedChoice('showImage', true);
-/** Whether it is drawn in greyscale, as it is by default, so the sections' colours are the only
- *  colours; unticked, in its own. A choice of the person viewing, as `showImage` is, kept in their
- *  browser. */
 const imageInGrey = rememberedChoice('imageInGrey', true);
-/** Whether it is drawn at half strength, as it is by default, so the tables stand out over a busy
- *  plan; unticked, at full strength. A choice of the person viewing, kept in their browser. */
 const imageFaded = rememberedChoice('imageFaded', true);
-/** Whether the tables wait for the open image: only while it is shown, since unticked the hall is
- *  drawn on its floor and an image still loading holds nothing back. */
 const imagePending = computed(() => image.value.pending && showImage.value);
-/** Whether the Layout settings dialog is open. */
 const settingsOpen = ref(false);
 
-// ── Replacing the image ──────────────────────────────────────────────────────
-
-/**
- * "Replace the image": the upload again, then the scale over the new image, its line started from
- * the old one where it stands on the new image's pixels (the same drawing at another size reads
- * the same), so "Set the scale" alone keeps the hall's size. Only then is the layout written with
- * the new image and its scale, every table keeping its place in millimetres, and the server
- * deletes the old image. Given up, the new image is deleted.
- */
 const replacing = ref(false);
 const replacement = ref<UploadedFloorplan | null>(null);
-/** The replacement's image, under its calibration: a loader of its own, so neither it nor the
- *  layout's lets the other's image go. */
 const { open: replacementImage } = useFloorplanImages(
   computed<FloorplanImageSource[]>(() => {
     const id = replacement.value?.gridfs_id;
@@ -331,7 +222,6 @@ const { open: replacementImage } = useFloorplanImages(
 const replacementUrl = computed(() => replacementImage.value.url);
 const replacementFailed = computed(() => replacementImage.value.failed);
 
-/** The old line, on the new image's pixels. */
 const carriedLine = computed(() => {
   const old = floorplan.value;
   const next = replacement.value;
@@ -342,7 +232,6 @@ const carriedLine = computed(() => {
   return { start: on(old.referenceLineStart), end: on(old.referenceLineEnd) };
 });
 
-/** What the last try to take the new image said, where it was refused or failed. */
 const replaceError = ref('');
 
 function startReplacing() {
@@ -352,7 +241,6 @@ function startReplacing() {
   replacing.value = true;
 }
 
-/** The new image, uploaded and named by nothing, is deleted. */
 function dropReplacement() {
   const unused = replacement.value?.gridfs_id;
   replacement.value = null;
@@ -365,12 +253,10 @@ function onReplacement(image: UploadedFloorplan) {
   replacement.value = image;
 }
 
-/** Give up the replacement: the new image, uploaded and named by nothing, is deleted. */
 function stopReplacing() {
   replacing.value = false;
   dropReplacement();
 }
-// Left with a replacement in hand, the page gives it up too.
 onUnmounted(dropReplacement);
 
 async function onReplacementCalibrated(line: { start: Point; end: Point; lengthMm: number }) {
@@ -392,38 +278,26 @@ async function onReplacementCalibrated(line: { start: Point; end: Point; lengthM
       referenceLineEnd: [round(line.end[0]), round(line.end[1])],
       referenceLineLengthMm: line.lengthMm,
     },
-    // Not taken, the layout stays on its old image, so giving the new one up deletes nothing in use.
     { rollBack: true, onRefused: (sentence) => (replaceError.value = sentence) },
   );
   if (!saved) return;
-  // Taken: the layout names it now, so it is no longer the replacement's to delete.
   replacement.value = null;
   replacing.value = false;
 }
 
-/** The location's sections as the map draws them, for the panel's list. */
 const sections = computed(() =>
   floorplan.value ? layoutSections(floorplan.value, market.value?.setupObject?.sections ?? []) : [],
 );
-/** Those sections themselves, which the adding tools put a new table in. */
 const ownLaidOutSections = computed(() => sections.value.map(({ section }) => section));
 
-/** The layout's tables in no section: of none, or of one that is gone or another location's. */
 const unsectioned = computed(() => {
   const placed = new Set(sections.value.flatMap(({ tables }) => tables.map((table) => table.id)));
   return (floorplan.value?.tables ?? []).filter((table) => !placed.has(table.id));
 });
 
-/** What the editor's changes did, in words, for the page's live region. */
 const { said, say } = useAnnouncements();
 
-/**
- * The panel's status line: what Fill an area did ("Placed 24 of 30; the rest did not fit."), or
- * why an area could not be closed. It stands until a table is next added or removed, by an undo
- * say, or another location is opened, and is said in the live region by the editor.
- */
 const status = ref('');
-/** Which tables the layout holds, by their ids: a save's answer brings the same tables back. */
 const held = () => (floorplan.value?.tables ?? []).map((table) => table.id).join(' ');
 let statusOf = '';
 function showStatus(words: string) {
@@ -434,13 +308,11 @@ watch(held, (tables) => {
   if (tables !== statusOf) status.value = '';
 });
 
-/** The layout's tables of the ids named, as they stand now. */
 function tablesOf(ids: readonly string[]) {
   const named = new Set(ids);
   return (floorplan.value?.tables ?? []).filter((table) => named.has(table.id));
 }
 
-/** Duplicate the selection, and select the copies, which the next change is most likely for. */
 function duplicateSelection() {
   const copies = editor.duplicate(editor.selection.value);
   if (!copies.length) {
@@ -451,8 +323,6 @@ function duplicateSelection() {
   if (!tellHeldBack()) say(saidAdded(tablesOf(copies), sections.value));
 }
 
-/** On a layout that follows the plan, what the last add or change of section held back, on the
- *  status line and in the live region; null when nothing was. */
 function tellHeldBack(): string | null {
   const held = heldBackSaid(editor, ownSections());
   if (!held) return null;
@@ -461,17 +331,10 @@ function tellHeldBack(): string | null {
   return held;
 }
 
-/**
- * "Row of N…": that many more tables of the one selected table's section and type, going on along
- * its line from its end, the gap of Row of tables apart, past what stands in the way and no
- * further than the floorplan. The table stays selected, so "Add row" again goes on from the row's
- * end.
- */
 function rowOnFromTheSelection(count: number) {
   const [table] = tablesOf(editor.selection.value);
   const layout = floorplan.value;
   if (!table || !layout || editor.selection.value.length !== 1) return;
-  // The gap of Row of tables, as its field reads it: one that is no length lays nothing.
   const gapMm = lengthMmOf(rowChoices.gapCm);
   if (gapMm === null) {
     say(saidNoLength('gap'));
@@ -515,7 +378,6 @@ function sectionSelection(sectionId: string | null) {
   if (!tellHeldBack()) say(saidSectioned(before, section?.name ?? null, sections.value));
 }
 
-/** The Number field: the one selected table's number, swapped with the table that held it. */
 function numberSelection(number: number) {
   const [table] = tablesOf(editor.selection.value);
   if (!table || !editor.setNumber(table.id, number)) return;
@@ -536,11 +398,6 @@ function removeSelection() {
   if (going.length) say(saidRemoved(going, sections.value));
 }
 
-/**
- * When the selection empties its card's fields and buttons go, by "Remove" or by an undo that
- * takes the selected tables away (Ctrl+Z after "Duplicate"); the focus one of them held goes to
- * the map's stop, or to the toolbar when no table is left, rather than being lost with it.
- */
 watch(
   () => editor.selection.value.length,
   async (now, before) => {
@@ -557,7 +414,6 @@ watch(
   { flush: 'pre' },
 );
 
-/** The no-table zones card, whose field for a zone just drawn takes the focus. */
 const zonesCard = ref<InstanceType<typeof LayoutPanelZones> | null>(null);
 
 function removeZone(id: string) {
@@ -566,8 +422,6 @@ function removeZone(id: string) {
   if (zone) say(saidZoneRemoved(zone.label));
 }
 
-/** The layout's pending change lands before a phase move reads the market, and one that did not
- * land stops the move, as Market Setup's plan does: past Draft the server would refuse it. */
 async function flushLayout(): Promise<string | null> {
   const why = await editor.flush();
   return why === null ? null : `The market did not move, because the layout did not save. ${why}`;
@@ -578,7 +432,6 @@ async function reload() {
   editor.reload(stored.value);
 }
 
-/** The floorplan chosen for the location: its layout's start, or its image on a layout begun. */
 function onUploaded(image: UploadedFloorplan) {
   const imageFields = {
     imageGridfsId: image.gridfs_id,
@@ -601,22 +454,19 @@ function onUploaded(image: UploadedFloorplan) {
   void editor.write(next);
 }
 
-/** Why the last scale drawn was not taken: tables it would leave outside the floorplan, or the
- * server's refusal. Said in the calibration's own error line. */
 const calibrationRefusal = ref('');
 
-/** How far past the floorplan's edge a centre may stand, as the server allows (`layout.py`). */
-const EDGE_MM = 0.5;
+const SERVER_EDGE_TOLERANCE_MM = 0.5;
 
 function outsideAt(layout: FloorplanObject, scale: number): number {
   const width = (layout.imageWidth ?? 0) / scale;
   const depth = (layout.imageHeight ?? 0) / scale;
   return layout.tables.filter(
     (table) =>
-      table.xMm < -EDGE_MM ||
-      table.yMm < -EDGE_MM ||
-      table.xMm > width + EDGE_MM ||
-      table.yMm > depth + EDGE_MM,
+      table.xMm < -SERVER_EDGE_TOLERANCE_MM ||
+      table.yMm < -SERVER_EDGE_TOLERANCE_MM ||
+      table.xMm > width + SERVER_EDGE_TOLERANCE_MM ||
+      table.yMm > depth + SERVER_EDGE_TOLERANCE_MM,
   ).length;
 }
 
@@ -624,8 +474,6 @@ async function onCalibrated(line: { start: Point; end: Point; lengthMm: number }
   const current = floorplan.value;
   const scale = pxPerMm(line.start, line.end, line.lengthMm);
   if (!current || scale === null) return;
-  // The tables keep their places in metres, so a smaller hall can leave some outside it, which
-  // the server refuses on every Retry: the page says so first and writes nothing.
   const outside = outsideAt(current, scale);
   if (outside) {
     calibrationRefusal.value =
@@ -649,13 +497,10 @@ async function onCalibrated(line: { start: Point; end: Point; lengthMm: number }
   if (saved) recalibrating.value = false;
 }
 
-/** The save state is the writer's: someone who only reads the layout, or reads it on a phone, is
- *  told nothing of saves. */
 const showSaveState = computed(
   () => editsHere.value && (saveState.value !== 'idle' || Boolean(stored.value)),
 );
 
-/** A layout is edited at a desk: at a phone's width, 640px and below, its map is read. */
 const atADesk = ref(true);
 let phoneWindow: MediaQueryList | null = null;
 function readTheWindow() {
@@ -668,17 +513,12 @@ onMounted(() => {
 });
 onUnmounted(() => phoneWindow?.removeEventListener('change', readTheWindow));
 
-/** Whether this page changes the layout: for someone who may, at a desk. On a phone a layout is
- *  read only: nothing is uploaded, calibrated or edited there. */
 const editsHere = computed(() => editable.value && atADesk.value);
 
-/** Whether the map is the editor: a calibrated layout, for someone who may change it, at a desk. */
 const editing = computed(
   () => calibrated.value && editsHere.value && !recalibrating.value && !replacing.value,
 );
 
-/** Whether the map is read: a calibrated layout, not edited, and not being recalibrated or given
- *  a new image here. */
 const reading = computed(
   () =>
     calibrated.value &&
@@ -686,7 +526,6 @@ const reading = computed(
     !(editsHere.value && (recalibrating.value || replacing.value)),
 );
 
-/** The table the read map last had tapped, pressed or focused, which the panel's first card reads. */
 const readId = ref<string | null>(null);
 const readTable = computed(
   () => (floorplan.value?.tables ?? []).find((table) => table.id === readId.value) ?? null,
@@ -698,31 +537,21 @@ const selectedTables = computed(() => {
 });
 const tableTypes = computed(() => market.value?.setupObject?.tableTypes ?? []);
 
-/** How many of the market's tables are of each type, this layout's as it stands unsaved. */
 const typeCounts = computed(() =>
   tablesOfEachType(market.value?.setupObject?.floorplans ?? [], floorplan.value),
 );
 
-/** Write the market's types once the layout's own last change has landed, so the server judges
- * which types its tables use as the page shows them; then re-read the market, whose types the
- * map and the editor draw by. */
 async function writeTableTypes(types: TableTypeObject[]) {
   const refused = await editor.flush();
   if (refused) throw new LayoutNotSaved(refused);
   await saveTableTypes(marketId.value, types);
-  // Written: a re-read that fails leaves the old types shown until the next, but is no failure of
-  // the write.
   await refresh().catch(() => {});
 }
 
-/** The market's organization, for its saved types, when this person is in it: an editor of this
- *  market alone may not list or file an organization's templates. */
 const typesOrganization = () =>
   market.value?.inOrganization ? (market.value.organizationId ?? null) : null;
 const listSaved = () => listSavedTypes(typesOrganization());
 const saveTheseTypes = (name: string) => saveTypes(name, tableTypes.value, typesOrganization());
-
-// ── Export PNG ───────────────────────────────────────────────────────────────
 
 const exportOpen = ref(false);
 const exporting = ref(false);
@@ -733,7 +562,6 @@ function openExport() {
   exportOpen.value = true;
 }
 
-/** The layout as the page shows it, its last change saved or not, made into a PNG and saved. */
 async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   const layout = floorplan.value;
   const place = location.value;
@@ -1039,8 +867,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
             </p>
           </section>
           <template v-else-if="calibrated">
-            <!-- A reader's card of the table read heads the panel, where a phone shows it first under
-                 the map. -->
             <LayoutPanelTable
               v-if="reading"
               class="layout-card"
@@ -1049,9 +875,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
               :tableTypes="tableTypes"
               :phone="!atADesk"
             />
-            <!-- What stands: the location's sections, informational, at the head of an editor's
-                 panel; what is worked with (the status, the tool's or the selection's card) under
-                 it. -->
             <LayoutPanelSections
               class="layout-card layout-card--info"
               :locationName="location.name"
@@ -1072,8 +895,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
             >
               {{ status }}
             </p>
-            <!-- The card of the tool on, while it is one that adds tables, in place of the
-                 selection's: its options, never over the map. -->
             <LayoutToolCard
               v-if="editing && isAdding(editorTool)"
               v-model:sectionId="toolSectionId"
@@ -1085,8 +906,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
               @flip="editorView?.flipRow()"
               @fillInView="editorView?.fillInView()"
             />
-            <!-- The no-table zones are the No-table zone tool's card: a zone is named as it is
-                 drawn. -->
             <LayoutPanelZones
               v-if="editing && editorTool === 'zone'"
               ref="zonesCard"
@@ -1150,8 +969,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
           </template>
         </aside>
       </div>
-      <!-- What is set up once or seldom, out of the panel: the table types, and the floorplan's
-           image and scale (the QC walk of 2026-11-16). -->
       <AppDialog
         v-if="editing && location"
         :open="settingsOpen"
@@ -1230,8 +1047,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
 </template>
 
 <style scoped>
-/* The frame's gutter, as on every market page. A container, so the panel moves under the map by
-   the room the page has, not the window's. */
 .layout-page {
   align-self: stretch;
   display: flex;
@@ -1242,15 +1057,11 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   min-width: 0;
 }
 
-/* The page's head is a bar across the whole page, ruled off from the work under it: where it is and
-   how it stands (the title, the locations, the save state, the scale) and the page's own actions
-   above; the tools, the map and the panel below (the QC walk of 2026-11-16). */
 .layout-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-4);
-  /* Out to the page's edges, through its inset, which it keeps inside. */
   margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) 0;
   padding: var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--mm-border);
@@ -1263,7 +1074,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   font-weight: 400;
 }
 
-/* A segmented control of the market's locations, the one shown pressed. */
 .layout-locations {
   display: flex;
   flex-wrap: wrap;
@@ -1276,7 +1086,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
 .layout-location {
   display: inline-flex;
   align-items: center;
-  /* A thumb's target on a phone, where --target-min is 44px. */
   min-height: var(--target-min);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
@@ -1295,7 +1104,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   box-shadow: var(--shadow-card);
 }
 
-/* Its own shadow outranks the global halo, so it says its focus too, the halo over the shadow. */
 .layout-location--here:focus-visible {
   box-shadow: var(--focus-halo), var(--shadow-card);
 }
@@ -1353,7 +1161,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   min-width: 0;
 }
 
-/* A floorplan with no scale yet, shown to someone who cannot set one: the image alone, whole. */
 .layout-image {
   display: block;
   width: 100%;
@@ -1365,8 +1172,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   border-radius: var(--radius-card);
 }
 
-/* The map fills the column at the floorplan's shape, the whole hall in it edge to edge. It caps no
-   height of its own: a tall hall grows the page, which scrolls, as every screen does. */
 .layout-map-frame {
   width: 100%;
   overflow: hidden;
@@ -1392,8 +1197,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   box-shadow: var(--shadow-card);
 }
 
-/* Layout settings: what is set up once, each part set off by a rule rather than drawn as a card
-   inside the dialog's own card. */
 .layout-settings {
   display: flex;
   flex-direction: column;
@@ -1418,8 +1221,6 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   border-top: 1px solid var(--mm-border);
 }
 
-/* A card that informs rather than one worked in: flat on the page's ground, edged and unlifted,
-   so the card of the tool or the selection under it reads as the one in hand. */
 .layout-card--info {
   background: var(--mm-beige);
   box-shadow: none;
@@ -1459,14 +1260,12 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   color: var(--mm-black);
 }
 
-/* How a phone reads the map, under the sections, as the editor's hint stands under its map. */
 .layout-phone-hint {
   margin: 0;
   font-size: var(--text-xs);
   color: var(--mm-text-muted);
 }
 
-/* A phone's 16px gutter, as on every page that fits one. */
 @media (width <= 640px) {
   .layout-page {
     padding: var(--space-4);
