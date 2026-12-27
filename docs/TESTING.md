@@ -300,6 +300,11 @@ One that builds it as production ships it also sets `NODE_ENV=production` for th
 
 happy-dom's `WheelEvent` keeps neither the modifier keys nor the pointer's place from its init, so a test that turns a wheel with them defines them on the event, as `aLayoutIsReadByHand.test.ts` does.
 happy-dom moves the focus only to an element in the document, so a test that asserts on `document.activeElement`, as `listFrame.test.ts` does, mounts with `attachTo: document.body`.
+happy-dom leaves the focus on an element that turns inert, where a browser drops it to `<body>`, so a test of a dialog giving the focus back first checks that the focus is in the dialog, as `theVendorDrawerGivesFocusBack.test.ts` does.
+happy-dom has no `prompt`, so a page that opens one throws and fails its test.
+A rule about how a control looks, such as a border or a breakpoint, is tested by reading the stylesheet that ships, as `primitives.test.ts` does, since a mounted component is given no styles to assert on.
+The vendor drawer's `100dvh` is read the same way, since headless Chromium has no browser bar and no spec can show the foot it would cover.
+Node re-reads `process.env.TZ` when it is set, so one process can test several time zones, as `utils.test.ts` does.
 Vue writes a box's `checked` again only when the bound value changes, so after a test ticks a box its own `checked` stays true whether or not the write landed: a test of the tick reads the state the box writes to, as [`proposalLedger.test.ts`](../front-end/src/__tests__/proposalLedger.test.ts) reads the draft.
 With JavaScript evaluation off, happy-dom's default, a `<script src>` attached to the document is not fetched but gets an `error` event at once, so `humanCheck.test.ts` stubs `document.head.appendChild` to hold the loader's script out of the document and fires its `load` or `error` itself.
 A happy-dom test does not read a file of the repository through `new URL('./x', import.meta.url)`, which Vite rewrites into an asset URL, which is no `file:` URL: most resolve it from `process.cwd()`, which is `front-end/`, and `serialSpecs.test.ts` from `import.meta.dirname`.
