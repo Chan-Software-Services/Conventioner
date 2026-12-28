@@ -44,6 +44,7 @@ sources:
   - E33/F01/S02
   - E34/F01/S01
   - E06/F01/S01
+  - E06/F01/S02
   - E33/F01/S01
   - E38/F05/S01
   - E38/F15/S03
@@ -293,6 +294,7 @@ Likewise `selectOption` leaves the focus where it was, so focus a select first w
 **`waitForURL` returns when the route changes, not when the new page has loaded.**
 An element assertion made straight after it spends its budget on the page's own fetch, which under a full suite's contention sometimes takes longer: the applicant form's spec failed one full run in two this way, on "Loading application form…", while passing alone every time.
 Wait for the page to have finished loading, either way, then assert what it shows ([`essential-fields.spec.ts`](../../../front-end/e2e/essential-fields.spec.ts) waits for the signed-in vendor page or its load-failed state, `vendor-page-signed-in-as` or `vendor-page-load-failed`, and takes the retry the page offers).
+The spec takes that retry as a workaround, not a fix: under a full suite's load the vendor page's read has sometimes hung past its 15 seconds instead of answering, and the cause of that stall is not known (`E06/F01/S02`).
 
 **An app request reaches the network a little after the code that made it**, since axios (1.21 on) awaits the XSRF cookie from the browser's Cookie Store before it sends each same-origin XHR, where the browser has one (Chromium does), and a stack's API is same-origin, through the front end's `/api` proxy.
 So a `page.route` set just before a `goto`, or a `waitForResponse` set just after a click, can catch a request the page before, or the action before, had made and not yet sent.
