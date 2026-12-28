@@ -54,8 +54,10 @@ Its first job, `suite` ([`scripts/ci_suite.py`](../../../scripts/ci_suite.py)), 
 1. **The shards record each test.**
    On the nightly run, or one started by hand, each `e2e-shard` job sets `TEST_MAP_OUT` to a directory, and [`front-end/e2e/helpers/testMap.ts`](../../../front-end/e2e/helpers/testMap.ts), which `fixtures.ts` wraps Playwright's `test` in, has each worker append one JSON line per test to a file of its own there, `records-<worker index>.jsonl`, so two workers' lines never interleave.
    A line holds the test's spec file, its start and end on the wall clock, every request its browser contexts made under `/src/` and `/api/`, every call its Node helpers made through an API request context, and the V8 block coverage of its pages' modules (a DevTools session of each page's own, Chromium) as the stretches of each module that ran.
+   The recorder turns each session's debugger on, since with it off V8 counts some functions only whole and a block in them that never ran reads as run, and skips every pause, so that a `debugger;` statement stops no page.
+   A style module is a script of its own at its component's path, with offsets into its own source, so its stretches are kept under `<path>?style`.
    The Node calls are counted by wrapping, once a worker, the `fetch` of Playwright's API request context class, which its `get`, `post`, `put`, `patch`, `delete` and `head` all call, so the `request` fixture, `page.request`, `context.request` and each `playwright.request.newContext()` count alike.
-   A call counts for the test running when it started, even when it is answered after that test ended, and a call that throws counts for none.
+   A call counts for the test running when it started, one answered only after that test's line was written is in no line, and a call that throws counts for none.
    A call straight to the back end's address (`BACKEND_URL`) is keyed `METHOD /api<path>`, as the dev server's proxy keys a page's call to the same endpoint.
    A retry is a line of its own.
    What a worker's contexts and calls reach between two of its tests, such as a `beforeAll` seeding a market, counts for no test: the worker writes it as a `"between"` line of its own, with its window, for the build's audit alone.

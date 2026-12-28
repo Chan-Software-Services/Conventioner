@@ -40,6 +40,7 @@ describes:
   - front-end/e2e/helpers/seeds.ts#seedPublishedMarketWithAssignments
   - front-end/e2e/helpers/seeds.ts#seedSettledLayout
   - front-end/e2e/helpers/seeds.ts#startLayout
+  - front-end/e2e/helpers/selfCheckIn.ts
   - front-end/e2e/helpers/verifiedUser.ts
 sources:
   - E02
@@ -124,6 +125,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - does not move the phase
   - its review setup decided, unless `reviewSetupUndecided: true`
   - `orgId` puts it in that organization, which the signed-in user runs, rather than their first
+  - `seedFormlessPhaseMarket()` saves no field of its own: with `withDates` its plan is complete, so the form asks the essential questions, and without it the market asks nothing, which is all that tells the two apart to the [guard](../modules/guards.md) that keeps a form asking nothing in Draft
   - `transitionMarket()` and `seedApplicationWithStatus()` beside them
   - `seedStoredAssignment()` beside them writes rows straight into Mongo as a run made before runs recorded what they were made from (`state: "run"` and the legacy `madeFrom` marker, T316), for the phase walks that reach market days by the legacy road through Offers, where no route publishes results
 
@@ -226,6 +228,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - a `form` one left a draft with `draft: true`, to be opened from the rail
 - Notes:
   - `fields` gives its form its own questions
+  - its own two fields (`APPLICATION_FIELDS`) are required, so a save that skipped validation would be noticed
   - its review setup decided before it opens, the drafts' too, unless `reviewSetupUndecided: true`
   - it creates no application
   - `seedApplicationDoc()` and `createApplicantLoginChallenge()` write one for the address they are given and a known sign-in code into Mongo, the code planted after the request it stands in for, with none of its five tries used unless `attempts` says how many
@@ -277,7 +280,11 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - a `seedSettledLayout()` market taking applications, its Upper Hall laid out in Draft, which the sweeps walk past Draft (T257)
 - Notes:
   - for the [sweeps](../../design-system.md#what-keeps-this-true)
-  - its applications go in with one `insertApplications()` per market
+  - its applications go in with one `insertApplications()` per market, since a container round trip for each would cost a sweep more than walking the screens it seeds
+  - the review divided with a Viewer is chosen in the draft, so no deal runs: its applications go in already dealt, every open one to the Viewer and the decided ones alternately, so both shares have rows and the organizer's has nothing to hand out
+  - the export the first import reads (`FIRST_IMPORT`) is in that market's own dates, tiers, sections and categories, so its preview is clean
+  - the organizer's own organization is not the one the other markets are made in, which would make its admin an Admin on every one of them and change their people in every other state
+  - the draft in that organization is dated last so that a list sorted by date keeps it after every market another state opens first
 
 **`seedTheKeyScreens()`** ([file](../../../front-end/e2e/helpers/seedTheKeyScreens.ts))
 

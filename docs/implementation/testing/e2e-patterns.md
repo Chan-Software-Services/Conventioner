@@ -30,7 +30,9 @@ describes:
   - front-end/e2e/helpers/signInWindow.ts
   - front-end/e2e/helpers/stackLock.ts
   - front-end/e2e/helpers/stackReady.ts
+  - front-end/e2e/helpers/uniqueName.ts
   - front-end/e2e/helpers/upcoming.ts
+  - front-end/e2e/helpers/vendorSignIn.ts
   - front-end/e2e/helpers/withUser.ts
   - front-end/e2e/pages/
   - front-end/e2e/serialSpecs.ts
@@ -135,6 +137,7 @@ Three places are not heard: the browser [`helpers/classicBars.ts`](../../../fron
 [`what-a-page-throws-is-kept.spec.ts`](../../../front-end/e2e/what-a-page-throws-is-kept.spec.ts) is its self-test: the errors it throws say `fixture:`, and the one it provokes by aborting a view's request is the app's own `The first navigation failed`.
 `expectAccessible(state)` runs axe over the page as it stands and fails on any WCAG A or AA violation, one line per element as `rule (impact) target`; its configuration and why `color-contrast` is off are [the design language's](../../design-system.md#what-keeps-this-true).
 `settle(page)` ([`helpers/settle.ts`](../../../front-end/e2e/helpers/settle.ts)) waits, bounded, for CSS transitions to end, since a control mid-transition reports its passing paint rather than its own; every sweep calls it before it looks.
+It goes on when that wait runs out, since a spinner is a legitimately perpetual animation, and a sweep that hung on one would be worse than one that measured beside it.
 The screen sweeps' tests are registered by `sweepTheScreens()`, so Playwright reports each under [`helpers/screenSweeps.ts`](../../../front-end/e2e/helpers/screenSweeps.ts), the line of its `test()` call, never the group's spec file; the describe title names the group, a screen's test runs each check as a step, `<check> at <width>x<height>`, and `npx playwright test e2e/screen-sweeps- --grep '<screen>'` runs the checks of the screens whose names match alone.
 So does `expectInside`, the window check of the phone journeys ([`helpers/phoneWindow.ts`](../../../front-end/e2e/helpers/phoneWindow.ts)), since a box read in a slide's last frames stands a fraction of a thousandth of a pixel past where it rests, enough to fail an exact comparison with the window's edge.
 The phone of those journeys is a phone's own emulation, not a narrow window: touch, device scaling and a phone's reading of the page's viewport meta, which a plain 390px window has none of.
@@ -207,6 +210,8 @@ A spec that only writes documents of its own (its own market, account, address o
 Two workers may seed the same shared state at once, so a seed step that reads state every spec file shares and then writes what it found missing is made safe for a second first caller, and its spec stays parallel.
 A fixed account is safe at its source: `ensureVerifiedUser()` runs `create_test_user.py` once more when the unique email index refuses a second insert, and passes on its "already exists".
 Any other such step runs under the stack's lock, `withStackLock` ([`helpers/stackLock.ts`](../../../front-end/e2e/helpers/stackLock.ts)), and reads inside it, so a second worker that reaches it at once waits, then finds the state made and writes nothing: `seedTheScreens()` takes it around the screens' organization, its admin's and member's places and its two invitations sent only when none waits, `ensureTestOrgAuthenticated()` around its create, `ensureTestOrgs()` around its read of the user's organizations and its create of the rest, and `seedPeopleAtScale()` around its `create_test_user.py --bulk` run, whose addresses every spec that seeds people at scale shares.
+The lock is a directory under the OS temp dir, in one directory per stack, keyed by its back end's own address (`BACKEND_URL`) whichever address a caller reaches the stack by.
+A holder makes its lock whole under another name and renames it into place, which either lands or fails, at once, for every process on the machine, since a directory never replaces one that holds a file.
 A lock is judged by its holder, never by its age: a waiter takes it over once the holder's process is gone, as when a hook timed out inside the step and Playwright replaced its worker, so a retry waits only for the old worker to exit; a takeover removes the lock only when it still names the holder judged gone, and a release only when it names the releaser, so no waiter removes a lock another has just made.
 A live holder is waited on for a minute, then the waiter fails naming the lock, and [`global-setup.ts`](../../../front-end/e2e/global-setup.ts) clears the stack's locks before any worker of a run starts.
 A release and a takeover first rename the lock aside and remove it under that name: Node's recursive removal takes the `owner` file and then the directory by its name, and a waiter's rename would land on the empty directory left between the two.
@@ -231,8 +236,11 @@ Turning it off also unsets the filter, since a filter outlives the level and dec
 **Identity comes from the session cookie alone**: the helpers authenticate by logging in, and no spec or seed sends an identity header.
 That, the self-signed certificate and the other suite-wide traps are TESTING.md's [testing gotchas](../../TESTING.md#testing-gotchas).
 
+**A seeded market's name is made by `uniqueMarketName(prefix)`** ([`helpers/uniqueName.ts`](../../../front-end/e2e/helpers/uniqueName.ts)): a market's name is its public address, unique across markets, and a name of `Date.now()` alone was made twice when two parallel workers seeded in the same millisecond, so that the second creation was refused.
+It adds four random digits to the time, all digits, so that a spec matching `\d+` after the prefix still reads it.
+
 **A vendor's code request asks the human check** ([every code request asks the human check](../../business/rules/a-vendor-signs-in-before-applying.md#where-it-is-kept)): the stack has no site key, so its screens send the placeholder token, and its back end, with `DISABLE_CAPTCHA`, passes any token and refuses a request that sends none, as production does.
-An API helper or spec that posts to `applicant-login/request-code` sends `captcha_token: HUMAN_CHECK_TOKEN` from [`helpers/humanCheck.ts`](../../../front-end/e2e/helpers/humanCheck.ts), the one constant, and the vendor's sign-in helpers send it with the code too, as the screen does.
+An API helper or spec that posts to `applicant-login/request-code` sends `captcha_token: HUMAN_CHECK_TOKEN` from [`helpers/humanCheck.ts`](../../../front-end/e2e/helpers/humanCheck.ts), the one constant, and the vendor's sign-in helpers ([`helpers/vendorSignIn.ts`](../../../front-end/e2e/helpers/vendorSignIn.ts)) send it with the code too, as the screen does.
 **Applicant sign-in is rate limited** ([sign-in is bounded](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)): the run reaches the stack as two callers, its pages and a spec's `page.request` calls to `APP_API` through the dev server's proxy and a spec's own requests to `BACKEND_URL` directly, so the `request-code:*` and `verify-code:*` counts of those two callers, and of each address, whose numbers are in [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded), are shared by a whole pass; a right code takes its try back.
 A spec that fills a count per caller and address with requests over the API and meets the refusal on the screen sends them to `APP_API` with `page.request`, as `sign-in-is-bounded.spec.ts` does, so both are one caller.
 [`global-setup.ts`](../../../front-end/e2e/global-setup.ts) clears the counters at the start of every run, so each of a shard's two passes starts with them clear; a spec that signs the same address in more than those counts allow within one run trips the limit, so a spec that spends a code's five tries uses an address of its own.
