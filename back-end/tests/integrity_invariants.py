@@ -112,6 +112,4 @@ def form_faults(text: str) -> List[str]:
 
 
 def stored_invariants() -> List[Dict[str, Any]]:
-    if not INVARIANTS_FILE.exists():
-        return []
     return json_util.loads(INVARIANTS_FILE.read_text(encoding="utf-8"))["invariants"]

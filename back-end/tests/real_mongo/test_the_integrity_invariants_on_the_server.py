@@ -1,9 +1,12 @@
 import copy
 from datetime import datetime
-from typing import Any, Dict, Iterator, List
+from typing import Any, Dict, Iterator, List, get_args
 
 import pytest
 
+from datatypes import (ApplicationOrigin, ApplicationStatus, ApplicationType, IntakeMode,
+                       LEGACY_STAGE_PHASES, MarketPhase, MarketRole, OrganizationRole, PaymentEntry,
+                       PRICING_CURRENCIES)
 from integrity_invariants import stored_invariants
 
 INVARIANTS = {invariant["name"]: invariant for invariant in stored_invariants()}
@@ -11,7 +14,7 @@ WHAT_THE_CHECK_ADDS = [{"$project": {"_id": 1, "id": 1}}, {"$limit": 10001}]
 
 OWNER, ADMIN = "user-owner", "user-admin"
 ORG, MARKET = "org-1", "market-1"
-WHAT_OTHERS_NAME = {"users", "organizations", "markets"}
+NAMED_BY_OTHERS = {"users", "organizations", "markets"}
 NO_ONE, NOWHERE = "user-gone", "market-gone"
 VENDOR = "fixture-vendor@example.com"
 SPELLED_OTHERWISE = " Fixture-Vendor@Example.com"
@@ -21,13 +24,13 @@ DAY = "2099-08-01"
 SEAT = {"table_code": "A1", "tier": 0, "table_choice": "full", "cents": 5000, "group": None}
 BY_THE_ORGANIZER = {"by": ORGANIZER, "at": THEN}
 
-WHOLE = {
+KEPT = {
     "users": {"id": OWNER, "email": ORGANIZER},
     "organizations": {
-        "id": ORG, "name": "Fixture Fairs", "people": {OWNER: "owner", ADMIN: "admin"}},
+        "id": ORG, "name": "Example College", "people": {OWNER: "owner", ADMIN: "admin"}},
     "markets": {
         "id": MARKET,
-        "slug": "fixture-fair",
+        "slug": "example-makers-fair",
         "organizationId": ORG,
         "roles": {OWNER: "owner", ADMIN: "admin", "user-gone-since": "viewer"},
         "phase": "applications",
@@ -253,6 +256,42 @@ BROKEN: Dict[str, List[Dict[str, Any]]] = {
         {"market_id": NOWHERE}, {"market_id": None, "organization_id": "org-gone"},
         {"market_id": None}],
 }
+
+
+def roles_beside_the_owner(roles) -> List[Dict[str, str]]:
+    return [{OWNER: "owner"}] + [
+        {OWNER: "owner", ADMIN: role.value} for role in roles if role.value != "owner"]
+
+
+def invited_to(kind: str, target: str, roles) -> List[Dict[str, str]]:
+    return [{"target_kind": kind, "target_id": target, "role": role.value}
+            for role in roles if role.value != "owner"]
+
+
+EVERY_VALUE_THE_APP_KNOWS: Dict[str, List[Dict[str, Any]]] = {
+    "market-slug-unique": [{"slug": ""}, {"slug": ""}],
+    "market-roles-known": [{"roles": roles} for roles in roles_beside_the_owner(MarketRole)],
+    "market-phase-known": [
+        {"phase": phase} for phase in [*(one.value for one in MarketPhase), *LEGACY_STAGE_PHASES]],
+    "market-is-draft-agrees-with-phase": [
+        {"phase": phase, "isDraft": phase == "draft"}
+        for phase in [*(one.value for one in MarketPhase), *LEGACY_STAGE_PHASES]],
+    "market-intake-mode-known": [
+        {"intakeMode": mode} for mode in ["", *(one.value for one in IntakeMode)]],
+    "market-prices-in-form": [
+        {"setupObject": {"pricing": {"currency": currency}}} for currency in PRICING_CURRENCIES],
+    "organization-roles-known": [
+        {"people": people} for people in roles_beside_the_owner(OrganizationRole)],
+    "application-status-known": [
+        {"status": status} for status in ["", *(one.value for one in ApplicationStatus)]],
+    "application-type-known": [{"application_type": one.value} for one in ApplicationType],
+    "application-origin-known": [{"origin": one.value} for one in ApplicationOrigin],
+    "payment-method-known": [
+        {"method": method} for method in get_args(PaymentEntry.model_fields["method"].annotation)],
+    "invitation-role-can-be-given": [
+        *invited_to("market", MARKET, MarketRole),
+        *invited_to("organization", ORG, OrganizationRole)],
+}
 UNIQUE_AMONG_THE_KEPT = {
     "markets": "slug", "applications": "applicant_email", "payments": "request_key",
     "amounts_owed": "vendor_email", "attendance": "vendor_email", "invitations": "email",
@@ -262,27 +301,26 @@ WRONG_VALUES = [7, 0.5, float("nan"), True, "text", "", [], ["text"], [["text"]]
                 {"text": 7}, [{"text": 7}], datetime(2099, 8, 1), None]
 
 
-def seed_what_keeps_every_rule(db, collections=tuple(WHOLE)) -> None:
+def seed_what_keeps_every_rule(db, collections=tuple(KEPT)) -> None:
     for collection in collections:
-        whole = WHOLE[collection]
-        kept = [whole] + [{**whole, **change} for change in ALSO_KEPT[collection]]
+        first = KEPT[collection]
+        kept = [first] + [{**first, **change} for change in ALSO_KEPT[collection]]
         db[collection].insert_many(copy.deepcopy(kept))
 
 
-def named(db, name: str) -> List[Any]:
+def named(db, name: str) -> List[Dict[str, Any]]:
     invariant = INVARIANTS[name]
     pipeline = invariant["pipeline"] + WHAT_THE_CHECK_ADDS
-    return [found["_id"] for found in db[invariant["collection"]].aggregate(pipeline)]
+    return list(db[invariant["collection"]].aggregate(pipeline))
 
 
-def broken_documents(name: str) -> Iterator[Dict[str, Any]]:
-    collection = INVARIANTS[name]["collection"]
+def changed_documents(collection: str, changes: List[Dict[str, Any]]) -> Iterator[Dict[str, Any]]:
     key = UNIQUE_AMONG_THE_KEPT.get(collection)
-    for place, change in enumerate(BROKEN[name]):
-        document = {**copy.deepcopy(WHOLE[collection]), "id": f"broken-{place}"}
+    for place, change in enumerate(changes):
+        document = {**copy.deepcopy(KEPT[collection]), "id": f"changed-{place}"}
         if key:
-            document[key] = f"broken-{place}"
-        yield {**document, "_id": f"broken-{place}", **copy.deepcopy(change)}
+            document[key] = f"changed-{place}"
+        yield {"_id": f"stored-{place}", **document, **copy.deepcopy(change)}
 
 
 def places_in(value: Any) -> List[Any]:
@@ -321,21 +359,31 @@ def test_a_document_older_than_its_fields_is_not_named(real_db):
 @pytest.mark.parametrize("name", sorted(BROKEN))
 def test_a_document_that_breaks_the_rule_is_named_by_its_own_id(real_db, name):
     collection = INVARIANTS[name]["collection"]
-    seed_what_keeps_every_rule(real_db, WHAT_OTHERS_NAME | {collection})
-    broken = list(broken_documents(name))
+    seed_what_keeps_every_rule(real_db, NAMED_BY_OTHERS | {collection})
+    broken = list(changed_documents(collection, BROKEN[name]))
     real_db[collection].insert_many(broken)
 
-    assert sorted(named(real_db, name)) == [document["_id"] for document in broken]
+    assert sorted(named(real_db, name), key=lambda found: found["_id"]) == [
+        {"_id": document["_id"], "id": document["id"]} for document in broken]
 
 
-@pytest.mark.parametrize("collection", sorted(WHOLE))
+@pytest.mark.parametrize("name", sorted(EVERY_VALUE_THE_APP_KNOWS))
+def test_a_value_the_app_knows_is_not_named(real_db, name):
+    collection = INVARIANTS[name]["collection"]
+    seed_what_keeps_every_rule(real_db, NAMED_BY_OTHERS | {collection})
+    changes = EVERY_VALUE_THE_APP_KNOWS[name]
+    real_db[collection].insert_many(list(changed_documents(collection, changes)))
+
+    assert named(real_db, name) == []
+
+
+@pytest.mark.parametrize("collection", sorted(KEPT))
 def test_a_value_of_a_wrong_type_stops_no_pipeline(real_db, collection):
-    seed_what_keeps_every_rule(real_db, WHAT_OTHERS_NAME | {collection})
-    whole = WHOLE[collection]
+    seed_what_keeps_every_rule(real_db, NAMED_BY_OTHERS | {collection})
     real_db[collection].insert_many([
         copy.deepcopy(changed) for wrong in WRONG_VALUES
-        for changed in with_one_wrong_value(whole, wrong) if isinstance(changed, dict)])
+        for changed in with_one_wrong_value(KEPT[collection], wrong) if isinstance(changed, dict)])
 
     for name, invariant in INVARIANTS.items():
         if invariant["collection"] == collection:
-            assert isinstance(named(real_db, name), list)
+            named(real_db, name)

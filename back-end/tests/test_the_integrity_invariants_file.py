@@ -8,7 +8,7 @@ from integrity_invariants import INVARIANTS_FILE, form_faults, stored_invariants
 
 THE_PAGE = INVARIANTS_FILE.parents[2] / "docs/implementation/data/integrity-invariants.md"
 
-ONE = {
+SOUND = {
     "name": "application-market-exists",
     "description": "Every application names a market that exists.",
     "collection": "applications",
@@ -17,7 +17,7 @@ ONE = {
 
 
 def _file(*pipeline, **changed):
-    invariant = {**copy.deepcopy(ONE), **changed}
+    invariant = {**copy.deepcopy(SOUND), **changed}
     if pipeline:
         invariant["pipeline"] = list(pipeline)
     return {"version": 1, "invariants": [invariant]}
@@ -33,16 +33,18 @@ def test_a_file_in_form_has_no_fault():
 
 
 @pytest.mark.parametrize("wrong, said", [
-    ({"version": 2, "invariants": [ONE]}, "the version is 1"),
+    ({"version": 2, "invariants": [SOUND]}, "the version is 1"),
     ({"version": 1, "invariants": []}, "a list of 1 to 50"),
-    ({"version": 1, "invariants": [ONE], "owner": "someone"}, "keys invariants, version alone"),
+    ({"version": 1, "invariants": [
+        {**SOUND, "name": f"rule-{place}"} for place in range(51)]}, "a list of 1 to 50"),
+    ({"version": 1, "invariants": [SOUND], "owner": "someone"}, "keys invariants, version alone"),
     (_file(severity="high"), "keys collection, description, name, pipeline alone"),
     (_file(name="Application market"), "the name is out of form"),
     (_file(name="a" * 65), "the name is out of form"),
     (_file(description="one line\nand another"), "the description is out of form"),
     (_file(description="a" * 201), "the description is out of form"),
     (_file(collection="system.users"), "the collection is out of form"),
-    ({"version": 1, "invariants": [ONE, ONE]}, "application-market-exists is given twice"),
+    ({"version": 1, "invariants": [SOUND, SOUND]}, "application-market-exists is given twice"),
     (_file(pipeline=[]), "a list of 1 to 48 stages"),
     (_file(*[{"$limit": 1}] * 49), "a list of 1 to 48 stages"),
     (_file({"$match": {}, "$limit": 1}), "an object of one key"),
