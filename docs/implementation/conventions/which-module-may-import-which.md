@@ -93,6 +93,6 @@ It only shrinks, and only `python3 scripts/import_gate.py --update` writes it, n
 
 ## What runs the check
 
-- `python3 scripts/import_gate.py` runs it by hand, and prints by file and line each refused import into a route module, and for each refused circle the shortest way round it, allowed imports included.
+- `python3 scripts/import_gate.py` runs it by hand, and prints by file and line each refused import into a route module, and for each refused circle the shortest way from what joined it into the listed circle and back, or round a circle that is wholly new, allowed imports included.
   It needs `origin/dev`: when it cannot say where the branch left it, run `git fetch origin dev`.
 - CI's required `knowledge-graph` job runs it on the repository through `scripts/tests/test_import_gate.py`, as [CI and the gate](../testing/ci-and-the-gate.md) says.
