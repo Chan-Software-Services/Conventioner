@@ -2,22 +2,11 @@ import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { openEntry } from './helpers/componentLibrary';
 
-/**
- * A button's focus takes no room (Daniel's word on 2026-11-04): the green border is drawn inside the
- * edge, so the box a keyboard lands on is where it was and the size it was, and so are the boxes
- * around it, a market card among them, whose name is the button it draws the border for. Each stop
- * is read focused, then blurred, since the browser's Tab goes on from where focus was.
- */
-
 const SIZES = [
   { name: 'a desk', width: 1280, height: 800 },
   { name: 'a phone', width: 390, height: 844 },
 ];
 
-/**
- * Presses Tab through the buttons and says where focus moved a box, and how many it read. It also
- * keeps what held focus at the last five presses, button or not, so a short read names its cause.
- */
 async function walkTheButtons(
   page: Page,
 ): Promise<{ moved: string[]; read: number; lastStops: string[] }> {

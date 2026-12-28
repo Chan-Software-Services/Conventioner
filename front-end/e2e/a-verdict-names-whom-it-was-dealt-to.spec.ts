@@ -10,12 +10,6 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { VendorsPage } from './pages/VendorsPage';
 
-/**
- * A verdict's history names whom the application was dealt to (E38/F07/S02).
- *
- * The owner, who is not a reviewer, decides an application dealt to Ana from the All view's
- * drawer; the vendor's History tab names both: who decided it, and whose share it was.
- */
 const PASSWORD = 'e2epassword123';
 const ANA = 'e2e-reviewers-ana@example.com';
 const BEN = 'e2e-reviewers-ben@example.com';
@@ -35,7 +29,6 @@ test('a verdict on another reviewer’s application names both people', async ({
   );
   await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
   const api = `${BACKEND_URL}/markets/${marketId}`;
-  // Dealt first, so to Ana, the first reviewer by address.
   seedApplicationWithStatus(marketId, 'open', VENDOR);
   seedApplicationWithStatus(marketId, 'open', 'for-ben@moss.test');
   for (const email of [ANA, BEN]) {

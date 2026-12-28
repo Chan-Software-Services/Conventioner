@@ -12,7 +12,6 @@ function uniqueEmail(): string {
 }
 
 test.describe('Authentication journeys', () => {
-  // ── Journey 1: Register new user ───────────────────────────────────
   test.describe('Register new user', () => {
     test('registers with valid credentials and shows success message', async ({ page }) => {
       const email = uniqueEmail();
@@ -49,7 +48,6 @@ test.describe('Authentication journeys', () => {
     test('shows error when passwords do not match', async ({ page }) => {
       const email = uniqueEmail();
 
-      // Intercept to prevent real API call (CAPTCHA key not set)
       await page.route('**/register', async (route) => {
         await route.abort();
       });
@@ -68,12 +66,10 @@ test.describe('Authentication journeys', () => {
     });
   });
 
-  // ── Journey 2: Password reset full flow ────────────────────────────
   test.describe('Password reset', () => {
     test('requests password reset and shows success message', async ({ page }) => {
       const email = uniqueEmail();
 
-      // Navigate via login page's "Forgot password?" link.
       const loginPage = new LoginPage(page);
       await loginPage.goto();
       await loginPage.forgotPasswordLink.click();
@@ -82,7 +78,6 @@ test.describe('Authentication journeys', () => {
       const resetPage = new PasswordResetPage(page);
       await expect(resetPage.requestForm).toBeVisible();
 
-      // Intercept the API call so we can proceed without a real email service.
       await page.route('**/request-password-reset', async (route) => {
         const body = route.request().postDataJSON();
         expect(body.email).toBe(email);
@@ -106,28 +101,18 @@ test.describe('Authentication journeys', () => {
     test('completes the full reset flow with a planted reset link', async ({ page, request }) => {
       const email = uniqueEmail();
 
-      // Step 1: Make a verified account, as the fixture users are made.
       ensureVerifiedUser(email, REGISTER_PASSWORD);
 
       try {
-        // Step 2: Request a password reset via the back-end API.
         const resetReqRes = await request.post('/api/request-password-reset', {
           data: { email },
           headers: { 'Content-Type': 'application/json' },
         });
         expect(resetReqRes.ok()).toBeTruthy();
 
-        // Step 3: The account keeps only the link's hash, so plant a link the spec knows in
-        // place of the one mailed.
         const token = newAccountLink();
         plantAccountLink(email, 'reset', token);
 
-        // Step 4: Navigate to the reset page with the link, signed out, the way the
-        // person the email went to arrives. `/check-session` is deliberately not stubbed: it
-        // answering 401 is the condition this page has to survive (E26/F01/S01).
-
-        // Intercept the reset-password API call to verify the correct
-        // payload is sent and to return success.
         let resetPayload: Record<string, unknown> | null = null;
         await page.route('**/reset-password', async (route) => {
           resetPayload = route.request().postDataJSON();
@@ -158,7 +143,6 @@ test.describe('Authentication journeys', () => {
     });
   });
 
-  // ── Journey 4: Login error states + session expiry ─────────────────
   test.describe('Login error states', () => {
     test('shows error for wrong password', async ({ page }) => {
       const loginPage = new LoginPage(page);
@@ -173,9 +157,7 @@ test.describe('Authentication journeys', () => {
     });
 
     test('redirects to login when session is absent', async ({ page }) => {
-      // Clear any stored user data to simulate expired/absent session
       await page.goto('/organizations');
-      // If no user in localStorage, the router guard redirects to /login
       await expect(page).toHaveURL(/login/, { timeout: 10000 });
     });
 
@@ -190,7 +172,6 @@ test.describe('Authentication journeys', () => {
       await loginPage.switchToOtp();
       await expect(loginPage.otpForm).toBeVisible();
 
-      // Intercept the request-otp call so we can proceed without a real email
       await page.route('**/request-otp', async (route) => {
         await route.fulfill({
           status: 200,
@@ -199,14 +180,11 @@ test.describe('Authentication journeys', () => {
         });
       });
 
-      // Request OTP for the test user
       await loginPage.otpEmailInput.fill(TEST_USER.email);
       await loginPage.otpSubmitButton.click();
 
-      // Wait for the OTP code input to appear
       await expect(loginPage.otpCodeInput).toBeVisible({ timeout: 10000 });
 
-      // Submit with a wrong OTP
       await loginPage.otpCodeInput.fill('000000');
       await loginPage.otpSubmitButton.click();
 

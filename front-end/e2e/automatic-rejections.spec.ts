@@ -14,14 +14,6 @@ import { seedApplicantMarket, planSetupObject } from './helpers/seedApplicantMar
 import { EXPORT_HEADERS, EXPORT_MAPPING, RESPONSES, exportOf } from './helpers/googleFormExport';
 import { saveApplicationForm } from './helpers/saveApplicationForm';
 
-/**
- * The organizer sets the automatic rejections (E33/F03/S01).
- *
- * The real market rejects every applicant who does not agree to the no-show terms, or who is not a
- * student, alumnus or another accepted affiliation of its school. On the form's last step, Review
- * setup, a rule names one choice question and the answers that reject. It stays editable after the
- * form locks, and closes when the market reaches Assignment, saying why.
- */
 const OUTSIDER = 'No, I am not an Example College student/alumni/staff';
 const FIELDS = [
   {
@@ -56,7 +48,6 @@ async function openReviewSetup(page: Page, marketId: string) {
 async function addRule(page: Page, key: string, answer: string) {
   await page.getByTestId('rejection-rule-question').selectOption(key);
   await page.getByTestId('rejection-rule-add').click();
-  // The add itself saves a rule with no answer yet, a PUT of its own: wait for the one that ticks.
   const saved = page.waitForResponse(
     (r) =>
       r.url().endsWith('/rejection-rules') &&
@@ -83,7 +74,6 @@ test.describe('Automatic rejections', () => {
     await saveApplicationForm(page.request, APP_API, marketId, { fields: FIELDS });
 
     await openReviewSetup(page, marketId);
-    // Free text is not a choice, so it is never offered; the server refuses it outright.
     await expect(page.getByTestId('rejection-rule-question')).not.toContainText('Business name');
     const freeText = await page.request.put(`${APP_API}/markets/${marketId}/rejection-rules`, {
       data: { rules: [{ key: 'business', answers: ['Acme'] }] },
@@ -92,7 +82,6 @@ test.describe('Automatic rejections', () => {
 
     await addRule(page, 'no_shows', 'not ticked');
 
-    // Applications open: the form locks, the rules do not (decision 24).
     await transitionMarket(page.request, APP_API, TEST_USER.email, marketId, 'applications');
     await openReviewSetup(page, marketId);
     await expect(page.getByTestId('rejection-rules-locked')).toHaveCount(0);
@@ -156,8 +145,6 @@ test.describe('The rules reject, with a reason (E33/F03/S02)', () => {
     await importPage.mapColumns(EXPORT_HEADERS, EXPORT_MAPPING);
     await importPage.clickPreview();
 
-    // Before anything is written, the preview names every row the rule will reject, with the
-    // reason the review will show, and its headline counts them (E38/F03/S02).
     await expect(importPage.previewCounts).toHaveText(
       '3 of 3 rows will be imported; 1 of them will be rejected by your automatic rejections',
     );
@@ -165,7 +152,6 @@ test.describe('The rules reject, with a reason (E33/F03/S02)', () => {
       'A new row becomes an application awaiting your review; the 1 listed below arrives already rejected. Nothing has been written yet.',
     );
     await expect(importPage.rejectedCount).toHaveText('1');
-    // Who may overturn one is the market's change row, an Admin or the owner by default (E38/F06/S01).
     await expect(importPage.rejectedWhy).toHaveText(
       'A check that your rules reject who they should. These are imported as rejected, each with its reason; an Admin or the owner can overturn one.',
     );
@@ -177,7 +163,6 @@ test.describe('The rules reject, with a reason (E33/F03/S02)', () => {
     await expect(rejected.getByTestId('import-row-reason')).toHaveText(
       'Rejected automatically: Answered “Half a table, shared” to “Table choice”',
     );
-    // The samples are the rows that import and no rule rejects: a check of the mapping alone.
     await expect(importPage.sampleRows.getByTestId('import-row-name')).toHaveText([
       'Nadia Okonkwo',
       'Ines Albrecht',
@@ -190,14 +175,11 @@ test.describe('The rules reject, with a reason (E33/F03/S02)', () => {
       '1 was rejected by your automatic rejections, each with its reason; an Admin or the owner can overturn any of them.',
     );
 
-    // The first import took the market into Review (E38/F04/S01); its done step leads there.
     await page.getByTestId('import-finish-button').click();
     await expect(page).toHaveURL(/\/applications$/, { timeout: 15000 });
     const monitor = new ApplicationMonitorPage(page);
     await monitor.switchTo();
     await monitor.waitForLoaded();
-    // Nadia and Ines wait: Theo arrived already rejected, the rule his giver and his answer the
-    // reason.
     expect(await monitor.queuedEmails()).toEqual(['nadia@ember.test', 'ines@loom.test']);
     await monitor.openDecided();
     const theo = page
@@ -207,7 +189,6 @@ test.describe('The rules reject, with a reason (E33/F03/S02)', () => {
       'Rejected automatically: Answered “Half a table, shared” to “Table choice”',
     );
 
-    // Overturning it makes it the reviewer's.
     await theo.getByTestId('app-monitor-decided-approve-button').click();
     await expect(theo.getByTestId('app-monitor-decided-giver')).toHaveText(
       new RegExp(`^Approved by ${TEST_USER.email}, `),
@@ -215,12 +196,6 @@ test.describe('The rules reject, with a reason (E33/F03/S02)', () => {
   });
 });
 
-/**
- * Review waits on the automatic rejections (T206): a draft whose organizer has decided nothing is
- * not opened for review with no rule by accident. The rail leads to Review setup, which offers "No
- * automatic rejections" as one click; a rule that rejects an answer decides it too and replaces the
- * "none", while a rule with no answer ticked rejects nobody and decides nothing.
- */
 test.describe('A draft decides the automatic rejections', () => {
   test('the rail leads to Review setup, and No automatic rejections decides it in one click', async ({
     authenticatedPage: page,
@@ -233,7 +208,6 @@ test.describe('A draft decides the automatic rejections', () => {
       { intakeMode: 'form', reviewSetupUndecided: true },
     );
     await saveApplicationForm(page.request, APP_API, marketId, { fields: FIELDS });
-    // What a reviewer reads first decided, so this is all the move waits on.
     const highlights = await page.request.put(`${APP_API}/markets/${marketId}/review-highlights`, {
       data: { keys: [], nothingLeadsTheCard: true },
     });
@@ -248,7 +222,6 @@ test.describe('A draft decides the automatic rejections', () => {
     await fix.click();
 
     await expect(page).toHaveURL(/\/form\?step=review$/);
-    // The rail offers no link to where the organizer already is.
     await expect(fix).toHaveCount(0);
     const notice = page.getByTestId('rejection-rules-undecided');
     await expect(notice).toHaveText('Not decided yet. Opening applications waits on this.');
@@ -268,25 +241,20 @@ test.describe('A draft decides the automatic rejections', () => {
     );
     await expect(notice).toHaveCount(0);
     await expect(none).toHaveCount(0);
-    // The rail moves on: nothing else refuses the move, so it offers the move itself.
     await expect(open).toBeEnabled();
 
-    // A rule replaces the "none", but rejects nobody until an answer is ticked, so it decides
-    // nothing yet.
     await page.getByTestId('rejection-rule-question').selectOption('no_shows');
     await Promise.all([rulesWrite(), page.getByTestId('rejection-rule-add').click()]);
     await expect(readBack).toHaveCount(0);
     await expect(notice).toBeVisible();
     await expect(open).toBeDisabled();
 
-    // Ticking an answer decides it.
     const answer = page.getByTestId('rejection-answer-no_shows-not ticked').locator('input');
     await Promise.all([rulesWrite(), answer.check()]);
     await expect(notice).toHaveCount(0);
     await expect(none).toHaveCount(0);
     await expect(open).toBeEnabled();
 
-    // Removing the last such rule in draft asks again.
     await Promise.all([rulesWrite(), page.getByTestId('rejection-rule-remove-no_shows').click()]);
     await expect(notice).toBeVisible();
     await expect(none).toBeVisible();

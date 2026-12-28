@@ -10,15 +10,6 @@ import { ApplicationMonitorPage } from './pages/ApplicationMonitorPage';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { UpdateInfoDialog } from './pages/UpdateInfoDialog';
 
-/**
- * An organizer's update of an answer moves the answers' version (T270).
- *
- * A verdict is written only on the answers its giver saw (E34/F03/S01). An organizer's update is
- * kept beside the vendor's answer and read in its place (E41/F01/S01), so it changes what a
- * reviewer decides on: a verdict on a card opened before it is refused, and the card shows the
- * answers as they stand. The organizer who updated an answer in the All view's drawer decides
- * there on what they just saved.
- */
 const VENDOR = 'nadia@ember.test';
 const REVIEWER = {
   email: 'e2e-answers-version-reviewer@example.com',
@@ -51,7 +42,6 @@ const MAPPING = {
   essential_section_ranking: 7,
 };
 
-/** A Google Form market with the vendor's response imported, open for review. */
 async function imported(request: APIRequestContext): Promise<string> {
   const { marketId } = await seedApplicantMarket(
     request,
@@ -101,7 +91,6 @@ test('a verdict on a card opened before an organizer updated its answer is refus
     await expect(review.email).toHaveText(VENDOR);
     await expect(shop).toHaveText('Ember Ceramcs');
 
-    // While the card is open, the organizer corrects the shop's name from the All view's drawer.
     const all = new ApplicationsAllPage(page);
     const dialog = new UpdateInfoDialog(page);
     await all.goto(marketId);
@@ -113,7 +102,6 @@ test('a verdict on a card opened before an organizer updated its answer is refus
       'Ember Ceramics',
     );
 
-    // The reviewer approves what they opened: refused, and the card shows the answer as it stands.
     await review.approveButton.click();
     await expect(other.getByTestId('app-monitor-changed')).toContainText(
       'Its answers changed since you opened it.',
@@ -123,7 +111,6 @@ test('a verdict on a card opened before an organizer updated its answer is refus
     await expect(review.status).toHaveText('Open');
     expect(storedStatus(marketId)).toBe('open');
 
-    // Deciding again, on what is really stored, lands.
     await review.approveButton.click();
     await expect(other.getByTestId('app-monitor-changed')).toHaveCount(0);
     await expect.poll(() => storedStatus(marketId)).toBe('reviewer_approved');
@@ -140,8 +127,6 @@ test('an organizer who updates an answer in the All view’s drawer decides ther
 
   await all.goto(marketId);
   await all.open(VENDOR);
-  // On a slow network the list is read again well after the dialog closes; the verdict given
-  // meanwhile is still on the answers just saved.
   await page.route(`**/api/markets/${marketId}/applications`, async (route) => {
     if (route.request().method() === 'GET') await new Promise((done) => setTimeout(done, 1500));
     await route.continue();

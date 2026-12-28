@@ -12,18 +12,6 @@ import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { AttendanceStatusPage } from './pages/AttendanceStatusPage';
 import { TablesPage } from './pages/TablesPage';
 
-/**
- * A stored assignment reads with an approved application's answer missing (T139).
- *
- * The statistics and the tables grid read the approved applications through the run's own check,
- * so one approved application missing an answer refused both reads: on a published market the
- * Assignments page held its figures with no grid, and the door showed a vendor's seat while their
- * drawer could not.
- * Only a new run needs every answer; a read describes what is stored, and before an assignment
- * exists, nobody placed.
- */
-
-/** Every answer of the two assignment reads, as the page asks them. */
 function assignmentReads(page: Page): number[] {
   const statuses: number[] = [];
   page.on('response', (response) => {
@@ -46,14 +34,11 @@ test('a published market shows its stored seats when an approved answer goes mis
     TEST_USER.email,
     TEST_USER.password,
   );
-  // Alice is seated; her application then loses the dates she can attend, as an update or an
-  // import may leave it.
   mongoEval(
     `db.applications.updateOne({market_id: '${seed.marketId}', applicant_email: 'alice@example.com'}, {$unset: {'form_data.essential_available_dates': ''}})`,
   );
   const reads = assignmentReads(page);
 
-  // Assignments: its summary and the grid, Alice in her seat.
   const tables = new TablesPage(page);
   await tables.goto(seed.marketId);
   await expect(page.getByTestId('result-approved-assigned')).toContainText('2 of 2', {
@@ -64,7 +49,6 @@ test('a published market shows its stored seats when an approved answer goes mis
     page.locator('[data-testid="tables-seat-occupied"][data-vendor-email="alice@example.com"]'),
   ).toHaveCount(1);
 
-  // The door lists her, and her drawer says where she sits.
   const attendance = new AttendanceStatusPage(page);
   await attendance.goto(seed.marketId);
   await expect(attendance.row('alice@example.com')).toBeVisible({ timeout: 15000 });
@@ -93,7 +77,6 @@ test('before an assignment, a drawer from the All view reads nobody placed, with
     { intakeMode: 'form' },
   );
   await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
-  // Approved without the dates the market asks, as an imported row may arrive.
   seedApplicationWithStatus(marketId, 'reviewer_approved', 'nadia@ember.test');
   const reads = assignmentReads(page);
   const consoleErrors: string[] = [];

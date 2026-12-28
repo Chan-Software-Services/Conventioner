@@ -4,12 +4,6 @@ import { savePlan } from './helpers/savePlan';
 import { completePlan } from './helpers/seeds';
 import { marketScreenPath } from './helpers/marketScreens';
 
-/**
- * A market as the create dialog leaves it - a name and an organization, no plan - opened on every
- * page its Assignment tab holds (E30/F01/S01). Result and Vendors answered "Internal server error":
- * the tables and statistics endpoints refused a market with no plan. A plan begun but holding no
- * tables yet is the same market a step later, and must load as plainly.
- */
 const PLANS = {
   'no plan': null,
   'a plan with no tables': { ...completePlan(), sections: [] },

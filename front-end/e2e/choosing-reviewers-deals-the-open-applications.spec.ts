@@ -13,25 +13,14 @@ import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { ReviewersPanel } from './pages/ReviewersPanel';
 import { VendorsPage } from './pages/VendorsPage';
 
-/**
- * Choosing reviewers deals the open applications among them (E38/F07/S02).
- *
- * The owner chooses three reviewers from the Applications tab's Reviewers panel, and every open
- * application is dealt to one of them, round robin in the order the applications arrived and the
- * reviewers' addresses sort; adding a fourth deals them all again, and a decided application and a
- * follow-up stay undealt. A vendor's own History tab tells whom their application was dealt to, and
- * a Viewer reads the reviewers without being offered the choice.
- */
 const PASSWORD = 'e2epassword123';
 const ANA = 'e2e-reviewers-ana@example.com';
 const BEN = 'e2e-reviewers-ben@example.com';
 const CAT = 'e2e-reviewers-cat@example.com';
 const DEE = 'e2e-reviewers-dee@example.com';
 const VIEWER = 'e2e-reviewers-viewer@example.com';
-/** The panel's line on all four, as a reader hears it. */
 const FOUR = `4 reviewers: ${ANA}, ${BEN}, ${CAT} and 1 more reviewer`;
 
-/** The open applications, in the order they arrive. */
 const OPEN = ['v1@moss.test', 'v2@moss.test', 'v3@moss.test', 'v4@moss.test', 'v5@moss.test'];
 
 let marketId = '';
@@ -58,7 +47,6 @@ test.beforeAll(async ({ request }) => {
 
 test.describe.configure({ mode: 'serial' });
 
-/** Each application's reviewer, by vendor, from the list the All view reads after a save. */
 async function dealtAfter(page: Page, save: () => Promise<void>) {
   const listed = page.waitForResponse(
     (response) =>
@@ -94,7 +82,6 @@ test('the owner chooses reviewers, and the open applications are dealt among the
   await expect(reviewers.line).toHaveText(`3 reviewers: ${ANA}, ${BEN} and ${CAT}`);
   await expect(reviewers.change).toHaveText('Change reviewers');
 
-  // The current reviewers are chips when the dialog opens; a fourth deals every open one again.
   await reviewers.choose();
   await expect(reviewers.chooser.chips).toHaveCount(3);
   await expect(reviewers.chooser.chip(ANA)).toBeVisible();
@@ -106,7 +93,6 @@ test('the owner chooses reviewers, and the open applications are dealt among the
   expect([again['decided@moss.test'], again['follow-up@moss.test']]).toEqual([null, null]);
   await expect(reviewers.line).toHaveText(FOUR);
 
-  // The fourth vendor's own history tells whom their application went to, each time.
   const vendors = new VendorsPage(page);
   await page.goto(
     `${marketScreenPath(marketId, 'vendors')}?vendor=${encodeURIComponent(OPEN[3])}&vendorTab=history`,

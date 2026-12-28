@@ -2,15 +2,6 @@ import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { PRICED_VENDOR, seedAPricedVendor } from './helpers/seedAPricedVendor';
 import { marketScreenPath } from './helpers/marketScreens';
 
-/**
- * A refused confirm leaves focus inside its dialog (T315, T223 notes 34 and 35).
- *
- * Record payment holds while it records (T411): pressing the confirm disables the control that
- * held the focus, Cancel and the close with it, so the browser drops it to `<body>`, and the
- * refusal ends the hold with the dialog still open. The shell moves focus back inside, to the
- * first safe control, so the next Tab stays in the dialog rather than starting from the page
- * behind it, which is inert.
- */
 const REFUSAL = 'That payment could not be recorded.';
 
 test('a refused Record payment leaves focus inside its dialog, and Tab stays there', async ({

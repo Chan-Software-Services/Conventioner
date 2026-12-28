@@ -3,15 +3,6 @@ import { planSetupObject, seedApplicantMarket } from './helpers/seedApplicantMar
 import { marketSetupPath } from './helpers/marketScreens';
 import { upcomingSaturday } from './helpers/upcoming';
 
-/**
- * Two tabs of one organizer on Market Setup of one draft (ADR 0024, T274).
- *
- * The plan saves itself whole. Tab B, opened before tab A saved, used to store its older copy over
- * A's: A's new market date was gone, and both tabs said "Plan saved". The plan now carries the
- * revision its copy came from, so B's save is refused in the server's words, B shows the plan as A
- * left it, and nothing of B's is stored.
- */
-
 const PLAN_WRITE = /\/markets\/[^/]+\/plan$/;
 
 interface StoredPlan {
@@ -53,7 +44,6 @@ test('a plan save from a tab opened before another saved is refused, and shows w
       'Reload to see the latest, then make your change again.',
   );
   await expect(setupB.planSaved).toHaveCount(0);
-  // B shows the plan as A left it: A's date, and B's rename gone.
   await expect(setupB.dateDay(added)).toHaveAttribute('aria-pressed', 'true');
   await expect(setupB.getSectionNameInput(1)).toHaveValue('Garden');
 

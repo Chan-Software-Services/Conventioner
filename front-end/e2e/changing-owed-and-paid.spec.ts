@@ -9,13 +9,6 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { withUser } from './helpers/withUser';
 import { TablesPage } from './pages/TablesPage';
 
-/**
- * An Admin changes the amount owed and the amount paid; freeing a table asks (E44/F01/S02).
- *
- * The market's owner, an Admin and more, sets a line to $0 to waive it; frees a paid seat and ticks
- * "Also remove its $15.00 from what Alice owes?", so the tab reads paid more than owed, a refund to
- * issue; and records the refund once it is given back, which squares the account (Daniel, T92 Q26).
- */
 const SUNDAY = '2099-05-08';
 const ALICE = 'alice@example.com';
 const EDITOR = { email: 'e2e-changing-owed-editor@example.com', password: 'e2epassword123' };
@@ -52,10 +45,6 @@ async function call(
   expect(res.ok(), `${method} ${path}: ${await res.text()}`).toBeTruthy();
 }
 
-/**
- * A priced market in assignment: Alice on a Gold full table the first day ($35) and a Silver half
- * table on Sunday ($15), who paid the $50 in full.
- */
 async function alicePaidInFull(request: APIRequestContext): Promise<string> {
   const seed = await seedMarketWithVendors(
     request,
@@ -100,7 +89,6 @@ async function paymentTab(page: Page, marketId: string) {
   return tab;
 }
 
-/** Open Alice's Sunday seat's placement dialog on the Assignments page. */
 async function openSunday(page: Page, marketId: string): Promise<TablesPage> {
   const tables = new TablesPage(page);
   await tables.gotoWithFilters(marketId, { date: SUNDAY, search: ALICE });
@@ -111,7 +99,6 @@ async function openSunday(page: Page, marketId: string): Promise<TablesPage> {
   return tables;
 }
 
-/** Free Alice's Sunday seat from the Result page, ticking the deduction or not. */
 async function freeSunday(page: Page, marketId: string, deduct: boolean) {
   const tables = await openSunday(page, marketId);
   const box = tables.dialog.getByLabel(/Also remove its \$15\.00 from what .* owes\?/);
@@ -134,7 +121,6 @@ test.describe('changing what is owed and paid', () => {
     await first.getByTestId('payment-line-menu-button').click();
     await first.getByTestId('payment-line-menu-owed').click();
     const dialog = page.getByTestId('change-owed-window');
-    // The field opens on the line's amount, the plain number while focused, currency once left.
     const amount = dialog.getByLabel('Amount owed (CAD)');
     await expect(amount).toBeFocused();
     await expect(amount).toHaveValue('35.00');
@@ -152,7 +138,6 @@ test.describe('changing what is owed and paid', () => {
     await expect(first.getByTestId('payment-line-price')).toHaveText('$35.00');
     await expect(first.getByTestId('payment-line-set')).toContainText(`Set by ${TEST_USER.email}`);
 
-    // And back: the calculated price, once confirmed.
     await first.getByTestId('payment-line-menu-button').click();
     await first.getByTestId('payment-line-menu-calculated').click();
     await page.getByTestId('payment-confirm-submit-button').click();
@@ -186,7 +171,6 @@ test.describe('changing what is owed and paid', () => {
     await expect(refund.getByTestId('payment-entry-amount')).toHaveText('-$15.00');
     await expect(refund).toContainText('Refund by e-transfer');
 
-    // Each change is in the vendor's drawer History, with who and when (E40/F01/S04).
     await page.getByRole('tab', { name: 'History' }).click();
     const said = (action: string) =>
       page.locator(`[data-testid="market-history-entry"][data-action="${action}"]`);
@@ -267,7 +251,6 @@ test.describe('changing what is owed and paid', () => {
       expect(accountReads).toEqual([]);
     });
 
-    // Freed by someone who may not change the amount owed: it stays owed, for an Admin to decide.
     const res = await request.get(`${BACKEND_URL}/markets/${marketId}/payments/${ALICE}`);
     expect(res.ok(), await res.text()).toBeTruthy();
     const sunday = (await res.json()).lines.find((line: { date: string }) => line.date === SUNDAY);

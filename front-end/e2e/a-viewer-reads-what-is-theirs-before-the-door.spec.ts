@@ -10,16 +10,6 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { grantMarketRole } from './helpers/grantMarketRole';
 import { LoginPage } from './pages/LoginPage';
 
-/**
- * A Viewer reads what they may do on a market whose step onward is refused (E38/F15/S04).
- *
- * The server serves a step's blockers to everyone, so a Viewer in the stage with an application
- * waiting read the reviewer's own sentence ("review them as they arrive. Finish deciding: ..."),
- * and in Assignment on a form market the publisher's ("Publish the results before the market goes
- * live."). A blocker now reads only to someone who may put it right: an Editor reviews, so reads
- * the stage's blocker, and may change the seats but not publish results, so reads in Assignment
- * what is theirs and who does the rest.
- */
 const VIEWER = { email: 'e2e-rail-viewer@example.com', password: 'e2epassword123' };
 const EDITOR = { email: 'e2e-rail-editor@example.com', password: 'e2epassword123' };
 
@@ -51,7 +41,6 @@ async function signIn(page: Page, person: { email: string; password: string }, w
   expect(await page.evaluate(() => window.innerWidth)).toBe(width);
 }
 
-/** The rail's sentence, without the link that follows it. */
 function railSentence(page: Page) {
   return page.getByTestId('phase-rail-next');
 }
@@ -78,7 +67,6 @@ test.beforeAll(async ({ request }) => {
     { intakeMode: 'form' },
   ));
 
-  // The seeds leave the owner's session on `request`: they give each person their role.
   for (const marketId of [stageId, assignedId]) {
     for (const [person, role] of [
       [VIEWER, 'viewer'],
