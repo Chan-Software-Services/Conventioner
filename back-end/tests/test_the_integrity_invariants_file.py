@@ -1,9 +1,12 @@
 import copy
 import json
+import re
 
 import pytest
 
-from integrity_invariants import INVARIANTS_FILE, form_faults
+from integrity_invariants import INVARIANTS_FILE, form_faults, stored_invariants
+
+THE_PAGE = INVARIANTS_FILE.parents[2] / "docs/implementation/data/integrity-invariants.md"
 
 ONE = {
     "name": "application-market-exists",
@@ -73,3 +76,9 @@ def test_a_form_the_check_refuses_is_named(wrong, said):
 ])
 def test_a_file_that_does_not_read_as_one_object_is_named(text, said):
     assert said in form_faults(text)[0]
+
+
+def test_the_page_names_each_invariant_and_its_source_in_the_files_order():
+    lines = re.findall(r"^- `([a-z0-9-]+)`: .*\]\([^)]+\.md[^)]*\)",
+                       THE_PAGE.read_text(encoding="utf-8"), re.MULTILINE)
+    assert lines == [invariant["name"] for invariant in stored_invariants()]
