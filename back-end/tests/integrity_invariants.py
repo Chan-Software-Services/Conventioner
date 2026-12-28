@@ -12,8 +12,8 @@ INVARIANT_KEYS = {"name", "description", "collection", "pipeline"}
 MOST_INVARIANTS = 50
 MOST_STAGES = 48
 NAME = re.compile(r"[a-z0-9-]{1,64}")
-DESCRIPTION = re.compile(r"[^\r\n]{1,200}")
-COLLECTION = re.compile(r"(?!system\.)[A-Za-z0-9._-]+")
+DESCRIPTION = re.compile(r"(?=.*[^\s\ufeff])[^\x00-\x1f\x7f\u2028\u2029]{1,200}")
+COLLECTION = re.compile(r"(?!system\.)[A-Za-z0-9_][A-Za-z0-9_.-]{0,119}")
 ALLOWED_STAGES = {
     "$match", "$lookup", "$unwind", "$group", "$project", "$addFields", "$set", "$unset",
     "$count", "$sort", "$limit", "$skip", "$facet", "$unionWith", "$replaceRoot", "$replaceWith",

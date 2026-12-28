@@ -17,7 +17,8 @@ ORG, MARKET = "org-1", "market-1"
 NAMED_BY_OTHERS = {"users", "organizations", "markets"}
 NO_ONE, NOWHERE = "user-gone", "market-gone"
 VENDOR = "fixture-vendor@example.com"
-SPELLED_OTHERWISE = " Fixture-Vendor@Example.com"
+LED_BY_A_SPACE = " fixture-vendor@example.com"
+IN_CAPITALS = "Fixture-Vendor@Example.com"
 ORGANIZER = "fixture-organizer@example.com"
 THEN, LATER = "2099-08-01T16:00:00+00:00", "2099-08-01T23:00:00+00:00"
 DAY = "2099-08-01"
@@ -180,12 +181,13 @@ NOT_PRICES = [
     {"halfTablePercent": 101}, {"halfTablePercent": 12.5}, {"currency": "XXX"},
     {"everyoneElse": [{"cents": 5000}, {"cents": -1}]}, {"everyoneElse": [{"cents": "5000"}]},
     {"groups": [{"prices": [{"cents": 4000}]}, {"prices": [{"cents": 40.5}]}]},
-    {"everyoneElse": [{"cents": 10_000_001}]},
+    {"everyoneElse": [{"cents": 10_000_001}]}, {"halfTablePercent": -1}, {"halfTablePercent": "50"},
 ]
 
 BROKEN: Dict[str, List[Dict[str, Any]]] = {
     "user-email-unique": [{"id": "user-2", "email": ANOTHER}, {"id": "user-3", "email": ANOTHER}],
-    "user-email-normalized": [{"id": "user-2", "email": SPELLED_OTHERWISE}],
+    "user-email-normalized": [
+        {"id": "user-2", "email": LED_BY_A_SPACE}, {"id": "user-3", "email": IN_CAPITALS}],
     "market-slug-unique": [{"slug": "twice"}, {"slug": "twice"}],
     "market-organization-exists": [{"organizationId": "org-gone"}],
     "market-one-owner": [{"roles": {OWNER: "admin"}}, {"roles": {OWNER: "owner", ADMIN: "owner"}}],
@@ -211,7 +213,8 @@ BROKEN: Dict[str, List[Dict[str, Any]]] = {
     "organization-people-have-accounts": [{"people": {OWNER: "owner", NO_ONE: "member"}}],
     "application-unique": [{"applicant_email": ANOTHER}, {"applicant_email": ANOTHER}],
     "application-market-exists": [{"market_id": NOWHERE}],
-    "application-email-normalized": [{"applicant_email": SPELLED_OTHERWISE}],
+    "application-email-normalized": [
+        {"applicant_email": LED_BY_A_SPACE}, {"applicant_email": IN_CAPITALS}],
     "application-status-known": [{"status": "shortlisted"}],
     "application-type-known": [{"application_type": "backup"}],
     "application-origin-known": [{"origin": "guessed"}],
@@ -223,10 +226,11 @@ BROKEN: Dict[str, List[Dict[str, Any]]] = {
         {"origin": "added", "added_at": THEN}],
     "payment-request-key-unique": [{"request_key": "press-3"}, {"request_key": "press-3"}],
     "payment-market-exists": [{"market_id": NOWHERE}],
-    "payment-email-normalized": [{"vendor_email": SPELLED_OTHERWISE}],
+    "payment-email-normalized": [{"vendor_email": LED_BY_A_SPACE}, {"vendor_email": IN_CAPITALS}],
     "payment-cents-follow-kind": [
         {"cents": -5000}, {"cents": 0}, {"cents": 50.5}, {"cents": 10_000_001},
-        {"kind": None, "cents": -5000}, {"kind": "refund"}, {"kind": "gift"}],
+        {"kind": None, "cents": -5000}, {"kind": "refund"}, {"kind": "gift"},
+        *({"kind": "refund", "cents": cents} for cents in (-10_000_001, 0, -50.5))],
     "payment-method-known": [{"method": "cheque"}],
     "payment-paid-on-is-a-day": [
         {"paid_on": "2099-8-1"}, {"paid_on": "2099-13-01"}, {"paid_on": THEN},
@@ -234,14 +238,18 @@ BROKEN: Dict[str, List[Dict[str, Any]]] = {
     "payment-removal-says-who-and-when": [{"removed_by": ORGANIZER}, {"removed_at": THEN}],
     "amount-owed-unique": [{"vendor_email": ANOTHER}, {"vendor_email": ANOTHER}],
     "amount-owed-market-exists": [{"market_id": NOWHERE}],
-    "amount-owed-email-normalized": [{"vendor_email": SPELLED_OTHERWISE}],
+    "amount-owed-email-normalized": [
+        {"vendor_email": LED_BY_A_SPACE}, {"vendor_email": IN_CAPITALS}],
     "amount-owed-state-holds-its-parts": [
         {"state": {"kind": "set"}}, {"state": {"kind": "freed", "seat": SEAT}},
         {"state": {"kind": "freed", "freed": BY_THE_ORGANIZER}},
-        {"state": {**FREED, "kind": "freed_waived"}}, {"state": {"kind": "kept"}}],
+        {"state": {**FREED, "kind": "freed_waived"}}, {"state": {"kind": "kept"}},
+        *({"state": {part: held for part, held in FREED_WAIVED.items() if part != lacking}}
+          for lacking in ("seat", "freed"))],
     "attendance-unique": [{"vendor_email": ANOTHER}, {"vendor_email": ANOTHER}],
     "attendance-market-exists": [{"market_id": NOWHERE}],
-    "attendance-email-normalized": [{"vendor_email": SPELLED_OTHERWISE}],
+    "attendance-email-normalized": [
+        {"vendor_email": LED_BY_A_SPACE}, {"vendor_email": IN_CAPITALS}],
     "attendance-check-out-follows-check-in": [
         {"checked_in_at": None}, {"checked_out_at": None},
         {"checked_out_at": None, "checked_out_via": None, "checked_out_by": ORGANIZER}],

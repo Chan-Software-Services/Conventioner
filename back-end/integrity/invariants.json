@@ -67,6 +67,7 @@
             "from": "organizations",
             "localField": "organizationId",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "organization"
           }
         },
@@ -538,6 +539,7 @@
             "from": "users",
             "localField": "ids",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "accounts"
           }
         },
@@ -582,6 +584,7 @@
             "from": "markets",
             "localField": "market_id",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "market"
           }
         },
@@ -708,6 +711,7 @@
             "from": "markets",
             "localField": "market_id",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "market"
           }
         },
@@ -875,6 +879,7 @@
             "from": "markets",
             "localField": "market_id",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "market"
           }
         },
@@ -964,6 +969,7 @@
             "from": "markets",
             "localField": "market_id",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "market"
           }
         },
@@ -1043,6 +1049,7 @@
             "from": "markets",
             "localField": "target_id",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "market"
           }
         },
@@ -1051,6 +1058,7 @@
             "from": "organizations",
             "localField": "target_id",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "organization"
           }
         },
@@ -1107,6 +1115,7 @@
             "from": "markets",
             "localField": "market_id",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "market"
           }
         },
@@ -1115,6 +1124,7 @@
             "from": "organizations",
             "localField": "organization_id",
             "foreignField": "id",
+            "pipeline": [{ "$project": { "_id": 0, "id": 1 } }],
             "as": "organization"
           }
         },
