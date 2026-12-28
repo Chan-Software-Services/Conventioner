@@ -21,6 +21,7 @@ An import inside a function hides a circle from Python and does not remove it, s
 - **An entry point** is a module outside those routes that nothing imports: `app.py`, a script run by hand, a migration.
   It may import anything.
   Once something imports it, it is a shared module, and its old imports are held to the rule too.
+  Each old import of a route module is then refused, and the line printed names that import, not the one the change added.
 - **A circle** is two or more modules that all reach each other by imports, directly or through other modules.
 
 These modules in `back-end/api/` are shared, sorted by name:
@@ -52,7 +53,7 @@ The script does not see everything:
 - **Pass the value as an argument.**
   For example, `authorize(user_id, login_id)`, called by a route that has the account, in place of `authorize(user_id)` and an import of `api.users` to look the `login_id` up.
 - **Move what both need into a module that imports nothing that leads back into the circle.**
-  For example, a status rule that two modules of the circle read stands in a module of its own that imports `datatypes` alone.
+  For example, a function that writes a date as text, used by two modules of the circle, stands in a module of its own that imports nothing from the back end.
 - **Put a module that answers requests in `back-end/api/`.**
   For example, a new page's `back-end/api/<page>.py` may import `api.users`, where `back-end/<page>.py` may not; it may still not join a circle.
 - **Let the caller do the second step itself.**
@@ -88,7 +89,9 @@ It only shrinks, and only `python3 scripts/import_gate.py --update` writes it, n
 - What is allowed is read from the list where the branch left `origin/dev`, so a line a branch adds allows nothing.
 - An import on the list that is gone fails the check until `--update` drops it, in the same change; `--update` writes nothing while anything is refused.
 - A renamed module keeps its place, unless the same pull request rewrites most of it: git then sees a new file, and its imports are refused.
-  Rename it with `git mv`, or `git add` both names, before running the script, then run `--update` to write the new name.
+  Rename it first, in a pull request of its own, and rewrite it in a later one.
+  A commit of its own does not help, since the check compares the whole branch.
+  Rename with `git mv`, or `git add` both names, before running the script, then run `--update` to write the new name.
 - A revert of a change that shortened the list is refused, since it brings back what is no longer allowed: remove the import in the revert.
 
 ## What runs the check
