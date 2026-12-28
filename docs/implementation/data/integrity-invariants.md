@@ -33,7 +33,7 @@ So a pipeline never ends in a count or a group: one that groups carries each doc
 ## What a pipeline passes over
 
 - **A field the document does not have.**
-  A field that is absent or null breaks no rule about its value, because a document may be older than the field; a rule names a missing field only where another field of the document says it must be there.
+  A field that is absent or null breaks no rule about its value, because a document may be older than the field; a rule names a missing field only where another field of the document says it must be there, or where the field says what the document belongs to (its market, its target, its subject) or which role an invitation gives.
 - **A value of a shape the pipeline does not expect.**
   It raises no error, so one odd document never hides the others.
 - **Letters outside ASCII in an address.**
@@ -131,10 +131,11 @@ A deletion under way raises none, since a market's records go before the market 
 
 ## What has no invariant
 
-Three stored shapes on this folder's pages have none, sorted by name:
+These stored shapes on this folder's pages, among others, have none, sorted by name:
 
-- `main_application_id`, on an application: [its page](application-document.md#the-fields-that-matter) says it names the main application of a waitlist one, and no code writes it
+- `main_application_id`, on an application: [its page](application-document.md#the-fields-that-matter) says it names the main application of a waitlist one, and no code gives it a value
 - the [connected apps' collections](connected-apps.md): short-lived requests, and hashes
+- the [sign-in records](lookup-indexes.md#what-is-not-here) (`applicant_login_challenges`, `organizer_sessions`, `sign_in_attempts`, `vendor_remembered_sign_ins`): each expires by itself
 - `vendor_notes`: a note's `_id` holds the vendor's address, and a violation is named by its `_id`
 
 One rule on these pages has none because older data may break it: that a market's owner has an account.
