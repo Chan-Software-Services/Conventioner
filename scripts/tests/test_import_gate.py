@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "import_gate.py"
 LIST = "back-end/import-gate-baseline.json"
 PASSES = "import_gate: OK (15 modules; on the list: 1 imports into route modules, 5 modules in circles)\n"
-NO_ROUTE_MODULE = "import_gate: a shared module may not import a route module, inside a function either: take what it needs"
+NO_ROUTE_MODULE = "import_gate: a shared module may not import a route module, inside a function either: take"
 NO_CIRCLE = "import_gate: no module may join a circle of imports: undo one import of each circle above"
 OUT_OF_DATE = (
     f"import_gate: {LIST} is not what the modules hold: run `python3 scripts/import_gate.py --update` and commit it\n"
@@ -35,7 +35,7 @@ BACK_END = {
 LISTED = {
     "into_routes": [["old", "api.users"]],
     "circles": [["left", "left_two"], ["right", "right_three", "right_two"]],
-    "set_aside": [["shapes", "left"]],
+    "set_aside": [["old", "api.users"], ["shapes", "left"]],
 }
 
 
@@ -54,6 +54,12 @@ def write_list(root, entries):
     (root / LIST).write_text(json.dumps(entries, indent=2) + "\n")
 
 
+def commit_to_dev(root):
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "dev")
+    git(root, "update-ref", "refs/remotes/origin/dev", "HEAD")
+
+
 @pytest.fixture
 def repo(tmp_path):
     git(tmp_path, "init", "-q", "-b", "dev")
@@ -61,9 +67,7 @@ def repo(tmp_path):
     git(tmp_path, "config", "user.name", "Fixture")
     write(tmp_path, BACK_END)
     write_list(tmp_path, LISTED)
-    git(tmp_path, "add", "-A")
-    git(tmp_path, "commit", "-qm", "base")
-    git(tmp_path, "update-ref", "refs/remotes/origin/dev", "HEAD")
+    commit_to_dev(tmp_path)
     return tmp_path
 
 
@@ -163,6 +167,57 @@ def test_modules_drawn_in_by_one_import_are_named_together_with_one_way_round(re
     )
 
 
+def test_the_way_round_goes_through_the_circle_when_the_joining_modules_import_each_other(repo):
+    write(repo, {
+        "left.py": "import left_two\nimport store\n",
+        "store.py": "import fresh\n",
+        "fresh.py": "import store\nimport left\n",
+    })
+    code, out = gate(repo)
+    assert code == 1, out
+    assert out.startswith(
+        "fresh, store join a circle, now of 4 modules:\n"
+        "    back-end/fresh.py:2 imports left\n"
+        "    back-end/left.py:2 imports store\n"
+        "    back-end/store.py:1 imports fresh\n"
+        f"{NO_CIRCLE}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("files", "said"),
+    [
+        (
+            {"store.py": "import right\nimport right_two\n", "right_three.py": "import right\nimport store\n"},
+            "store joins a circle, now of 4 modules:\n"
+            "    back-end/store.py:2 imports right_two\n"
+            "    back-end/right_two.py:1 imports right_three\n"
+            "    back-end/right_three.py:2 imports store\n",
+        ),
+        (
+            {
+                "right.py": "import right_two\nimport right_three\n",
+                "right_three.py": "import right\nimport store\n",
+                "right_two.py": "import right_three\nimport wider\n",
+                "store.py": "import right\nimport wide\n",
+                "wide.py": "import right_two\n",
+                "wider.py": "import store\n",
+            },
+            "store, wide, wider join a circle, now of 6 modules:\n"
+            "    back-end/store.py:1 imports right\n"
+            "    back-end/right.py:2 imports right_three\n"
+            "    back-end/right_three.py:2 imports store\n",
+        ),
+    ],
+    ids=["past the first module of the circle", "past longer ways out and back"],
+)
+def test_the_way_round_is_the_shortest(repo, files, said):
+    write(repo, files)
+    code, out = gate(repo)
+    assert code == 1, out
+    assert out.startswith(said + NO_CIRCLE)
+
+
 def test_two_circles_that_become_one_are_refused(repo):
     write(repo, {
         "left_two.py": "import left\nimport right\n",
@@ -225,7 +280,7 @@ INTO_A_CIRCLE = {"store.py": "import left\n", "left_two.py": "import left\nimpor
     [
         (INTO_A_ROUTE_MODULE, {"into_routes": [["old", "api.users"], ["store", "api.users"]]}, NO_ROUTE_MODULE),
         (INTO_A_CIRCLE, {"circles": [["left", "left_two", "store"], LISTED["circles"][1]]}, NO_CIRCLE),
-        (INTO_A_CIRCLE, {"set_aside": [["shapes", "left"], ["store", "left"]]}, NO_CIRCLE),
+        (INTO_A_CIRCLE, {"set_aside": [*LISTED["set_aside"], ["store", "left"]]}, NO_CIRCLE),
     ],
     ids=["an import into a route module", "a module in a circle", "an import set aside"],
 )
@@ -235,6 +290,25 @@ def test_a_line_added_to_the_list_by_hand_allows_nothing(repo, files, added, ref
     code, out = gate(repo)
     assert code == 1, out
     assert refused in out
+
+
+def test_the_list_is_read_where_the_branch_left_dev_and_not_at_devs_tip(repo):
+    write(repo, INTO_A_ROUTE_MODULE)
+    write_list(repo, LISTED | {"into_routes": [["old", "api.users"], ["store", "api.users"]]})
+    commit_to_dev(repo)
+    git(repo, "checkout", "-q", "-b", "feature", "HEAD~1")
+    write(repo, INTO_A_ROUTE_MODULE)
+    code, out = gate(repo)
+    assert code == 1, out
+    assert out.startswith(f"back-end/store.py:1 imports api.users\n{NO_ROUTE_MODULE}")
+
+
+def test_a_base_with_no_list_allows_what_the_modules_hold(repo):
+    (repo / LIST).unlink()
+    commit_to_dev(repo)
+    write_list(repo, {"set_aside": LISTED["set_aside"]})
+    assert gate(repo, "--update") == (0, PASSES)
+    assert json.loads((repo / LIST).read_text()) == LISTED
 
 
 def test_a_deleted_list_fails_as_out_of_date(repo):
@@ -289,7 +363,7 @@ def test_a_renamed_module_keeps_its_place_on_the_list(repo):
     assert json.loads((repo / LIST).read_text()) == {
         "into_routes": [["new", "api.users"]],
         "circles": [["left_two", "west"], ["right", "right_three", "right_two"]],
-        "set_aside": [["shapes", "west"]],
+        "set_aside": [["new", "api.users"], ["shapes", "west"]],
     }
 
 

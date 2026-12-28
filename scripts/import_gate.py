@@ -46,16 +46,16 @@ def is_route_module(module):
 
 
 def import_statements(tree):
-    left = list(tree.body)
-    while left:
-        node = left.pop()
+    waiting = list(tree.body)
+    while waiting:
+        node = waiting.pop()
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             yield node
         elif isinstance(node, ast.If) and ast.unparse(node.test) in TYPE_ONLY:
-            left += node.orelse
+            waiting += node.orelse
         else:
             for field in ("body", "orelse", "finalbody", "handlers", "cases"):
-                left += getattr(node, field, [])
+                waiting += getattr(node, field, [])
 
 
 def imported_names(node, path):
@@ -89,11 +89,11 @@ def read_imports(root):
 
 
 def reached_from(imports, start):
-    reached, left = set(), [start]
-    while left:
-        new = set(imports[left.pop()]) - reached
+    reached, waiting = set(), [start]
+    while waiting:
+        new = set(imports[waiting.pop()]) - reached
         reached |= new
-        left += new
+        waiting += new
     return reached
 
 
@@ -120,20 +120,26 @@ def imports_into_routes(imports):
     )
 
 
-def way_out_and_back(imports, part, circle):
-    came_from, left = {}, deque(sorted(part))
-    while left:
-        module = left.popleft()
-        for target in sorted(circle & set(imports[module])):
-            if target in part and module not in part:
+def shortest_way(imports, sources, goals):
+    came_from, waiting = dict.fromkeys(sources), deque(sorted(sources))
+    while waiting:
+        module = waiting.popleft()
+        for target in sorted(imports[module]):
+            if target in goals:
                 steps = [(module, target)]
-                while steps[0][0] not in part:
+                while came_from[steps[0][0]]:
                     steps.insert(0, (came_from[steps[0][0]], steps[0][0]))
                 return steps
-            if target not in part and target not in came_from:
+            if target not in came_from:
                 came_from[target] = module
-                left.append(target)
-    raise AssertionError(f"{sorted(part)} is in no circle with {sorted(circle)}")
+                waiting.append(target)
+    raise AssertionError(f"{sorted(sources)} reach none of {sorted(goals)}")
+
+
+def way_out_and_back(imports, part, others):
+    return min((
+        shortest_way(imports, part, {other}) + shortest_way(imports, {other}, part) for other in sorted(others)
+    ), key=len)
 
 
 def where_the_branch_left_dev(root):
@@ -170,11 +176,12 @@ def refusals(paths, imports, found, allowed):
     counted = without(imports, found["set_aside"])
     joins = []
     for circle in map(set, found["circles"]):
-        listed = sorted(filter(None, (circle & set(old) for old in allowed["circles"])), key=len, reverse=True)
-        joining = listed[1:] + [{module} for module in sorted(circle.difference(*listed))]
+        were_circles = sorted(filter(None, (circle & set(old) for old in allowed["circles"])), key=len, reverse=True)
+        joining = were_circles[1:] + [{module} for module in sorted(circle.difference(*were_circles))]
         if joining:
             who = sorted(set().union(*joining))
-            way = min((way_out_and_back(counted, part, circle) for part in joining), key=len)
+            joined = were_circles[0] if were_circles else circle
+            way = min((way_out_and_back(counted, part, joined - part) for part in joining), key=len)
             joins.append(
                 f"{', '.join(who)} {'join' if len(who) > 1 else 'joins'} a circle, now of {len(circle)} modules:"
                 + "".join(f"\n    {said(*step)}" for step in way))
