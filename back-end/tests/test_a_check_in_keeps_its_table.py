@@ -1,7 +1,11 @@
 from datetime import datetime, timedelta, timezone
 
+import pytest
 
-from conftest import at_the_door, skip_without_real_dependencies
+from conftest import (
+    FakeApplicationsCollection, at_the_door, install_organizations,
+    skip_without_real_dependencies,
+)
 
 skip_without_real_dependencies()
 
@@ -12,6 +16,7 @@ from test_every_write_records import (  # noqa: E402,F401
     DATE, MARKET, OWNER, VENDOR, _seated, client, world,
 )
 from test_the_placement_endpoint import SETUP_OBJECT, placement  # noqa: E402
+from tombstone import DELETING, new_tombstone  # noqa: E402
 
 ATTENDANCE = f"/markets/{MARKET}/attendance"
 PLACEMENTS = f"/markets/{MARKET}/placements"
@@ -177,6 +182,17 @@ def _archiving_first(world, write):
     return archived_first
 
 
+def change_the_market_after_the_undo(world, change):
+    delete = world.attendance.find_one_and_delete
+
+    def then_the_market_changes(*args, **kwargs):
+        removed = delete(*args, **kwargs)
+        change(world.markets)
+        return removed
+
+    world.patch(world.attendance, "find_one_and_delete", then_the_market_changes)
+
+
 class TestTheDoorHoldsThePhase:
     def test_a_check_in_on_a_market_archived_a_moment_before_leaves_no_record(self, client, world):
         on_its_days(world, VENDOR)
@@ -219,6 +235,45 @@ class TestTheDoorHoldsThePhase:
 
         assert answer.status_code == 409, answer.get_json()
         assert answer.get_json()["error"] == ARCHIVED
+        assert world.attendance.documents == [kept]
+        assert world.history.documents == []
+
+    @pytest.mark.parametrize("deletion", [
+        pytest.param(lambda markets: setattr(markets, "doc", None), id="finished"),
+        pytest.param(lambda markets: markets.doc.update({DELETING: new_tombstone(OWNER)}),
+                     id="certain"),
+    ])
+    def test_an_undo_on_a_market_deleted_meanwhile_leaves_no_record(
+            self, client, world, deletion):
+        on_its_days(world, VENDOR)
+        check_in(client)
+        world.history.documents.clear()
+        change_the_market_after_the_undo(world, deletion)
+
+        answer = undo(client)
+
+        assert answer.status_code == 404, answer.get_json()
+        assert answer.get_json()["error"] == "Market not found"
+        assert world.attendance.documents == []
+        assert world.history.documents == []
+
+    def test_an_undo_under_a_deletion_that_may_be_taken_back_leaves_the_record(
+            self, client, world, monkeypatch):
+        on_its_days(world, VENDOR)
+        world.markets.doc["organizationId"] = "org-1"
+        tombstone = new_tombstone(OWNER)
+        organizations = install_organizations(monkeypatch, FakeApplicationsCollection())
+        organizations.insert_one({"id": "org-1", DELETING: tombstone})
+        check_in(client)
+        [record] = world.attendance.documents
+        kept = dict(record)
+        world.history.documents.clear()
+        change_the_market_after_the_undo(
+            world, lambda markets: markets.doc.update({DELETING: tombstone}))
+
+        answer = undo(client)
+
+        assert answer.status_code == 404, answer.get_json()
         assert world.attendance.documents == [kept]
         assert world.history.documents == []
 

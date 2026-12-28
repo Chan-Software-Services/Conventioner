@@ -80,6 +80,7 @@ The applicant's save (`save_applicant_application` in [`back-end/api/applicants.
 An organization's tombstone with no trail entry yet leaves the request to answer as it would have: if that deletion goes on, it sweeps only after writing its trail, after this read, so it takes what the request wrote.
 `_organization` imports `api.organizations` inside the function, since that module deletes markets through this one.
 A check-in, a check-out and the undoing of either read the market again after their write, and take it back when the market is gone or no longer in its market days ([`back-end/api/attendance.py`](../../../back-end/api/attendance.py)).
+Taking back an undone check-in stores its record again, so that write then asks `deletion_decided` and deletes the record once more when the market is gone or its deletion is certain; `_take_back_a_delete` imports this module inside the function, since this module imports `api.attendance`.
 The other writes beside a market (a payment, a note, a history entry after a judged write) are refused by their loaders once the tombstone stands, and are not checked again after their write: a request already past its read when the tombstone lands can leave its one record.
 
 **A market created into an organization that began its deletion is taken back.**
