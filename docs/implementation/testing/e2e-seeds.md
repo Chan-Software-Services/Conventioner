@@ -281,7 +281,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
 - Notes:
   - for the [sweeps](../../design-system.md#what-keeps-this-true)
   - its applications go in with one `insertApplications()` per market, since a container round trip for each would cost a sweep more than walking the screens it seeds
-  - the review divided with a Viewer is chosen in the draft, so no deal runs: its applications go in already dealt, every open one to the Viewer and the decided ones alternately, so both shares have rows and the organizer's has nothing to hand out
+  - the review divided with a Viewer is chosen in the draft, so no deal runs: its applications go in already dealt, every open or under-review one to the Viewer and the rest split between the two by their place in the list, so both shares have rows and the organizer's has nothing to hand out
   - the export the first import reads (`FIRST_IMPORT`) is in that market's own dates, tiers, sections and categories, so its preview is clean
   - the organizer's own organization is not the one the other markets are made in, which would make its admin an Admin on every one of them and change their people in every other state
   - the draft in that organization is dated last so that a list sorted by date keeps it after every market another state opens first

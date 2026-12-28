@@ -126,21 +126,21 @@ The groups run in the order a market does and are cut where the two take about a
 
 A state's `open` keeps to these, so that one walk does not spoil the next:
 
-- It writes nothing another state reads.
+- It writes nothing another state relies on without setting it first: each door-code and market-day state sets the big market's self check-in switch before it opens, and a link an approval state makes only adds a row to the approvals list.
   A question that would write, such as Archive, Delete organization, Sign out everywhere or an import's preview, is opened and never confirmed, and the layout editor's states save nothing.
   A state that needs what a confirm leaves behind plants it: the Questions tab as a Google Form's confirm lands on it has the file's name put into its history entry, since a confirm writes the seeded draft.
 - It waits for what arrives last, not for what draws first.
   The Markets list is ready at its count, since "New market" draws before the list arrives, and on a stack holding thousands of markets a sweep measured "Loading markets…" and nothing else.
-  The export dialog is ready at its cart's count, which arrives with the first preview, and Stats at each of its parts, which load apart.
-- A state that is about something other than hover moves the pointer off what it clicked.
+  The export dialog is ready at its cart's count, which arrives with the first preview, and Stats at several of its parts, since its headlines and its applications over time wait for the market as well as for the figures.
+- The state of verifying an email address with none typed moves the pointer off the button it clicked, since it is about the error and not the hover.
 - `openScreen` then waits for the network to go idle, the fonts and the transitions.
   A row can draw before its name arrives on a second request, and a sweep that measured it then would judge the box that follows as focus resizing it.
 - It finds a market's card by searching `/markets`, since the first card is not always that market.
 - It clears what an earlier size left in the page: the layout editor's stored view choices, or a page that walks several states keeps the shortcuts shown over the table the next one clicks, and the vendor page's kept application draft, leaving the tab's sign-in.
 - It stays inside the sign-in limits (`sign_in_limits`), which count every open.
   The vendor page's email step uses a new address each time.
-  A signed-in vendor's states answer the vendor's own read with seats instead of signing in, hold the page's clock at the instant the seats are dated from, so a run that passes midnight still finds a today card, and set the market's self check-in switch in the database.
-- An address that would open on today names its day: the public map's names the seed's first day, or a sweep seeded before midnight opens on the second, where the shared table seats nobody.
+  The vendor page's market-day and record states answer the vendor's own read with seats instead of signing in and hold the page's clock at the instant the seats are dated from, so a run that passes midnight still finds a today card, and those on the big market set its self check-in switch in the database.
+- The public map's address names the seed's first day, or a sweep seeded before midnight opens on the second, where the shared table seats nobody.
 - `signIn` signs an organizer in over the API and writes `localStorage.user` too, which the router reads before any probe (`App.vue`).
 
 ## The pictures never go in git
