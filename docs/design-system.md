@@ -346,7 +346,7 @@ Two widths rather than one because the content clusters into two groups and **no
 **Every market screen is one width, and `MarketFrame` sets it** (E22/F04/S01, from the-assignment-tab ticket 02).
 Tables, Vendors and Attendance used to be `--list-max`, so moving between a market's screens made the frame jump 340px, cut the market's name, and wrapped the rail to a second row on the narrow ones.
 A screen that stands in the frame sets no width of its own.
-The market's name stands in [the app bar](implementation/modules/app-bar.md#the-markets-name), in the logo's place, whole wherever it fits and ellipsed with its full name on hover only where it does not.
+The market's name stands in [the app bar](implementation/modules/app-bar.md#the-markets-name), in the logo's place, whole wherever it fits and cut with an ellipsis where it does not, its whole value as a `title` on hover.
 The market bar under it holds the tabs alone, 44px high at every width, so on a phone the two end at 88px and the page has the rest of the window.
 Where that bar is narrower than its tabs (under 49rem, which only the routes that fit a phone reach), the tabs scroll inside it, and the page never scrolls sideways (T142).
 The app bar does not print, so a printed market screen names no market, but for the door's roster and the door code's poster, which each print the name themselves.
@@ -684,7 +684,7 @@ One green did three jobs, so a rule now names the job, and each role is a token 
   It is `--mm-green` and its tints by name, and nothing replaces it.
 
 A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red fills no button, and is for a refusal, an error, a warning, what is required, a chip, a chart and the cross that removes a question's option.
-A menu's destructive item is written in the menu's own black, and a removal that stands alone is a plain compact button.
+A menu's removing item, such as Remove, is written in the menu's own black like its other items, and a removal that stands alone is a plain compact button.
 `theGreenSaysOneThing.test.ts` lists each file that may name `--mm-green` outside the style sheets, with what it says there, and fails on any other.
 
 ### Two grounds, not one
