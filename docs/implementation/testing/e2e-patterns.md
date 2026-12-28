@@ -4,6 +4,8 @@ kind: testing
 describes:
   - front-end/e2e/a-saved-sign-in-is-shared-and-renewed.spec.ts
   - front-end/e2e/date-display-timezone.spec.ts
+  - front-end/e2e/every-select-draws-one-chevron.spec.ts
+  - front-end/e2e/finding-a-market.spec.ts
   - front-end/e2e/fixtures.ts
   - front-end/e2e/global-setup.ts
   - front-end/e2e/helpers/approveOrganization.ts
@@ -182,6 +184,7 @@ A `csv` market enters `applications` only holding an application, so a spec that
 **Market dates are calendar days, not instants**: a stored `YYYY-MM-DD` renders as the same day for every viewer, wherever they are.
 [`getFormattedDate`](../../../front-end/src/utils/utils.ts) formats with pure UTC arithmetic; never parse a market date through `new Date()` with an offset.
 [`date-display-timezone.spec.ts`](../../../front-end/e2e/date-display-timezone.spec.ts) pins it in Honolulu and Tokyo, one zone each side of UTC, through Playwright's `timezoneId`; a zone at a fixed offset between them fails only as one of the two does; neither changes its offset, so daylight saving is [`utils.test.ts`](../../../front-end/src/__tests__/utils.test.ts)'s, which loops its zones, `America/Anchorage` and `America/Los_Angeles` among them, over the formatters themselves.
+The spec asserts the calendar's month and the day a click picks in each timezone too, since a calendar does month arithmetic, where a local `new Date()` would slip a day or a month.
 
 ## Specs that need the stack to themselves
 
@@ -217,6 +220,7 @@ An API helper or spec that posts to `applicant-login/request-code` sends `captch
 **Applicant sign-in is rate limited** ([sign-in is bounded](../../business/rules/a-vendor-signs-in-before-applying.md#sign-in-is-bounded)): the run reaches the stack as two callers, its pages and a spec's `page.request` calls to `APP_API` through the dev server's proxy and a spec's own requests to `BACKEND_URL` directly, so the `request-code:*` and `verify-code:*` counts of those two callers, and of each address, whose numbers are in [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded), are shared by a whole pass; a right code takes its try back.
 A spec that fills a count per caller and address with requests over the API and meets the refusal on the screen sends them to `APP_API` with `page.request`, as `sign-in-is-bounded.spec.ts` does, so both are one caller.
 [`global-setup.ts`](../../../front-end/e2e/global-setup.ts) clears the counters at the start of every run, so each of a shard's two passes starts with them clear; a spec that signs the same address in more than those counts allow within one run trips the limit, so a spec that spends a code's five tries uses an address of its own.
+Clearing them, and the seed locks, assumes one run at a time on a stack: a second run would clear the first one's.
 CI retries a failed test twice in the same run, on the same counters, so a constant address its tests ask codes for can pass its limit on a retry; a spec like that takes addresses of its own from `anApplicantEmail()` ([`seedApplicantMarket.ts`](../../../front-end/e2e/helpers/seedApplicantMarket.ts)).
 **A spec that needs an address past its own count fills the counter** rather than sending the tries: an address's own count of wrong codes or passwords, past which a try asks the human check, is only reached from many callers.
 [`helpers/signInLimits.ts`](../../../front-end/e2e/helpers/signInLimits.ts) names such a limit and fills it for an address in the current window (`fillSignInLimit`), through `mongoEval`, by the key `sign_in_limits.py` computes, after `waitForRoomInWindow`, and reads its count back (`signInLimitCount`), as `a-vendor-signs-in-past-others-wrong-codes.spec.ts` and `an-organizer-signs-in-past-others-wrong-tries.spec.ts` do.
@@ -303,6 +307,12 @@ The spec sets a timer of its own after the press and awaits it before it asserts
 **What a sweep reads depends on where the page and the pointer stand.**
 [`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls to the top before axe reads an automatic rejection's rule with its list open, since axe reads a tick that has passed under the pinned bar as too near the bar's logo.
 It also moves the pointer to the window's corner before it sweeps a question in error: the submit press leaves the pointer on the button, whose hover darkens its fill, and a phone has no pointer to leave there.
+
+**A computed size is compared to a tenth of a pixel.**
+CI's layout can read a 36px box as 36.00003, which is a flake and no difference ([`every-select-draws-one-chevron.spec.ts`](../../../front-end/e2e/every-select-draws-one-chevron.spec.ts)).
+
+**A spec whose subject is a whole list signs in as a user of its own**, so the list holds only the markets it seeded and not what the shared test user gathers from every other spec.
+[`finding-a-market.spec.ts`](../../../front-end/e2e/finding-a-market.spec.ts) gives its nine spare markets an organization of their own and no dates, so they come last in the date order and stay out of every list it narrows.
 
 ## Chasing a flake
 

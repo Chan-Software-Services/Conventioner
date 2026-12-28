@@ -3,6 +3,8 @@ layer: implementation
 kind: testing
 describes:
   - back-end/create_test_user.py
+  - front-end/e2e/essential-fields.spec.ts
+  - front-end/e2e/every-screen-asks-the-table.spec.ts
   - front-end/e2e/helpers/approveOrganization.ts
   - front-end/e2e/helpers/backendScript.ts
   - front-end/e2e/helpers/decideReviewSetup.ts
@@ -80,7 +82,7 @@ A spec that creates a market through the UI calls `ensureTestOrg()` in `beforeAl
 It is idempotent across runs, so it reads the organization first: an admin already is left as they are, a member is made an admin by the place change their row's "Make admin" sends, and anyone else is invited and accepts, as below.
 Every spec using it adds its own account to the shared `E2E Test Org`, so that account is Admin on every market seeded there and no other spec signs in as it.
 Such a spec takes the account off again with `removeFromOrganization(orgId, email)` in a teardown (`afterEach`, or `afterAll` for a grant made in `beforeAll`), which runs however the test ends: the CI shards are [dealt by time](ci-and-the-gate.md#the-e2e-shards), so any spec may run after it on the same database, and Manage market lists the organization's people, so one more of them moves what stands below the list.
-A spec whose subject is a layout under that list seeds its market in an organization of its own, as `the-markets-history.spec.ts` does.
+A spec whose subject is that list, or the layout under it, seeds its market in an organization of its own, as `handing-a-market-on.spec.ts` and `the-markets-history.spec.ts` do.
 
 **Only an approved organization creates a market, and only the site admin's own is approved as it is made.**
 `POST /markets` answers 403 "Only approved organizations create markets." for an unapproved one ([ADR 0052](../../adr/0052-only-an-approved-organization-creates-markets.md)).
@@ -98,6 +100,7 @@ The accept signs the person in on a request context of its own, disposed after i
 A person who already has the role or the place is the spec's mistake, and the invitation's refusal fails the call with the server's words.
 A seed giving many accepts each in turn, never all at once: an accept takes back the inviter's count, so the inviter stays far under its limit (`INVITATION_PER_INVITER`, [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded)).
 A seed never leaves an invitation to `TEST_USER` waiting: the sweeps' state "the invitations, none waiting" is theirs, and a seed that means an invitation to wait sends it to an address of its own, as `seedTheScreens()` does to `SCREENS_INVITEE` and to the addresses it stamps for Manage market's and Manage organization's "Invited".
+A spec whose invitations are never accepted sends them to addresses of its run's own, so a retry never meets the limit on invitations to one address, and deletes the organization they wait on after it, as `dialog-idiom.spec.ts` does.
 
 ## The seed helpers
 
@@ -214,6 +217,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - its review setup decided before it opens, the drafts' too, unless `reviewSetupUndecided: true`
   - it creates no application
   - `seedApplicationDoc()` and `createApplicantLoginChallenge()` write one for the address they are given and a known sign-in code into Mongo, the code planted after the request it stands in for, with none of its five tries used unless `attempts` says how many
+    A spec that plants the code first and then asks for one in the browser fulfills that request itself, so the back end's own challenge never replaces the planted one ([`essential-fields.spec.ts`](../../../front-end/e2e/essential-fields.spec.ts)).
   - `anApplicantEmail()` makes an address no other test signs in on, under the per-address sign-in limits ([E2E patterns](e2e-patterns.md#sharp-edges))
 
 **`seedExampleMarket()`** ([file](../../../front-end/e2e/helpers/exampleCollegeMarket.ts))
@@ -334,7 +338,7 @@ It returns the `marketSlug` of the market's vendor page, where its vendors check
 ## Checking a vendor in
 
 **The door takes no check-in for a day that has not begun anywhere** (T318, [attendance and the door](../modules/attendance-and-door.md#sharp-edges)), and `SEED_MARKET_DATE` is in 2099, so a spec that checks a vendor in at the door seeds its market on `calendarToday()` (`marketDate`) and checks in through the door, where the page offers Check in.
-A spec that also reads what a market on its day offers, such as the rail's More menu, seeds today and tomorrow (`marketDates`): a run that passes midnight between its seed and its read finds the market's one day over, and the rail then offers archiving as its main button with no menu (T501's trial merge).
+A spec that also reads what a market on its day offers, such as the rail's More menu, seeds today and tomorrow (`marketDates`), as [`every-screen-asks-the-table.spec.ts`](../../../front-end/e2e/every-screen-asks-the-table.spec.ts) does: a run that passes midnight between its seed and its read finds the market's one day over, and the rail then offers archiving as its main button with no menu (T501's trial merge).
 A second day does not hold a spec that checks vendors in and then reads the rail, since past midnight the door opens on that second day, where none of its check-ins stand.
 Such a spec, and any that reads what else turns at the browser's midnight on a market seeded on today (the vendor page's today card, the day the public map opens on), keeps its days, reckons them from one instant, `calendarToday(seededAt)`, for the seed and every check-in, and holds each page's clock at that instant with `page.clock.setFixedTime(seededAt)` before the page opens, so the browser's today stays the market's day whatever the clock reads by its last step ([`an-archive-keeps-its-vendor-page.spec.ts`](../../../front-end/e2e/an-archive-keeps-its-vendor-page.spec.ts), [`a-viewer-at-the-door-reads-why.spec.ts`](../../../front-end/e2e/a-viewer-at-the-door-reads-why.spec.ts)).
 A file that seeds once in `beforeAll` holds each test's page in a file-level `test.beforeEach`, at the seed's instant, such as `seedMarketDayMap()`'s `seededAt` ([`the-public-map.spec.ts`](../../../front-end/e2e/the-public-map.spec.ts)).

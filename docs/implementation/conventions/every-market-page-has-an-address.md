@@ -2,6 +2,7 @@
 layer: implementation
 kind: convention
 describes:
+  - front-end/e2e/every-market-page-has-an-address.spec.ts
   - front-end/src/router/index.ts
   - front-end/src/utils/market.ts#isHere
   - front-end/src/utils/market.ts#layoutPath
@@ -90,6 +91,7 @@ The Assignment and Result pages took those names ([the assignment and its result
 Nothing else is kept for an old link, since nothing links to it:
 
 - `/init`, `/register`, `/vendors`, `/market-setup`, `/import-applications`, `/assignment-results` and `/floorplan-editor` fall to `/:marketSlug`, so each answers as a market that does not exist, and a market may hold the name.
+  [`every-market-page-has-an-address.spec.ts`](../../../front-end/e2e/every-market-page-has-an-address.spec.ts) opens them while no market holds the name, and again as the names of markets that do.
 - `/markets/:marketId/tables` falls to the catch-all, "Page not found".
 - `setup?tab=<page>` opens the plan: nothing reads `tab`.
 

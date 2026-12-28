@@ -2,6 +2,7 @@
 layer: implementation
 kind: module
 describes:
+  - front-end/e2e/form-amendment.spec.ts
   - front-end/src/components/application/AmendFormDialog.vue
   - front-end/src/views/CsvImportView.vue#amendAvailability
   - front-end/src/views/CsvImportView.vue#readAmendForm
@@ -36,6 +37,7 @@ It says a save's refusal itself (`says: 'self'`), in its body under the form's o
 
 **It mirrors the one refusal an organizer can cause**: turning off every question the plan offers something for while adding none leaves a form that asks nothing, which could not enter Review (`FormHasFieldsGuard`), so the dialog says so before Save, naming the plan's questions that change turns off, never one the stored form turned off before ("Keep asking Section preference, or add a question.").
 Save stays disabled for that change: the form write takes it, but the import would then refuse every row (`_asks_nothing` in [`application_write.py`](../../../back-end/application_write.py)), a dead end the dialog stops short of.
+The first upload needs a date, so [`form-amendment.spec.ts`](../../../front-end/e2e/form-amendment.spec.ts) reaches that sentence by uploading onto an untiered plan of one date and taking the date away before the dialog opens, which reads the plan as it opens.
 A form that asked nothing already, as stored (`alreadyAsksNothing`), is told so in the present tense while the change adds no question, in the warning's yellow rather than a refusal's red ([colour](../../design-system.md#colour)), and Save takes a change that leaves it so, as the form write does, since only the move into Review refuses such a form and the save leaves the import no worse.
 It counts what the guard counts, `planDerivedAskedKeys` in [`essentialFields.ts`](../../../front-end/src/utils/essentialFields.ts), the mirror of `plan_derived_asked_keys`: the names and the business name, asked on every form, and the free request ask nothing, so counting them would keep the sentence from ever showing.
 A stored form asks nothing when it has no question of its own and no essential question is left asked (`planDerivedAskedKeys`): the plan offers no dates and no tiers, and each ranking is either not offered (fewer than two sections, fewer than two table types) or was turned off before.
