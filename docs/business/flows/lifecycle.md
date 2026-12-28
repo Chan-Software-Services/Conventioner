@@ -80,6 +80,8 @@ The review stays closed while the market sits in Assignment ([verdicts settle on
 | Market Days / Market Days              | Vendors check in                                                                             | Attendance                                        | Archive market, once every date has passed                        | Archive market, until then                                                                            |
 | Archived / Archived                    | Read only                                                                                    | Assignments if it was assigned, else Market Setup | none                                                              | none                                                                                                  |
 
+That a stored market is in one of these phases, or in a retired one the app still reads, is one of [the integrity invariants](../../implementation/data/integrity-invariants.md#markets).
+
 "Send offers" is never offered: Offers is a planned phase off the rail, which draws it only for a market actually in it.
 
 ## What the rail says

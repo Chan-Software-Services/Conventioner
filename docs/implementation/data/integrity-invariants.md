@@ -55,14 +55,14 @@ Each line says what the pipeline names, then the page the rule comes from.
 - `market-organization-exists`: a market naming an organization that is not stored, while one that names none passes, [a market's organization](organization-document.md#a-markets-organization)
 - `market-one-owner`: a market whose roles hold no owner, or more than one, [roles on a market](organization-document.md#roles-on-a-market)
 - `market-roles-known`: a market with a role other than owner, admin, editor and viewer, [roles on a market](organization-document.md#roles-on-a-market)
-- `market-phase-known`: a market in a phase that is neither one of the six nor a retired one the app still reads, [the phase, and `isDraft`](market-document.md#the-phase-and-isdraft)
+- `market-phase-known`: a market in a phase that is neither one of the six nor a retired one the app still reads, [the phases](../../business/flows/lifecycle.md#the-phases) and, for the retired ones, [ADR 0016](../../adr/0016-one-stage-for-applications-and-review.md#context)
 - `market-is-draft-agrees-with-phase`: a market that stores both and whose `isDraft` is not true in draft alone, [the phase, and `isDraft`](market-document.md#the-phase-and-isdraft)
 - `market-intake-mode-known`: a market whose intake mode is neither `csv` nor `form`, one not chosen yet apart, [the fields that matter](market-document.md#the-fields-that-matter)
 - `market-nothing-leads-the-card-has-no-highlights`: a market saying nothing leads the review card that has highlights, [the fields that matter](market-document.md#the-fields-that-matter)
 - `market-no-automatic-rejections-has-no-rules`: a market saying it rejects nothing automatically that has rejection rules, [the fields that matter](market-document.md#the-fields-that-matter)
 - `market-draft-form-unpublished`: a market in draft whose application form says when it was published, [the fields that matter](market-document.md#the-fields-that-matter)
 - `market-form-field-keys`: a market whose form has two fields of one key, or a key of more than lowercase letters, digits and underscores, [the stored form](market-document.md#the-stored-form)
-- `market-prices-in-form`: a market whose half table price is not a whole percent from 0 to 100, whose currency is not one offered, or with a price that is not whole cents up to $100,000, [the fields that matter](market-document.md#the-fields-that-matter)
+- `market-prices-in-form`: a market whose half table price is not a whole percent from 0 to 100, whose currency is not one offered, or with a price that is not whole cents up to $100,000, [the amounts](../../business/rules/a-price-follows-the-table.md#the-amounts)
 - `market-half-table-share-whole-percent`: a market whose half-table share is not a whole percent from 0 to 100, [the half-table share](../../business/rules/half-table-share.md#where-it-is-kept)
 
 ### `organizations`
@@ -125,21 +125,62 @@ An organization stored before the people map breaks none of these.
 
 ## Reading a violation
 
-A record whose market is not stored is a true leftover and not always a new fault.
-A request already past its read when its market is deleted can leave its one record behind ([market deletion](../modules/market-deletion.md#sharp-edges)).
+A violation is not always a new fault.
+Production's database was begun on 2026-10-18 ([starting a database](../../OPERATIONS.md#starting-a-database-and-migrations)), after the two changes dated below, so there neither explains one; in an older database these three may name an old leftover:
+
+- `application-market-exists` and `attendance-market-exists`: until 2026-10-01 (`877c358fc`) deleting a market left its applications and check-ins stored
+- `organization-people-have-accounts`: until 2026-09-14 (`1fe242353`) an organization's owner could delete their account and the organization stayed; and wherever `migrations/cleanup_unverified_users.py` is run, it deletes an account and leaves its place in an organization
+
+A request already past its read when its market is deleted can leave its one payment, owed record or history entry behind ([the tombstone](../modules/market-deletion.md#the-tombstone)), so `payment-market-exists`, `amount-owed-market-exists` and `history-subject-exists` may name one that is no new fault.
+An application or a check-in written so is taken back.
 A deletion under way raises none, since a market's records go before the market does.
 
 ## What has no invariant
 
-These stored shapes on this folder's pages, among others, have none, sorted by name:
+These stored shapes on this folder's pages have none, sorted by collection:
 
-- `main_application_id`, on an application: [its page](application-document.md#the-fields-that-matter) says it names the main application of a waitlist one, and no code gives it a value
-- the [connected apps' collections](connected-apps.md): short-lived requests, and hashes
+- any collection's `id`: a UUID the app makes for the document, never one a person gives
+- amounts owed, the `date`: the page gives it no form
+- amounts owed, `freed` and `set_by_hand`: [a mirror for one release](payments.md#the-legacy-fields-a-mirror-for-one-release), which a rollback may leave behind the state
+- amounts owed, `revision`: a count, none on a record no release counted
+- applications, `arriving`, `held_by`, `held_until` and `undo_to`: what holds for a moment, a wait, a lease or an undo
+- applications, `form_data` and `answer_updates`: what was answered, to a form that may have changed since
+- applications, `main_application_id`: [its page](application-document.md#the-fields-that-matter) says it names the main application of a waitlist one, and no code gives it a value
+- applications, `reviewer`: the record of whose share it was, absent on one never dealt
+- applications, `submitted_at`: one imported before the import converted times may hold the file's own text
+- applications, `updated_at`, `verdict_at` and `verdict_reason`: when and why, which nothing else stored shows wrong
+- [connected apps' collections](connected-apps.md): short-lived requests, and hashes
+- the deletion trail: a record of what was deleted, so what it names is rightly gone
+- history, every field but its market or organization: what was so when it was written, never brought up to date
+- markets, `applicationForm` past its keys and `publishedAt`: its questions are held to their rules as they are saved, and an older form is served as it stands
+- markets, `applicationsStopped`, `resultsPublished` and `vendorSelfCheckIn`: switches, where absent is off
+- markets, `assignmentObject`: `madeFrom` is required on a run, but one stored before the field lacks it until [its migration](../../RELEASING.md#migrate_assignment_statepy) is run, and the rest is what a run worked out from the plan of its moment
+- markets, `creationDate`, `modificationList` and `theme`: carried on every market, with no rule stated of them
+- markets, `deleting`: a deletion under way
+- markets, `discord`, `doorCode`, `publicMap` and `reviewTeam`: settings, where absent is none
+- markets, `formRevision` and `planRevision`: counts, where absent is none yet
+- markets, `importMapping` and `exampleColumns`: what an import kept of a file
+- markets, `name`: one stored before its longest length was set is read as it is
+- markets, `permissions`: a row this build cannot read reads as the default
+- markets, `phaseHistory`: a market older than it holds a part of its phases
+- markets, `setupObject` past its prices and half-table share: a plan half made is no fault
+- organizations, `approval`: absent reads as not approved
+- organizations, `default_permissions`: rows as a market's `permissions`
+- organizations, `deleting`: a deletion under way
+- organizations, `markets`: the ids of its markets, kept in step at best effort, while the app counts them by each market's `organizationId`
+- organizations, `name`: unique only among those of whoever creates or renames it, at that moment
+- organizations, `owner`, `admins`, `members` and `theme`: the lists no rule reads any more, and a theme never applied
+- payments, `kind`: none on an entry before refunds, which reads as a payment
+- payments, `note`, `recorded_by`, `recorded_at` and `changes`: what was said, by whom and when
 - the [sign-in records](lookup-indexes.md#what-is-not-here) (`applicant_login_challenges`, `organizer_sessions`, `sign_in_attempts`, `vendor_remembered_sign_ins`): each expires by itself
-- `vendor_notes`: a note's `_id` holds the vendor's address, and a violation is named by its `_id`
+- users, `email_verified`, `login_id`, `password` and `secrets`: a switch, a random value and hashes, which nothing else stored shows wrong
+- users, `organizations` and [the old sign-in fields](users-and-email.md#the-old-fields-retired): read by nothing
+- vendor notes: a note has no `id`, and its `_id` is text that holds the vendor's address, of which the check prints only a hash, so nobody could find the note by its violation
 
 One rule on these pages has none because older data may break it: that a market's owner has an account.
-[Deleting an account](users-and-email.md#deleting-an-account) is refused to a market's owner, but once was refused only to an organization's, so an older market may name an owner whose account is gone.
+[Deleting an account](users-and-email.md#deleting-an-account) has been refused to a market's owner only since 2026-11-11 (`31e117707`), after production's database was begun, so a market there may rightly name an owner whose account is gone.
+An organization's owner was refused before it was begun, so `organization-people-have-accounts` stands and the market's rule does not.
+A role below owner on a market is left in its `roles` when its account is deleted, so no invariant holds those to an account either.
 
 These [business rules](../../business/rules/README.md) say what may be done or seen at a moment, or what a run works out, and leave no fact a stored document shows broken, sorted by name:
 
