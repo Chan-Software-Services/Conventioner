@@ -248,10 +248,9 @@ eachWindow('the existing components entry', (size) => {
     await expect(shade('library-scroll-both', 'bottom')).toHaveCount(0);
     await expect(shade('library-scroll-both', 'right')).toHaveCount(0);
 
-    // The dark ground's shade is its own, a light one: a dark shade is lost there.
+    // The market bar's shade is its own, a light one: a dark shade is lost there.
     const ground = (box: string) =>
       shade(box, 'right').evaluate((el) => getComputedStyle(el).backgroundImage);
-    expect(await ground('library-scroll-dark')).toContain('rgba(255, 255, 255');
     expect(await ground('library-scroll-bar')).toContain('rgba(255, 255, 255');
     await scrollTo('library-scroll-x', 0, 0);
     await expect(shade('library-scroll-x', 'right')).toBeVisible();

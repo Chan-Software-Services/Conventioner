@@ -473,8 +473,7 @@ The card's shadow, with its 1px ring, reads heavy over a pale map, so this one i
 **The legacy halo is retired**: `0 0 4px 5px rgba(0,0,0,.25)` and its inset twin. A shadow with no offset has no light source, and a spread larger than its blur is a ring, not a shadow - which is why the older cards read as outlined in grey fog. The inset variant is what makes the setup fields look pressed and skeuomorphic. That rule is elevation's; the focus halo below is a focus indicator, deliberately a flat ring that hugs the control.
 
 **A scroller's edge shade** is `--edge-shade` fading to nothing over `--edge-shade-depth` (12px, Daniel's choice), drawn by [`ScrollBox`](#the-primitive-layer) at each edge that has more beyond it, so a scroller with no bar still says it scrolls ([dialogs](implementation/conventions/dialogs.md)).
-On the dark ground, where a dark shade is lost, it is `--edge-shade-on-dark`, white at 25%.
-On the market bar it is `--bar-shade`, that same white until a look replaces the bar's ground.
+On the market bar, where a dark shade is lost, it is `--bar-shade`: `--edge-shade-on-dark`, white at 25%, until a look replaces the bar's ground.
 
 ## Colour
 
@@ -1013,7 +1012,7 @@ A component writes no `scrollbar-width` or `::-webkit-scrollbar` of its own.
 A rule with `overflow: auto` or `scroll` that never scrolls is deleted rather than wrapped, since it only makes a scroll container that stops a sticky child sticking.
 [`everyScrollerIsAScrollBox.test.ts`](../front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts) fails on `overflow: auto` or `scroll`, or any rule on a bar, in a `.vue` or `.css` file outside `ScrollBox` and `base.css`; the layout sweep's gating [`scroller-without-a-shade`](#what-keeps-this-true) fails on what really scrolls in a browser and is not a `ScrollBox`, which sees what that test cannot, a scroller made by a binding or a script; [`no-in-app-scroll-bar.spec.ts`](../front-end/e2e/no-in-app-scroll-bar.spec.ts) launches a browser that draws classic bars, which headless Chromium otherwise hides, opens two dialogs, the vendor drawer and a picker's list, and finds no room given to a bar under `body`: behind the picker's list the page's own bar is still drawn, and behind the dialogs and the drawer the page is held, its bar gone and its width kept.
 
-A box that scrolls is [`ScrollBox.vue`](../front-end/src/components/ScrollBox.vue) (T217): `axis` (`y`, `x` or `both`), `tone` (`light`, `dark` on a dark ground, or `bar` on the market bar), `testid` (`shadeTestid` for the shades' prefix of its own, as a dialog keeps), and `label`, which names the scroller as a region while it scrolls or is a stop, for a table a keyboard scrolls sideways.
+A box that scrolls is [`ScrollBox.vue`](../front-end/src/components/ScrollBox.vue) (T217): `axis` (`y`, `x` or `both`), `tone` (`light`, or `bar` on the market bar), `testid` (`shadeTestid` for the shades' prefix of its own, as a dialog keeps), and `label`, which names the scroller as a region while it scrolls or is a stop, for a table a keyboard scrolls sideways.
 It is a region only then, so a strip that fits at a desk adds no landmark there.
 While it overflows with nothing inside it to take focus it carries `tabindex="0"`, since Safari gives a scroller no Tab stop of its own and the bar is gone; otherwise it carries none, since a focusable child already takes the keys.
 A text entry (a field, a select, a text area) keeps the arrows, Page Down and Space for itself, which a strip of fields can, as Tab brings each field's column into view, but a find field over rows nothing else focuses cannot: so a box that may hold one says `fieldsLeaveTheStop`, and keeps its stop beside a text entry, one Shift+Tab before the field; a dialog's scrollers say it (T223).

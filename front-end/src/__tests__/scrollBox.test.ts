@@ -251,7 +251,6 @@ describe('its tone', () => {
   it.each([
     [undefined, []],
     ['light', []],
-    ['dark', ['scroll-box--dark']],
     ['bar', ['scroll-box--bar']],
   ])('tone %s', (tone, classes) => {
     wrapper = mount(ScrollBox, {

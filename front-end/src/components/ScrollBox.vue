@@ -5,7 +5,7 @@ import { FOCUSABLE } from '@/utils/focusable';
 const props = withDefaults(
   defineProps<{
     axis?: 'y' | 'x' | 'both';
-    tone?: 'light' | 'dark' | 'bar';
+    tone?: 'light' | 'bar';
     testid?: string;
     shadeTestid?: string;
     label?: string;
@@ -130,10 +130,6 @@ defineExpose({ scroller });
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-}
-
-.scroll-box--dark {
-  --scroll-box-shade: var(--edge-shade-on-dark);
 }
 
 .scroll-box--bar {

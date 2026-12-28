@@ -707,19 +707,6 @@ const invitee = people[1]!.email;
         </p>
       </ScrollBox>
     </LibraryPanel>
-    <LibraryPanel label="On the dark ground">
-      <ScrollBox
-        axis="x"
-        tone="dark"
-        class="library-scroll-across library-scroll-dark"
-        testid="library-scroll-dark"
-        label="Applicants, on the dark ground"
-      >
-        <p class="library-scroll-line">
-          <span v-for="applicant in scrolling" :key="applicant.id">{{ applicant.name }}</span>
-        </p>
-      </ScrollBox>
-    </LibraryPanel>
     <LibraryPanel label="With controls inside: the controls take the keys, so no stop of its own">
       <ScrollBox class="library-scroll-down" testid="library-scroll-controls">
         <div class="library-scroll-rows">
@@ -971,11 +958,6 @@ const invitee = people[1]!.email;
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-control);
   overflow: hidden;
-}
-
-.library-scroll-dark {
-  background: var(--mm-black);
-  color: var(--mm-text-muted-on-dark);
 }
 
 .library-scroll-bar {
