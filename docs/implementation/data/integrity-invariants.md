@@ -53,7 +53,6 @@ Each line says what the pipeline names, then the page the rule comes from.
 
 - `market-slug-unique`: each market whose slug another market holds too, markets with no slug apart, [the slug](market-document.md#the-slug)
 - `market-organization-exists`: a market naming an organization that is not stored, while one that names none passes, [a market's organization](organization-document.md#a-markets-organization)
-- `market-owner-account-exists`: a market whose owner has no account, the other roles apart because they may outlive one, [deleting an account](users-and-email.md#deleting-an-account)
 - `market-one-owner`: a market whose roles hold no owner, or more than one, [roles on a market](organization-document.md#roles-on-a-market)
 - `market-roles-known`: a market with a role other than owner, admin, editor and viewer, [roles on a market](organization-document.md#roles-on-a-market)
 - `market-phase-known`: a market in a phase that is neither one of the six nor a retired one the app still reads, [the phase, and `isDraft`](market-document.md#the-phase-and-isdraft)
@@ -137,6 +136,9 @@ Three stored shapes on this folder's pages have none, sorted by name:
 - `main_application_id`, on an application: [its page](application-document.md#the-fields-that-matter) says it names the main application of a waitlist one, and no code writes it
 - the [connected apps' collections](connected-apps.md): short-lived requests, and hashes
 - `vendor_notes`: a note's `_id` holds the vendor's address, and a violation is named by its `_id`
+
+One rule on these pages has none because older data may break it: that a market's owner has an account.
+[Deleting an account](users-and-email.md#deleting-an-account) is refused to a market's owner, but once was refused only to an organization's, so an older market may name an owner whose account is gone.
 
 These [business rules](../../business/rules/README.md) say what may be done or seen at a moment, or what a run works out, and leave no fact a stored document shows broken, sorted by name:
 

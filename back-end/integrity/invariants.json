@@ -74,43 +74,6 @@
       ]
     },
     {
-      "name": "market-owner-account-exists",
-      "description": "The owner of a market has an account.",
-      "collection": "markets",
-      "pipeline": [
-        {
-          "$set": {
-            "ids": {
-              "$map": {
-                "input": {
-                  "$filter": {
-                    "input": {
-                      "$cond": [
-                        { "$eq": [{ "$type": "$roles" }, "object"] },
-                        { "$objectToArray": "$roles" },
-                        []
-                      ]
-                    },
-                    "cond": { "$eq": ["$$this.v", "owner"] }
-                  }
-                },
-                "in": "$$this.k"
-              }
-            }
-          }
-        },
-        {
-          "$lookup": {
-            "from": "users",
-            "localField": "ids",
-            "foreignField": "id",
-            "as": "accounts"
-          }
-        },
-        { "$match": { "$expr": { "$not": [{ "$setIsSubset": ["$ids", "$accounts.id"] }] } } }
-      ]
-    },
-    {
       "name": "market-one-owner",
       "description": "A market's roles hold exactly one owner.",
       "collection": "markets",

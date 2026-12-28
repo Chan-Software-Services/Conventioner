@@ -120,6 +120,8 @@ ALSO_KEPT = {
         {"id": "market-retired-phase", "slug": "a-retired-phase", "phase": "applications_open",
          "setupObject": {
              "assignmentOptions": {"maxHalfTableProportionPerSection": None}, "pricing": None}},
+        {"id": "market-owner-deleted-their-account", "slug": "no-account",
+         "roles": {NO_ONE: "owner"}},
         {"id": "market-prices-at-the-ends", "slug": "at-the-ends", "phase": "archived",
          "isDraft": False,
          "setupObject": {"assignmentOptions": {"maxHalfTableProportionPerSection": 100},
@@ -186,7 +188,6 @@ BROKEN: Dict[str, List[Dict[str, Any]]] = {
     "user-email-normalized": [{"id": "user-2", "email": SPELLED_OTHERWISE}],
     "market-slug-unique": [{"slug": "twice"}, {"slug": "twice"}],
     "market-organization-exists": [{"organizationId": "org-gone"}],
-    "market-owner-account-exists": [{"roles": {NO_ONE: "owner", OWNER: "admin"}}],
     "market-one-owner": [{"roles": {OWNER: "admin"}}, {"roles": {OWNER: "owner", ADMIN: "owner"}}],
     "market-roles-known": [{"roles": {OWNER: "owner", ADMIN: "helper"}}],
     "market-phase-known": [{"phase": "paused"}],
