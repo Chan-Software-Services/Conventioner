@@ -518,7 +518,7 @@ function cancelPending() {
                   role="menuitem"
                   tabindex="-1"
                   class="rail-menu-item"
-                  :class="`rail-menu-item--${directionOf(toPhase)}`"
+                  :class="{ 'rail-menu-item--back': directionOf(toPhase) === 'back' }"
                   :aria-disabled="transitioning || !!firstBlocker(toPhase)"
                   :data-direction="directionOf(toPhase)"
                   :data-testid="`phase-transition-${toPhase}`"

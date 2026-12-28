@@ -8,7 +8,6 @@ const props = defineProps<{
   items: readonly {
     id: string;
     label: string;
-    destructive?: boolean;
     checked?: boolean;
     disabled?: boolean;
   }[];
@@ -148,10 +147,7 @@ const menuId = `${props.testid}-${useId()}-menu`;
         :aria-disabled="item.disabled || undefined"
         tabindex="-1"
         class="row-menu-item"
-        :class="{
-          'row-menu-item--destructive': item.destructive,
-          'row-menu-item--tick': item.checked !== undefined,
-        }"
+        :class="{ 'row-menu-item--tick': item.checked !== undefined }"
         :data-testid="`${testid}-${item.id}`"
         @click="choose(item)"
       >
