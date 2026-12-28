@@ -153,7 +153,7 @@ Specs no longer plant a market in `localStorage`; nothing about a market is stor
 Each process of the suite runs its scripts in one mongosh in the stack's Mongo container, held by a worker thread ([`helpers/mongoSession.ts`](../../../front-end/e2e/helpers/mongoSession.ts)) and kept from one script to the next, and `mongoEval` blocks until its script has run.
 Each script once had a `docker exec` and a fresh mongosh of its own, and on a loaded CI runner one such start took longer than the script's 10 seconds, failing a spec whose retry then passed.
 A script is in mongosh's own dialect, loaded as a file ([`helpers/mongoScript.ts`](../../../front-end/e2e/helpers/mongoScript.ts)), and answers what `mongosh --eval` printed: what it printed, and the value of its last statement when that is an expression.
-The value is kept and printed by the file itself, since `load()` prints nothing and returns `true`.
+The file keeps the value and the session's loop prints it after the load, since `load()` prints nothing and returns `true`.
 Its `const`s and `let`s are its own, so two scripts may each declare a `market`.
 Each answer ends with a line naming the session's nonce and how the script ended, which is how `readAnswer` tells one from the next.
 An idle session waits for its next script without polling, since it runs in the Mongo container, whose CPU a loaded CI runner starves: mongosh leaves its stdin non-blocking, where a read with nothing to read fails at once, so `sessionLoop` opens `/dev/stdin` again and its read blocks.

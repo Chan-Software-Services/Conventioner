@@ -1286,7 +1286,7 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
    `detectLayout` and `pinnedBottom` are passed to `page.evaluate`, which serialises them, so each declares every helper it uses inside its own body.
    Nothing moves while the detectors read, so each element's style and box is read once: reading them again for every pair and every ancestor made a long list take seconds.
    A state's failure lists at most 25 lines, since one overflow drags its whole subtree along.
-   The market bar and pinned-area tests first measure any screen the walk never reached, since a failure moves the run to a new worker, whose record starts empty.
+   The market bar and pinned-area tests first measure any of the organizer's screens the walk never reached, the pinned-area test at phone widths alone, since a failure moves the run to a new worker, whose record starts empty.
    [`e2e/layout-detectors.spec.ts`](../front-end/e2e/layout-detectors.spec.ts) proves each gating detector fires on a fixture of its defect, and that none fires on a page that only looks broken: a stuck bar over scrolled content, screen-reader-only text, an ellipsis with its title, a closed `<details>`, a menu over the page.
    It proves a link in a sentence is exempt as a target and one drawn on a line of its own is not.
    It proves an overlap is measured on the part of each box that shows past its clipping ancestors, so a control scrolled half out of a dialog's body overlaps nothing past that body's edge.
