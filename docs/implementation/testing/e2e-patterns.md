@@ -277,6 +277,8 @@ Wait for the page to have finished loading, either way, then assert what it show
 So a `page.route` set just before a `goto`, or a `waitForResponse` set just after a click, can catch a request the page before, or the action before, had made and not yet sent.
 A route that must fail the screen's own read fails every matching request until the test unroutes it, as [`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts)'s `failUntilCleared` does, and a response wait matches what the request carries, as [`automatic-rejections.spec.ts`](../../../front-end/e2e/automatic-rejections.spec.ts)'s `addRule` matches the PUT that ticks the answer.
 
+**A spec takes the browser offline only once the page it stands on has loaded**, as [`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts)'s "says the connection, and Try again opens it" does: a lazy import that page still has out fails too, and Try again may then open that page instead of the one the spec's press names.
+
 **A spec that waits on a file chooser listens for it from before the page loads.**
 `page.waitForEvent('filechooser')` turns on Playwright's catching of choosers as it is called, without waiting for the browser to agree, so a chooser opened by the very next key press can slip past it and the wait times out with focus still on the input: [`the-upload-steps-are-one.spec.ts`](../../../front-end/e2e/the-upload-steps-are-one.spec.ts) missed its first Enter in 4 runs of 20 this way.
 It adds `page.on('filechooser', () => {})` before it opens the page, then waits for each chooser as before.
@@ -285,6 +287,22 @@ It adds `page.on('filechooser', () => {})` before it opens the page, then waits 
 The spec calls `page.clock.install()` before the page loads and `runFor` the timer's span, as [`the-door-stays-fresh.spec.ts`](../../../front-end/e2e/the-door-stays-fresh.spec.ts) and [`the-door-as-a-map.spec.ts`](../../../front-end/e2e/the-door-as-a-map.spec.ts) run the roster's 15-second re-read.
 To prove that nothing happens in a quiet, it stops the clock with `pauseAt` once the action's answers have landed, runs the quiet with `runFor`, and reads a state the page would still hold had it acted: [`plan-saves-once.spec.ts`](../../../front-end/e2e/plan-saves-once.spec.ts) reads the save line, which a save made in the quiet leaves lit ("Saving…" or "Plan saved"), since the timer that clears "Plan saved" never fires on the stopped clock.
 A request's own timeout, an axios `timeout`, is the XHR's and runs on no clock a test moves, so a spec meets a failed read through a route instead, and the bound itself is a unit test's ([`applicantReads.test.ts`](../../../front-end/src/__tests__/applicantReads.test.ts)).
+
+**A spec of an emailed link stubs no `/check-session`.**
+The signed-out link tests of [`account-links.spec.ts`](../../../front-end/e2e/account-links.spec.ts) and the password-reset test of [`auth.spec.ts`](../../../front-end/e2e/auth.spec.ts) open the link's page as a reader with no session does, and the page is public, so the shell asks nothing there.
+A stub answering that the reader is signed in would hide a page that asked again and sent them to sign-in, as such a stub once hid [bug 22](../../records/MVP_BUGS.md#bug-22).
+
+**A press on an `aria-disabled` option is forced, after the option is centred.**
+Playwright does not press what is `aria-disabled`, and a person can, so the spec passes `force: true`.
+A forced click still lands on whatever lies over the point, and a press on the sticky chrome is a press outside an open list, which closes it, so [`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls the row to the middle of the window first and checks that the point is the row's own.
+
+**A list that a press must leave open is read after the timer the press sets.**
+[`SearchPicker`](../../../front-end/src/components/SearchPicker.vue) closes on a timer it sets at the press's `mouseup`, so a list that is closing still reads as open until that timer has run.
+The spec sets a timer of its own after the press and awaits it before it asserts the list is visible.
+
+**What a sweep reads depends on where the page and the pointer stand.**
+[`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls to the top before axe reads an automatic rejection's rule with its list open, since axe reads a tick that has passed under the pinned bar as too near the bar's logo.
+It also moves the pointer to the window's corner before it sweeps a question in error: the submit press leaves the pointer on the button, whose hover darkens its fill, and a phone has no pointer to leave there.
 
 ## Chasing a flake
 

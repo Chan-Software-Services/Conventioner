@@ -4,14 +4,6 @@ import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 import { marketScreenPath } from './helpers/marketScreens';
 import { TablesPage } from './pages/TablesPage';
 
-/**
- * A vendor added by hand without a table is unassigned like anyone (E38/F08/S02).
- *
- * Adding approves them and keeps them out of the run, but they still need a table on every market
- * day: "Unassigned only" lists them, their row says "Unassigned" beside "Added", and the Assignments
- * page's "N unassigned" counts them, so the link and the list it opens agree (bug 10). Seating them
- * takes them off both, and with a date chosen they are listed on each day they have no table.
- */
 const FIRST = '2099-05-01';
 const SECOND = '2099-05-02';
 
@@ -33,7 +25,6 @@ test('a vendor added without a table is unassigned until seated', async ({
   const vendors = marketScreenPath(marketId, 'vendors');
   const unassignedLink = page.getByTestId('result-unassigned-link');
 
-  // Everyone the run reads has a table, so nobody is unassigned yet.
   await page.goto(marketScreenPath(marketId, 'assignments'));
   await expect(unassignedLink).toHaveText(/^0\s+unassigned\s*$/, { timeout: 15000 });
 
@@ -46,17 +37,14 @@ test('a vendor added without a table is unassigned until seated', async ({
   await expect(dialog).toBeHidden();
   await page.getByTestId('vendors-detail-close').click();
 
-  // Unassigned only: the new vendor, said as both.
   await page.getByTestId('vendors-filter-unassigned').click();
   const rows = page.getByTestId('vendors-list-item');
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('Walk-in Wares');
   await expect(rows.getByTestId('vendors-list-status')).toHaveText('Added');
   await expect(rows.getByTestId('vendors-list-badge')).toHaveText('Unassigned');
-  // Needed on every market day: none of two had.
   await expect(rows.getByTestId('vendor-date-count')).toHaveText(/0 of 2 dates/);
 
-  // The count that leads here says the same.
   await page.goto(marketScreenPath(marketId, 'assignments'));
   await expect(unassignedLink).toHaveText(/^1\s+unassigned\s*$/, { timeout: 15000 });
   await expect(page.getByTestId('result-approved-assigned')).toHaveText(
@@ -66,7 +54,6 @@ test('a vendor added without a table is unassigned until seated', async ({
   await expect(page).toHaveURL(/\/vendors\?show=unassigned$/);
   await expect(rows).toHaveCount(1);
 
-  // Seated on the first day: off both lists, and still without a table on the second.
   const tables = new TablesPage(page);
   await tables.gotoWithFilters(marketId, { date: FIRST });
   await tables.vacantSeat('Hall A 5').click();
@@ -89,7 +76,6 @@ test('a vendor added without a table is unassigned until seated', async ({
   });
   await expect(rows).toHaveCount(0);
 
-  // Listed with everyone, the row says they have a table, on one of the two days.
   await page.goto(vendors);
   const walkIn = rows.filter({ hasText: 'Walk-in Wares' });
   await expect(walkIn.getByTestId('vendors-list-badge')).toHaveText('Assigned', {

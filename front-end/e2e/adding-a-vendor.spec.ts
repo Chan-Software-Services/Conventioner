@@ -6,19 +6,10 @@ import { marketScreenPath, vendorPagePath } from './helpers/marketScreens';
 import { namelessControls } from './helpers/accessibleNames';
 import { calendarToday } from './helpers/vendorSignIn';
 
-/**
- * A vendor who never applied, added by hand on the day (E36/F03/S01).
- *
- * A walk-in is recorded as a vendor the market knows: added on the Vendors page with a name and an
- * address, shown as added by whoever added them, seated by hand on the Assignments page, and checked in
- * at the door like anyone.
- */
 test('a walk-in is added on market day, seated, and checked in at the door', async ({
   authenticatedPage: page,
   request,
 }) => {
-  // A market whose vendors apply on its page, so the walk-in can sign in on it too; on its day,
-  // today, as the door checks nobody in for a day that has not begun (T318).
   const { marketId, marketSlug } = await seedPublishedMarketWithAssignments(
     request,
     BACKEND_URL,
@@ -35,12 +26,10 @@ test('a walk-in is added on market day, seated, and checked in at the door', asy
   await dialog.getByTestId('add-vendor-email-input').fill('Walk.In@Example.com');
   await dialog.getByTestId('add-vendor-submit-button').click();
   await expect(dialog).toBeHidden();
-  // The drawer opens on them, saying who added them.
   await expect(page.getByTestId('vendors-detail-giver')).toContainText(
     `Added by ${TEST_USER.email}`,
   );
   await page.getByTestId('vendors-detail-close').click();
-  // Listed as added, and counted as needing a table though outside the run (E38/F08/S02).
   await expect(
     page
       .getByTestId('vendors-list-item')
@@ -49,7 +38,6 @@ test('a walk-in is added on market day, seated, and checked in at the door', asy
   ).toHaveText('Added');
   await expect(page.getByTestId('vendors-summary')).toHaveText(/2\s+of\s+3\s+vendors assigned/);
 
-  // An address the market already has is refused, naming it.
   await page.getByTestId('vendors-add-button').click();
   await dialog.getByTestId('add-vendor-name-input').fill('Alice again');
   await dialog.getByTestId('add-vendor-email-input').fill('alice@example.com');
@@ -65,7 +53,6 @@ test('a walk-in is added on market day, seated, and checked in at the door', asy
     /Walk-in Wares/,
   ]);
   await tables.pick('vendor', 'walk.in@example.com', 'walk-in');
-  // Nothing they answered to cross, said as such - not that they declined the date.
   await expect(tables.dialogWarning).toHaveText(
     'Added by hand: they gave no answers to check this seat against.',
   );
@@ -81,7 +68,6 @@ test('a walk-in is added on market day, seated, and checked in at the door', asy
   await row.getByTestId('attendance-check-in').click();
   await expect(row.getByTestId('attendance-row-status')).not.toHaveText('Not checked in');
 
-  // On a market vendors apply on, they sign in and read their table like anyone.
   const vendorPage = await page.context().newPage();
   const login = new VendorPage(vendorPage);
   await vendorPage.goto(vendorPagePath(marketSlug));

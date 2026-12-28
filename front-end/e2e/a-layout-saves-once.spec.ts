@@ -3,12 +3,6 @@ import { test, expect, TEST_USER, BACKEND_URL, MarketSetupPage } from './fixture
 import { LayoutPage } from './pages/LayoutPage';
 import { seedLayout, storedLayoutTables } from './helpers/seeds';
 
-/**
- * A layout saves itself, and no save erases another (T257 ticket 04): a change still waiting its
- * 600 ms is not lost to a reload; a tab holding an older layout is told so, keeps what it shows
- * and reloads to the latest; and Market Setup's autosave from a copy read before a layout save is
- * refused in the one sentence (ADR 0024), never erasing a table, and lands once made again.
- */
 const GOLD_1 = 'Gold row 1, Standard 6 ft';
 const GOLD_2 = 'Gold row 2, Standard 6 ft';
 const STALE = 'This layout changed elsewhere. Reload to see the latest.';
@@ -36,26 +30,21 @@ test.describe('A layout saves once', () => {
     await second.goto(market.marketId, market.upper.id);
     await expect(second.tables).toHaveCount(1);
 
-    // The first tab moves Gold row 1 down the hall, and it is saved.
     await first.saved(() => first.drag([6000, 6000], [6000, 15_000]));
     const theirs = (await storedTables(request, market.marketId))[0];
     expect(theirs.yMm).toBeGreaterThan(14_000);
 
-    // The second tab, which read the layout before that, adds a table: its save is refused.
     await second.toolAdd.click();
     await second.clickAt([20_000, 6000]);
     await expect(second.saveState).toContainText(STALE);
     await expect(second.saveState, 'read out as it is said').toHaveRole('alert');
     await expect(second.saveReload).toBeVisible();
     await expect(second.saveRetry).toHaveCount(0);
-    // Nothing is lost from what the tab shows: its new table still stands, the first where it was.
     await expect(second.table(GOLD_2)).toBeVisible();
     await second.toolSelect.click();
     await expect(second.selectionPosition).toHaveText('20.0 m, 6.0 m');
-    // And nothing of it reached the server: the first tab's layout stands.
     expect(await storedTables(request, market.marketId)).toEqual([theirs]);
 
-    // Reload takes the latest: one table, where the first tab dropped it.
     await second.saveReload.click();
     await expect(second.tables).toHaveCount(1);
     await expect(second.saveState).toHaveText('Saved');
@@ -63,7 +52,6 @@ test.describe('A layout saves once', () => {
     const top = (await second.tableTop(GOLD_1).boundingBox())!;
     expect(top.y + top.height / 2).toBeCloseTo(at.y, 0);
 
-    // From there the second tab saves again.
     await second.toolAdd.click();
     await second.saved(() => second.clickAt([20_000, 6000]));
     expect(await storedTables(request, market.marketId)).toHaveLength(2);
@@ -74,13 +62,11 @@ test.describe('A layout saves once', () => {
     request,
   }) => {
     const market = await seeded(request);
-    // Market Setup is open first, holding the plan with the layout of one table.
     await page.goto(`/markets/${encodeURIComponent(market.marketId)}/setup`);
     await expect(page.getByTestId('setup-section-count-0')).toHaveText('1');
     const lowerCount = page.getByTestId('setup-section-count-input-2');
     const countAsRead = await lowerCount.inputValue();
 
-    // In another tab the editor places two more tables.
     const layout = new LayoutPage(await page.context().newPage());
     await layout.goto(market.marketId, market.upper.id);
     await layout.toolAdd.click();
@@ -90,9 +76,6 @@ test.describe('A layout saves once', () => {
     });
     expect(await storedTables(request, market.marketId)).toHaveLength(3);
 
-    // Market Setup, still holding the plan from before the layout's save, saves an edit of its
-    // own: Lower Hall's count. Every write of the plan counts its revision (ADR 0024), so the save
-    // from the older copy is refused in the one sentence, and the page shows the plan as stored.
     const planPut = () =>
       page.waitForResponse(
         (response) =>
@@ -111,12 +94,10 @@ test.describe('A layout saves once', () => {
     await expect(lowerCount).toHaveValue(countAsRead);
     expect(await storedTables(request, market.marketId)).toHaveLength(3);
 
-    // Made again on the plan as now read, the edit lands.
     const saved = planPut();
     await lowerCount.fill('9');
     expect((await saved).ok()).toBe(true);
 
-    // The layout's three tables stand, and the plan's own edit landed.
     const tables = await storedTables(request, market.marketId);
     expect(tables.map((table) => table.number)).toEqual([1, 2, 3]);
     const read = await request.get(`${BACKEND_URL}/markets/${market.marketId}`);
@@ -128,7 +109,6 @@ test.describe('A layout saves once', () => {
       ['Silver aisle', 0],
       ['Bronze corner', 9],
     ]);
-    // The editor, moving a table after that, still saves.
     await layout.page.bringToFront();
     await layout.toolSelect.click();
     await layout.saved(() => layout.drag([12_000, 9000], [12_000, 14_000]));
@@ -146,7 +126,6 @@ test.describe('A layout whose save did not land', () => {
     await layout.goto(market.marketId, market.upper.id);
     await expect(layout.tables).toHaveCount(1);
 
-    // The connection drops, and a table is added.
     await page.route('**/floorplans/save-to-market', (route) => route.abort());
     await layout.toolAdd.click();
     await layout.clickAt([15_000, 12_000]);
@@ -156,7 +135,6 @@ test.describe('A layout whose save did not land', () => {
     await expect(layout.saveRetry).toBeVisible();
     await expect(layout.table(GOLD_2)).toBeVisible();
 
-    // Another location's layout would drop it: the app asks first, and Stay keeps the table.
     await layout.location('Lower Hall').click();
     await expect(page.getByTestId('unsaved-work-sentence')).toHaveText(
       "This layout's last changes are not saved. Leaving drops them.",
@@ -166,7 +144,6 @@ test.describe('A layout whose save did not land', () => {
     await expect(layout.table(GOLD_2)).toBeVisible();
     expect(await storedTables(request, market.marketId)).toHaveLength(1);
 
-    // The connection is back, and Retry sends it; then a move asks nothing.
     await page.unroute('**/floorplans/save-to-market');
     await layout.saved(() => layout.saveRetry.click());
     expect(await storedTables(request, market.marketId)).toHaveLength(2);
@@ -177,10 +154,6 @@ test.describe('A layout whose save did not land', () => {
 });
 
 test.describe('A layout on the way out of the page', () => {
-  // The browser's own User-Agent, not the Desktop Chrome device's: Playwright sets the device's
-  // through DevTools, which does not reach a request a page sends from `pagehide`, and the back
-  // end's "strong" session protection refuses a request from another browser with a 401
-  // (`the-plan-saves-one-at-a-time.spec.ts` meets the same). A person's browser sends one.
   test.use({
     userAgent: async ({ browser }, use) => {
       const cdp = await browser.newBrowserCDPSession();
@@ -205,19 +178,16 @@ test.describe('A layout on the way out of the page', () => {
       void dialog.accept();
     });
 
-    // A table is placed and the page reloaded at once, inside the 600 ms the save waits.
     await layout.toolAdd.click();
     await layout.clickAt([15_000, 12_000]);
     await expect(layout.table(GOLD_2)).toBeVisible();
     await page.reload();
 
-    // The browser asked first; they went, and the table was sent as the page left.
     expect(asked).toEqual(['beforeunload']);
     await expect.poll(async () => (await storedTables(request, market.marketId)).length).toBe(2);
     await page.reload();
     await expect(layout.tables).toHaveCount(2);
     await expect(layout.table(GOLD_2)).toBeVisible();
-    // Nothing unsaved the second time: the browser did not ask again.
     expect(asked).toEqual(['beforeunload']);
   });
 });

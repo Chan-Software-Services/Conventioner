@@ -10,13 +10,6 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { grantMarketRole } from './helpers/grantMarketRole';
 import { withUser } from './helpers/withUser';
 
-/**
- * Every verdict says who gave it, and a reviewer gives one at EDITOR (E34/F01/S01).
- *
- * The organizers review as a team. A verdict recorded nobody, and giving one needed ADMIN, which
- * also moves the market's phase. Now an EDITOR reviews, and the review says who decided what; a
- * VIEWER reads it all and decides nothing; and the phase is still ADMIN's.
- */
 const EDITOR = { email: 'e2e-reviewer-editor@example.com', password: 'e2ereviewereditor1' };
 const VIEWER = { email: 'e2e-reviewer-viewer@example.com', password: 'e2ereviewerviewer1' };
 
@@ -52,7 +45,6 @@ test('an editor decides and is named; a viewer decides nothing; the phase stays 
     await expect(page.getByTestId('app-monitor-decided-giver')).toHaveText(
       new RegExp(`^Rejected by ${EDITOR.email}, `),
     );
-    // Deciding is not moving the market: the rail offers an editor no move.
     await expect(page.getByTestId('phase-transition-assignment')).toHaveCount(0);
     const moved = await page.request.post(`${APP_API}/markets/${marketId}/transition`, {
       data: { toPhase: 'assignment' },

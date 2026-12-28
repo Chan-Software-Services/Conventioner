@@ -16,16 +16,6 @@ import { LoginPage } from './pages/LoginPage';
 import { MarketsPage } from './pages/MarketsPage';
 import { MarketSetupPage } from './pages/MarketSetupPage';
 
-/**
- * A failure says what happened and what to do, and signing in keeps the place (E38/F11/S01).
- *
- * Each kind of failure reads one way on every screen: no connection, a fault on the server (the
- * back end's generic 500 body never reaches the organizer), or a session that ended; a refusal
- * keeps its own sentence, which the refusal specs pin. A screen whose own read failed offers Try
- * again. A session that ends mid-work, and a link opened signed out, sign in and return to the
- * page they were on.
- */
-
 const SERVER_FAULT = 'Something went wrong on our side. Try again in a moment.';
 const OFFLINE = 'You seem to be offline. Check the connection and try again.';
 const SESSION_ENDED = 'Your session has ended. Sign in again.';
@@ -36,11 +26,9 @@ const KINDS: { kind: Kind; says: string }[] = [
   { kind: 'offline', says: OFFLINE },
 ];
 
-/** A request of the app's own, not the page of the same address. */
 const isApiCall = (request: Request, method: string) =>
   request.method() === method && ['xhr', 'fetch'].includes(request.resourceType());
 
-/** A request of `kind` fails as the back end's generic 500 body, or with no answer at all. */
 function failAs(route: Route, kind: Kind) {
   if (kind === 'offline') return route.abort('internetdisconnected');
   return route.fulfill({
@@ -50,10 +38,6 @@ function failAs(route: Route, kind: Kind) {
   });
 }
 
-/**
- * The next `method` request to `url` fails as `kind` does, and every one after it reaches the
- * server.
- */
 async function failOnce(page: Page, url: RegExp, kind: Kind, method = 'GET'): Promise<void> {
   let failed = false;
   await page.route(url, async (route) => {
@@ -63,12 +47,6 @@ async function failOnce(page: Page, url: RegExp, kind: Kind, method = 'GET'): Pr
   });
 }
 
-/**
- * Every `GET` to `url` fails as `kind` does until the test unroutes it. A read the page before the
- * `goto` started can still be unsent when the route goes in, since axios reads the XSRF cookie from
- * the Cookie Store before it sends: failing only the first would fail that read and let the
- * screen's own through.
- */
 async function failUntilCleared(page: Page, url: RegExp, kind: Kind): Promise<void> {
   await page.route(url, async (route) => {
     if (!isApiCall(route.request(), 'GET')) return route.continue();
@@ -95,16 +73,9 @@ async function reviewingMarket(
   return { marketId, orgId };
 }
 
-/** The review's All view, filtered to what is still open: the address a reviewer shares. */
 const openApplications = (marketId: string) =>
   `${marketScreenPath(marketId, 'applications')}?view=all&status=undecided`;
 
-/**
- * Each screen's own read: where it is, what it reads, the name its Try again goes by, and the kind
- * of failure it is read under. Every screen says a kind through `getApiErrorMessage`, directly or
- * through `useServerRead`, whose sentence for each kind `api.test.ts` pins; so each screen is read
- * under one kind here, and each kind is read on three screens.
- */
 function reads(
   reviewing: string,
   published: string,
@@ -250,7 +221,6 @@ test.describe('a failed write', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // Every application decided, so the move to Assignment is offered.
     const { marketId } = await reviewingMarket(request, 'reviewer_approved');
     const setup = new MarketSetupPage(page);
     const move = /\/markets\/[^/]+\/transition$/;
@@ -293,14 +263,12 @@ test.describe('a failed write', () => {
   test('Manage organization says which kind of failure it was', async ({
     authenticatedPage: page,
   }) => {
-    // The invitation's route: every failure is played, so no invitation is ever made.
     const invite = /\/organizations\/[^/]+\/invitations$/;
     await page.goto('/organizations');
     await page.getByTestId('organizations-manage-button').first().click();
     await page.getByTestId('manage-org-add-admin-button').click();
     await page.getByTestId('manage-org-add-admin-input').fill('new-admin@example.test');
 
-    // The form stays open on a failure, to be sent again as it is.
     for (const { kind, says } of KINDS) {
       await failOnce(page, invite, kind, 'POST');
       await page.getByTestId('manage-org-add-admin-submit').click();
@@ -320,11 +288,6 @@ test.describe('signing in keeps the place', () => {
     ensureVerifiedUser(ACCOUNT.email, ACCOUNT.password);
   });
 
-  /**
-   * The session ends under the organizer: the server no longer knows the login its cookie names, as
-   * after a password reset. The next sign-in gives the account a new one, so the tests after this
-   * one, each signing in afresh, start signed in.
-   */
   const endTheSession = () =>
     mongoEval(`db.users.updateOne({ email: '${ACCOUNT.email}' }, { $unset: { login_id: '' } })`);
 
@@ -335,14 +298,12 @@ test.describe('signing in keeps the place', () => {
     await expect(new ApplicationsAllPage(page).rows).toHaveCount(3);
   }
 
-  /** Opens a vendor's drawer: answers the address as it stands, the open drawer included. */
   async function openADrawer(page: Page): Promise<string> {
     await new ApplicationsAllPage(page).open('nadia@ember.test');
     const opened = new URL(page.url());
     return opened.pathname + opened.search;
   }
 
-  /** Sign-in says the session ended, keeps `place`, and signing in returns there. */
   async function signsInAgainTo(page: Page, place: string): Promise<void> {
     await page.waitForURL(/\/login\?/);
     const url = new URL(page.url());
@@ -362,9 +323,6 @@ test.describe('signing in keeps the place', () => {
     await onTheReview(page, request);
     const place = await openADrawer(page);
 
-    // The session ends as Approve's verdict is sent, so the press has landed whichever request
-    // finds it ended first. Ended before the press, a read the drawer sent on opening could find it
-    // first and take the page to sign in under the press (the next test).
     const verdict = /\/markets\/[^/]+\/applications\/[^/]+\/review$/;
     await page.route(verdict, async (route) => {
       if (isApiCall(route.request(), 'PUT')) endTheSession();
@@ -380,8 +338,6 @@ test.describe('signing in keeps the place', () => {
     request,
   }) => {
     await onTheReview(page, request);
-    // The drawer reads the market's vendor notes on opening: held until the session has ended, the
-    // read is the request that finds it ended, with nothing pressed.
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
     let reached!: () => void;
@@ -428,7 +384,6 @@ test.describe('signing in keeps the place', () => {
     await page.goto(place);
     await page.waitForURL(/\/login\?/);
 
-    // No email leaves the stack: the code is asked for as usual, and set where the server keeps it.
     await page.route('**/request-otp', (route) =>
       route.fulfill({
         status: 200,
@@ -458,12 +413,7 @@ test.describe('signing in keeps the place', () => {
 });
 
 test.describe('a page that could not be opened', () => {
-  // A screen's code is fetched the first time it is opened; with no connection the click would do
-  // nothing. The shell says why, and Try again opens the page once the connection is back.
   test('says the connection, and Try again opens it', async ({ authenticatedPage: page }) => {
-    // Stand on a Markets page that has finished loading its code before losing the connection:
-    // taken offline mid-load, the page's own lazy import would fail too and its Try again would
-    // reload Markets instead of the page the navigation named.
     await new MarketsPage(page).goto();
     await expect(page.getByTestId('markets-read-failed')).toHaveCount(0);
     const code = /\/src\/views\/OrganizationsView\.vue/;
@@ -503,17 +453,12 @@ test.describe('a page that could not be opened', () => {
 });
 
 test.describe("the shell's session probe", () => {
-  // The probe at load asks whether the session still holds. No answer, or a fault on the server,
-  // says nothing about the session, so the organizer stays where they were, and the screen's own
-  // read says what went wrong.
   for (const { kind } of KINDS) {
     test(`keeps the organizer on the page when it fails as ${kind}`, async ({
       pageSignedInByTheForm: page,
     }) => {
       await failOnce(page, /\/check-session$/, kind);
       await page.goto('/markets');
-      // The bar stands from the stored user, so nothing on screen waits for the probe; this does. An
-      // ended session would have left for the sign-in page, which has no account menu.
       await page.waitForLoadState('networkidle');
 
       await expect(page.getByTestId('app-bar-account-button')).toHaveText(TEST_USER.email);
@@ -524,11 +469,6 @@ test.describe("the shell's session probe", () => {
 });
 
 test.describe('a session is its cookie', () => {
-  // The organizer's session is the cookie and nothing else: once the browser holds none, the back
-  // end no longer knows who asks, through the front end's proxy and from a page alike. The probe
-  // runs on a page of the app's origin that runs none of its code, since a read still in flight
-  // when the cookies are cleared answers with the session's cookie again, which the server
-  // refreshes on every request.
   test('a request without the cookie is not signed in', async ({ pageSignedInByTheForm: page }) => {
     await page.goto('/api/check-session');
     const context = page.context();

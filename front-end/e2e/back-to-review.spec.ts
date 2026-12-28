@@ -4,13 +4,6 @@ import { marketScreenPath } from './helpers/marketScreens';
 import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 import type { Page } from '@playwright/test';
 
-/**
- * Back to review (T207): from Assignment, until results are published, the phase rail's More…
- * offers the way back to the review. It asks first, saying what it costs, and lands on the
- * Applications tab with the review open again; once results are published it stays in the menu,
- * disabled, with the reason beside it.
- */
-
 async function openMenu(page: Page) {
   await expect(page.getByTestId('phase-rail-current')).toHaveText(/Assignment/, {
     timeout: 15000,
@@ -43,7 +36,6 @@ test('a form market goes back to review, and a verdict changes there', async ({
     'Applications stay closed. To take new ones, choose Take applications again under More…',
   ]);
 
-  // Cancel leaves the market where it was.
   await page.getByTestId('back-to-review-confirm-cancel-button').click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('phase-rail-current')).toHaveText(/Assignment/);
@@ -51,7 +43,6 @@ test('a form market goes back to review, and a verdict changes there', async ({
   await (await openMenu(page)).click();
   await page.getByTestId('back-to-review-confirm-submit-button').click();
 
-  // It lands where the review is, the review open again.
   await expect(page.getByTestId('phase-rail-current')).toHaveText(/Applications/, {
     timeout: 10000,
   });
@@ -62,7 +53,6 @@ test('a form market goes back to review, and a verdict changes there', async ({
   await all.drawerButton('reject').click();
   await expect(all.rows.first().getByTestId('applications-all-status')).toHaveText('Rejected');
 
-  // Applying stayed closed, and More… offers to take applications again.
   await all.closeDrawer();
   await page.getByTestId('phase-rail-menu-button').click();
   await expect(page.getByTestId('phase-rail-action-take-applications')).toBeVisible();
@@ -102,7 +92,6 @@ test('once results are published, Back to review is disabled with the reason', a
   await expect(item.getByTestId('phase-transition-reason')).toHaveText(
     'Results are published: applicants have read whether they have a table, so the review cannot reopen. To change who has a table, place or free a seat on Assignments.',
   );
-  // A press on it does nothing: `aria-disabled` keeps it in the menu, to be read.
   await item.dispatchEvent('click');
   await expect(page.getByTestId('back-to-review-confirm-window')).toHaveCount(0);
   await expect(page.getByTestId('phase-rail-current')).toHaveText(/Assignment/);

@@ -4,19 +4,6 @@ import { marketScreenPath } from './helpers/marketScreens';
 import { seedTheScreens } from './helpers/seedTheScreens';
 import { TablesPage } from './pages/TablesPage';
 
-/**
- * A dialog mounted already open holds the page behind it inert (T181).
- *
- * The change-placement dialog mounts with `v-if` and `:open="true"`, so it was open from setup,
- * before its root's template ref bound: `useInertBehind` walked once with nothing to walk from and
- * never again. The dialog said `aria-modal="true"` while Tab walked out of it onto the market bar
- * and the phase rail behind it, since September. The choose-path overlay on Setup, which mounted
- * the same way (T228), went with the floorplan beta's way in (T257).
- *
- * The change-placement dialog is opened on the screens seed's big market: 36 vendors over four
- * dates, so the page behind the dialog is full of controls Tab could reach.
- */
-
 const SIZES = [
   { name: 'on a phone', viewport: { width: 390, height: 844 } },
   { name: 'at a desk', viewport: { width: 1440, height: 900 } },
@@ -31,10 +18,8 @@ test.beforeAll(async ({ request }) => {
   } = await seedTheScreens(request, BACKEND_URL, TEST_USER.email, TEST_USER.password));
 });
 
-/** Whether an element sits inside something marked `inert`, itself included. */
 const heldInert = (locator: Locator) => locator.evaluate((el) => el.closest('[inert]') !== null);
 
-/** Whether the focused element is inside the window with this test id. */
 const focusInside = (page: Page, windowTestid: string) =>
   page.evaluate(
     (testid) =>
@@ -43,15 +28,10 @@ const focusInside = (page: Page, windowTestid: string) =>
     windowTestid,
   );
 
-/**
- * With the dialog open, the page behind it is out of play, and Tab from the dialog's last control
- * comes back round to the dialog; Escape closes it and gives the page back.
- */
 async function expectTheDialogHoldsThePage(page: Page, dialog: Locator, windowTestid: string) {
   await expect(dialog).toBeVisible();
   await expect.poll(() => focusInside(page, windowTestid)).toBe(true);
 
-  // The page behind is out of play: the market bar, the rail and the app's own header.
   await expect.poll(() => heldInert(page.getByTestId('market-frame'))).toBe(true);
   await expect.poll(() => heldInert(page.getByTestId('phase-rail-menu-button'))).toBe(true);
   await expect.poll(() => heldInert(page.getByTestId('app-bar'))).toBe(true);
@@ -65,8 +45,6 @@ async function expectTheDialogHoldsThePage(page: Page, dialog: Locator, windowTe
   await controls.nth(count - 1).focus();
   for (let press = 0; press < count + 1; press++) {
     await page.keyboard.press('Tab');
-    // The browser's own chrome sits between the document's end and its start, where nothing in
-    // the page is focused; anywhere else it must be the dialog.
     const where = await page.evaluate(
       (testid) =>
         document.activeElement === document.body
@@ -103,7 +81,6 @@ for (const size of SIZES) {
     await page.keyboard.press('Enter');
     await expectTheDialogHoldsThePage(page, tables.dialog, 'placement-dialog-window');
 
-    // Focus is on the seat's Change again.
     await expect(change).toBeFocused();
   });
 }

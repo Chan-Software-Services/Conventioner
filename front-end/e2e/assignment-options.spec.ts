@@ -4,12 +4,6 @@ import { savePlan } from './helpers/savePlan';
 import { SEED_MARKET_DATE } from './helpers/seeds';
 import { marketSetupPath } from './helpers/marketScreens';
 
-/**
- * The two assignment options (E26/F04/S03).
- *
- * "Leave blank for no ceiling" kept Assign disabled until a ceiling was typed (bug 7), and both
- * inputs rendered as blank white areas with no border and no name (bug 13).
- */
 test('a blank ceiling runs with no ceiling, and both options are named fields', async ({
   authenticatedPage: page,
   request,
@@ -59,11 +53,6 @@ test('a blank ceiling runs with no ceiling, and both options are named fields', 
   expect(market.assignmentObject.vendorAssignments?.length).toBeGreaterThan(0);
 });
 
-/**
- * A blank half-table share runs at 30%, the solver's default (found on the November 2026
- * rehearsal). The plan screen says "Leave blank for 30%", and Assign stayed disabled with "Set the
- * half table proportion above" - the gate predated the solver reading the setting at all.
- */
 test('a blank half-table share runs at the 30% default', async ({
   authenticatedPage: page,
   request,
