@@ -1,16 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
 
-/**
- * The line breaks an address draws, shared by the specs that hold an address to break only before
- * its "@" or a dot (T181): each one's words, drawn as a phone draws them, read back from the DOM.
- */
-
-/**
- * Where the lines inside each `address` in an element's text break, as "before|after": every
- * character the element draws, with the top of the line it is drawn on. With `narrow`, the element
- * is first drawn narrower than the address and wider than the part before its "@", as a phone's
- * layout would draw it, so the address has to break and has room to break before its "@".
- */
 function breaksIn(locator: Locator, address: string, narrow: boolean): Promise<string[]> {
   return locator.evaluate(
     (element, [address, narrow]) => {
@@ -39,7 +28,6 @@ function breaksIn(locator: Locator, address: string, narrow: boolean): Promise<s
         const local = drawn[at + address.indexOf('@') - 1].right - drawn[at].left;
         const whole = drawn[at + address.length - 1].right - drawn[at].left;
         element.style.whiteSpace = '';
-        // The line is the content box: a dialog's title keeps room for the close at its right.
         const style = getComputedStyle(element);
         const around =
           style.boxSizing === 'border-box'
@@ -67,11 +55,6 @@ function breaksIn(locator: Locator, address: string, narrow: boolean): Promise<s
   );
 }
 
-/**
- * The address in `locator` breaks, if at all, only before its "@" or before a dot, and its
- * accessible name keeps it one word. `narrow` draws the words in a line narrower than the address, where
- * it must break.
- */
 export async function expectWholeAddress(locator: Locator, address: string, narrow = false) {
   await expect(locator).toContainText(address);
   expect(await locator.ariaSnapshot()).toContain(address);

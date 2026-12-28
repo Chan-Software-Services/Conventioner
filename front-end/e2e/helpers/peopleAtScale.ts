@@ -9,14 +9,6 @@ import { seedApplicationWithStatus, seedPhaseMarket, transitionMarket } from './
 import { loginViaApi } from './seeds';
 import { uniqueMarketName } from './uniqueName';
 
-/**
- * What the people-at-scale specs share (T204): a market of one person to measure the seed's
- * against, the way to Manage market and Manage organization, the API requests and the database's
- * reads of `users` a screen's opening makes, and the layout check every width runs. The seed of
- * 150 people itself is `seedPeopleAtScale`.
- */
-
-/** A market like the seed's, in an organization whose only person is the seed owner. */
 export async function seedOnePersonMarket(request: APIRequestContext) {
   await loginViaApi(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   const org = await request.post(`${BACKEND_URL}/organizations`, {
@@ -35,7 +27,6 @@ export async function seedOnePersonMarket(request: APIRequestContext) {
   return { ...market, orgId };
 }
 
-/** The Markets page, narrowed to one market, its Manage button ready. */
 export async function toTheMarket(page: Page, marketName: string) {
   await page.goto(`/markets?q=${encodeURIComponent(marketName)}`);
   await expect(page.getByTestId('market-card-manage-button')).toHaveCount(1);
@@ -48,14 +39,8 @@ export async function openManage(page: Page): Promise<ManageMarketPage> {
   return manage;
 }
 
-/** How long the wait for quiet waits before it fails, unless told otherwise. */
 const QUIET_WITHIN_MS = 15_000;
 
-/**
- * Until no request has been in flight for a moment, so a request made late is still counted. `out`
- * holds each API request still out with the time it was sent, so a wait that times out names each
- * one and how long it has been out, the stall's cause (T263).
- */
 async function quiet(out: Map<Request, number>, within: number): Promise<void> {
   let stillSince = Date.now();
   await expect
@@ -76,11 +61,6 @@ async function quiet(out: Map<Request, number>, within: number): Promise<void> {
     .toBe('quiet');
 }
 
-/**
- * The API requests the browser makes while `open` runs, each as its method and path, the ids
- * named in `ids` read as their names, so two markets' openings compare. The wait for quiet after
- * `open` fails after `within` milliseconds, 15 seconds unless told: a stall's self-test waits less.
- */
 export async function requestsWhile(
   page: Page,
   ids: Record<string, string>,
@@ -100,10 +80,6 @@ export async function requestsWhile(
   const done = (request: Request) => {
     out.delete(request);
   };
-  // A new document in the page (a reload, a `goto`) drops the requests the old one still had out,
-  // and Playwright then reports neither their end nor their failure, so the wait would hold them
-  // open for good (T284). They leave the wait as the new document's answer arrives, before it
-  // sends a request of its own.
   const arrived = (response: Response) => {
     const request = response.request();
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) out.clear();
@@ -129,13 +105,6 @@ export interface ProfiledRead {
   filter: unknown;
 }
 
-/**
- * The reads of `users` the database makes while `act` runs, by MongoDB's own profiler, on for
- * that collection alone and turned off however `act` ends. Its specs run in the serial pass
- * (`e2e/serialSpecs.ts`), so no other spec reads in between; but a read the page still has out
- * when it starts, such as the one Markets makes on signing in, is counted too, so start it once
- * the page has shown what it read.
- */
 export async function usersReadsWhile(act: () => Promise<void>): Promise<ProfiledRead[]> {
   try {
     mongoEval(
@@ -154,27 +123,14 @@ export async function usersReadsWhile(act: () => Promise<void>): Promise<Profile
   }
 }
 
-/**
- * The profiler off and its filter unset: a filter, once set, outlives the level and decides
- * which operations the slow-query log writes, in place of `slowms`, until it is unset.
- */
 function profilerOff(): void {
   mongoEval("db.setProfilingLevel(0, { filter: 'unset' }); db.system.profile.drop()");
 }
 
-/**
- * The reads a screen's opening made, each one a database round trip of its own: a `getmore`, the
- * rest of a cursor's answer past its first batch, is the same read going on. A read per person,
- * whatever its filter (by `id`, `email`, `_id` or `$eq`), shows here as one more per person.
- */
 export function readsMade(reads: ProfiledRead[]): ProfiledRead[] {
   return reads.filter((read) => read.op !== 'getmore');
 }
 
-/**
- * The ids a read's filter names by `id`: alone, or in an `$in`. A `getmore`, the rest of a cursor's
- * answer past its first batch, names none: it is the same read going on.
- */
 export function idsNamed(read: ProfiledRead): { alone: string | null; batch: string[] } {
   const byId = (read.filter as { id?: unknown } | null)?.id;
   if (typeof byId === 'string') return { alone: byId, batch: [] };
@@ -182,7 +138,6 @@ export function idsNamed(read: ProfiledRead): { alone: string | null; batch: str
   return { alone: null, batch: Array.isArray(batch) ? (batch as string[]) : [] };
 }
 
-/** Nothing scrolls sideways at the window's width, and the detectors find nothing clipped. */
 export async function expectLaidOut(page: Page, what: string): Promise<void> {
   const { width } = page.viewportSize()!;
   expect(await widths(page), `${what} keeps the window's width`).toEqual({
@@ -201,13 +156,8 @@ export async function expectLaidOut(page: Page, what: string): Promise<void> {
   ).toEqual([]);
 }
 
-/** The rows a list frame draws before "Show N more". */
 export const PAGE = 50;
 
-/**
- * Manage organization opened from its address, as Manage market's "Manage organization" opens it:
- * the Organizations page reads the reader's organizations, then opens the one named.
- */
 export async function openManageOrganization(
   page: Page,
   orgId: string,

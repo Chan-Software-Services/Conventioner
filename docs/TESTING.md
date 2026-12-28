@@ -3,6 +3,7 @@ layer: implementation
 kind: testing
 describes:
   - back-end/tests/conftest.py
+  - front-end/e2e/helpers/fakeDiscord.ts
   - front-end/playwright.config.ts
   - front-end/src/__tests__/helpers/componentSources.ts
   - front-end/src/__tests__/proposalLedger.test.ts
@@ -41,6 +42,7 @@ For a change to shared setup or a helper many tests use, it runs a few of those 
 - **E2E**: on the worktree's stack (a team worker's: `~/agent-team/bin/team-stack up`, which seeds a new stack itself, and `team-stack seed` to seed it again; a person's: `scripts/th-compose.sh up -d` then `./scripts/seed_fixture.sh`), `python3 scripts/affected-specs.py --run` from the worktree root.
 - **Pictures**: for a change of look, on the same stack, `scripts/screenshots.sh`, which compares the [key screens' pictures](implementation/testing/the-key-screens-pictures.md) and, with `--update-snapshots`, makes them again and draws each 20 times over, which runs [under the machine's heavy-run lock](implementation/testing/the-key-screens-pictures.md#running-it): `~/agent-team/bin/team-heavy run -- scripts/screenshots.sh --update-snapshots`, or a person's `flock -o ~/.local/state/agent-team/heavy.lock scripts/screenshots.sh --update-snapshots`.
 - **Lint**: `cd front-end && npm run lint:check` for a front-end change, and `python3 scripts/ruff_gate.py` (run with the ruff that `back-end/requirements-dev.txt` pins) for a Python one, since each refuses [constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): on the front end `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec, and on the back end ([the ruff gate](implementation/testing/ci-and-the-gate.md#the-back-ends-ruff-gate)) an unused import or variable, a blank-line slip or whitespace on a blank line, and a new line past 100 characters.
+- **The import gate**: `python3 scripts/import_gate.py` for a change to a back-end import, which holds [which module may import which](implementation/conventions/which-module-may-import-which.md); `scripts/nm-lint.sh` leaves it out on purpose, since CI runs it on every pull request.
 - **The knowledge graph**: `python3 scripts/knowledge_graph.py check` when you changed any Markdown.
 - **The comment check**: `comment-check check --base origin/dev` when you changed a file it reads, since a new comment fails it ([code holds no comments](implementation/conventions/code-holds-no-comments.md)).
 
@@ -494,6 +496,7 @@ back-end so `./scripts/seed_fixture.sh` and Playwright can register users withou
 real Turnstile token. On the front-end, `HumanCheck` renders nothing and gives a placeholder
 token when `VITE_TURNSTILE_SITE_KEY` is unset (as in test/dev builds), so the flow
 still reaches the back-end where the `DISABLE_CAPTCHA` bypass applies.
+A test that asks for a vendor's code over the API sends that same placeholder as `captcha_token`, `HUMAN_CHECK_TOKEN` in `front-end/e2e/helpers/humanCheck.ts`, unless the missing token is what it tests.
 
 In the back-end suite, every test outside `tests/real_mongo/` runs with the autouse `human_check` fixture
 (`back-end/tests/conftest.py`) in place of `captcha_passes`: it passes any non-empty token and
@@ -528,6 +531,7 @@ With `DISCORD_FAKE=true`, the bot client's requests are answered by [`back-end/d
 Like the two above, it is honoured only under `ALLOW_INSECURE_LOCAL_DEV` and forwarded by `docker-compose.yml`; the CI e2e job and `scripts/nm-test.sh` set it, and a worktree's stack defaults it to `true` (pass `DISCORD_FAKE=false` to use real Discord values).
 The primary checkout's plain `docker compose up` does not, so export it there too, or those specs find no "Check Discord" or "Give roles" and say so.
 Connecting through the card skips Discord's approval screen under it, and connects the first fake server.
+A spec about the check writes the market's connection itself instead, to a server of its own, with `connectToFakeDiscord` in `fakeDiscord.ts`, which also adds the form's Discord username question and chooses it.
 "Give roles" gives a role there too: the grant lands on the member in that collection, refused as Discord refuses one (a member not in the server, a role it lacks, or one at or above the bot's own).
 
 ### The usage limits

@@ -12,6 +12,7 @@ One line per node, sorted by file name.
 
 - [The application document](application-document.md) - an application's answers and review state, stored snake_case, one per applicant per market
 - [Connected apps' stored shapes](connected-apps.md) - a connected app's request for consent, answered once and kept as hashes, and the client documents fetched for it
+- [The integrity invariants](integrity-invariants.md) - the facts the stored documents keep at rest, each a pipeline the production integrity check runs, with the page it comes from, and the rules that have none
 - [Lookup indexes](lookup-indexes.md) - every field a document is looked up by, indexed at boot from one list, and the unique indexes owned elsewhere
 - [The market document](market-document.md) - the canonical camelCase form, the stored slug, `phase` and `isDraft`, the boot refusal and the schema contract
 - [The organization document, and roles](organization-document.md) - organizations, a market's roles map, and what membership gives

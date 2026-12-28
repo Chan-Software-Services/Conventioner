@@ -36,20 +36,12 @@ import { mongoEval } from './helpers/mongo';
 import { saveApplicationForm } from './helpers/saveApplicationForm';
 import { letVendorsCheckThemselvesIn } from './helpers/selfCheckIn';
 
-/**
- * Every control can be reached and named by assistive technology (bug 44; E26/F10/S03).
- *
- * The plan's name fields, the sign-in code and a form preview's checkbox were announced as nothing;
- * "More…" opened a list of plain buttons, not a menu; the sign-in page's tabs were buttons, not a
- * tab list; and the floorplan choice was not a dialog at all.
- */
 const GOLD = { id: 1, name: 'Gold' };
 
 test('every field on the plan, the rules and the form preview has a name', async ({
   authenticatedPage: page,
   request,
 }) => {
-  // Vendors apply on its page, so its form has all four steps, the preview among them.
   const { marketId } = await seedPhaseMarket(
     request,
     BACKEND_URL,
@@ -71,8 +63,6 @@ test('every field on the plan, the rules and the form preview has a name', async
       },
     ],
   });
-  // One rule of each kind, so every control a rule draws is on screen: with none, the walk saw the
-  // card's "Add a rule" and nothing else, and every control inside a rule went unnamed (E26 re-walk).
   await savePlan(request, BACKEND_URL, TEST_USER.email, marketId, {
     priority: [
       { id: 1, target: 'application.submitted_at', ordering: [], direction: 'ascending' },
@@ -83,7 +73,6 @@ test('every field on the plan, the rules and the form preview has a name', async
     locations: [{ name: 'Main Hall' }],
     sections: [{ name: 'Hall A', location: { name: 'Main Hall' }, tier: GOLD, count: 4 }],
     assignmentOptions: { maxAssignmentsPerVendor: null, maxHalfTableProportionPerSection: 50 },
-    // A price group with a condition, so its name, prices and condition are walked (E43/F01/S02).
     pricing: {
       currency: 'CAD',
       halfTablePercent: 50,
@@ -105,8 +94,6 @@ test('every field on the plan, the rules and the form preview has a name', async
     expect(await namelessControls(page), `the ${tab} page`).toEqual([]);
   }
 
-  // The form tab is four steps, each drawing its own controls (E33/F01/S01): walk every one, and
-  // the header says which is open to assistive technology.
   await page.goto(marketSetupPath(marketId, 'form'));
   const steps = page.getByRole('navigation', { name: 'Application form setup' });
   for (const step of ['Essential questions', 'Your questions', 'Preview', 'Review setup']) {
@@ -116,7 +103,6 @@ test('every field on the plan, the rules and the form preview has a name', async
     expect(await namelessControls(page), `the form's ${step} step`).toEqual([]);
   }
 
-  // Removing a rule, or one of its answers, is a named button a keyboard reaches.
   await page.goto(marketSetupPath(marketId, 'settings'));
   await expect(page.getByTestId('priority-rule-row')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Remove rule 2' })).toBeVisible();
@@ -170,7 +156,6 @@ test('every field a vendor meets has a name, from signing in to applying', async
   await expect(page.getByTestId('vendor-sign-in-code-input')).toBeVisible();
   expect(await namelessControls(page), 'code step').toEqual([]);
 
-  // Email is off on this stack, so the code the vendor would read is planted in its place.
   createApplicantLoginChallenge(marketId, vendor, '135790');
   await page.getByTestId('vendor-sign-in-code-input').fill('135790');
   await page.getByTestId('vendor-sign-in-verify-btn').click();
@@ -181,11 +166,6 @@ test('every field a vendor meets has a name, from signing in to applying', async
   expect(await namelessControls(page), 'the application form').toEqual([]);
 });
 
-/**
- * The links and buttons on screen that read as nothing: `namelessControls` counts form fields, and
- * the market page's controls are links. Each one's name is the one its accessibility snapshot
- * gives, `- link "Apply"`, which is the name a screen reader says.
- */
 async function namelessLinksAndButtons(page: Page): Promise<string[]> {
   const nameless: string[] = [];
   for (const control of await page.getByRole('link').or(page.getByRole('button')).all()) {
@@ -200,7 +180,6 @@ test('every control of the market page has a name, its call and a notice', async
   page,
   request,
 }) => {
-  // The market's own address (T469): the call while it takes applications, a notice once not.
   const { marketId, marketSlug } = await seedApplicantMarket(
     request,
     BACKEND_URL,
@@ -251,7 +230,6 @@ test('"More…" is a menu that opens into its items and closes back to its butto
   expect(await items.count()).toBeGreaterThan(0);
   await expect(items.first()).toBeFocused();
 
-  // Arrow keys walk the items; Escape closes the menu and hands focus back.
   if ((await items.count()) > 1) {
     await page.keyboard.press('ArrowDown');
     await expect(items.nth(1)).toBeFocused();
@@ -286,12 +264,10 @@ test('every field on every other organizer screen and dialog has a name', async 
   await page.getByTestId('market-card-manage-button').click();
   await page.getByTestId('manage-market-add-user-button').click();
   await expect(page.getByTestId('manage-market-add-user-input')).toBeVisible();
-  // Its History section's filters, and an entry opened to its before and after (E40/F01/S03).
   await page.getByTestId('manage-market-history-toggle').click();
   await page.getByTestId('market-history-toggle').first().click();
   await expect(page.getByTestId('market-history-changes')).toBeVisible();
   await named('Manage market');
-  // Its Permissions dialog, over it, and a row's confirmation (E39/F01/S04, T217).
   await page.getByTestId('manage-market-permissions-open').click();
   await expect(page.getByTestId('manage-market-permission-select').first()).toBeVisible();
   await named('Permissions');
@@ -305,13 +281,10 @@ test('every field on every other organizer screen and dialog has a name', async 
   await page.goto('/organizations');
   await page.getByTestId('organizations-manage-button').first().click();
   await new OrganizationsPage(page).waitForManageOverlay();
-  // Its History section, an entry opened to its before and after (E40/F02/S01).
   await page.getByTestId('manage-org-history-toggle').click();
   await page.getByTestId('org-history-toggle').first().click();
   await expect(page.getByTestId('org-history-changes')).toBeVisible();
   await named('Manage organization');
-  // Its default permissions for new markets, a dialog over it, and a row's confirmation
-  // (E39/F02/S01, T217).
   await page.getByTestId('manage-org-permissions-open').click();
   await expect(page.getByTestId('manage-org-permission-select').first()).toBeVisible();
   await named('Default permissions');
@@ -326,7 +299,6 @@ test('every field on every other organizer screen and dialog has a name', async 
   await page.keyboard.press('Escape');
 
   for (const screen of ['assignments', 'vendors', 'attendance'] as const) {
-    // With a filter set, so its chip and "Clear all" are walked too (E28/F02/S02).
     const filtered = screen === 'attendance' ? '' : '?choice=full';
     await page.goto(`${marketScreenPath(published.marketId, screen)}${filtered}`);
     await expect(page.getByTestId('market-bar-title')).toBeVisible();
@@ -334,7 +306,6 @@ test('every field on every other organizer screen and dialog has a name', async 
     await named(screen);
   }
 
-  // The export, with "Placed" chosen so a seat's section, tier and size are walked too (E42/F01/S01).
   await page.goto(marketScreenPath(published.marketId, 'vendors'));
   await page.getByTestId('vendors-export-button').click();
   await expect(page.getByTestId('vendor-export-summary')).not.toBeEmpty();
@@ -343,7 +314,6 @@ test('every field on every other organizer screen and dialog has a name', async 
   await named('the export dialog');
   await page.keyboard.press('Escape');
 
-  // Assignment history, opened with the run's entry in it (E35/F03/S03, T224).
   const tables = new TablesPage(page);
   await tables.goto(published.marketId);
   await tables.openHistory();
@@ -353,11 +323,8 @@ test('every field on every other organizer screen and dialog has a name', async 
 });
 
 test("every field of a vendor's check-in has a name", async ({ page, request }) => {
-  // On their vendor page, on the market's day (ADR 0022): the door code is typed in a field.
   forgetSignInAttempts();
   const vendor = `named-check-in-${Date.now()}@example.com`;
-  // Its day is reckoned from one instant, at which the page's clock is held: a run that passes
-  // midnight after the seed would find no today card, and so no door code's field.
   const seededAt = new Date();
   const seed = await seedPublishedMarketWithAssignments(
     request,
@@ -366,7 +333,6 @@ test("every field of a vendor's check-in has a name", async ({ page, request }) 
     TEST_USER.password,
     { marketDate: calendarToday(seededAt), vendors: [vendor] },
   );
-  // The check-in's field stands only where the market lets vendors check themselves in (T496).
   await letVendorsCheckThemselvesIn(request, seed.marketId);
   await page.clock.setFixedTime(seededAt);
   const vendorPage = new VendorPage(page);
@@ -401,7 +367,6 @@ test("every control of a layout's upload and its calibration has a name", async 
   authenticatedPage: page,
   request,
 }) => {
-  // Upper Hall's floorplan uploaded and not yet calibrated; Lower Hall's not yet uploaded (T257).
   const seeded = await seedLayout(request, BACKEND_URL, TEST_USER.email, TEST_USER.password, {
     layout: true,
   });
@@ -423,7 +388,6 @@ test("every table of a layout's map has a name, and the map its own", async ({
   authenticatedPage: page,
   request,
 }) => {
-  // Upper Hall laid out: tables of two sections and one of none, each a button (T257).
   const seeded = await seedLayout(request, BACKEND_URL, TEST_USER.email, TEST_USER.password, {
     metresAcross: 30,
     tables: UPPER_HALL_TABLES,
@@ -476,7 +440,6 @@ test('every control of a vendor notes panel has a name, wherever it opens', asyn
   authenticatedPage: page,
   request,
 }) => {
-  // A row carrying each kind of note (E31/F04/S04): the walk only sees what it seeds (bug 50).
   const seed = await seedPublishedMarketWithAssignments(
     request,
     BACKEND_URL,
@@ -494,7 +457,6 @@ test('every control of a vendor notes panel has a name, wherever it opens', asyn
 
   await page.goto(`${marketScreenPath(seed.marketId, 'vendors')}?vendor=alice%40example.com`);
   await expect(page.getByTestId('vendors-detail-notes-sheet')).toBeVisible();
-  // Every tab of the drawer, each its own controls (E35/F01/S01).
   for (const tab of ['application', 'assignments', 'history']) {
     await page.getByTestId(`vendor-drawer-tab-${tab}`).click();
     await expect(page.getByTestId(`vendor-drawer-panel-${tab}`)).toBeVisible();

@@ -6,14 +6,6 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { uniqueMarketName } from './helpers/uniqueName';
 import { grantMarketRole, placeInOrganization } from './helpers/grantMarketRole';
 
-/**
- * Manage market lists everyone with access, at the role that counts and where it comes from
- * (E38/F12/S01).
- *
- * "Users with access" listed only the market's own roles: an organization's admins and members,
- * who act on every market it holds, were missing, an organization admin added as Editor was offered
- * a role select and Remove that changed nothing, and someone just added was listed above the owner.
- */
 const ORG_ADMIN = { email: 'e2e-access-list-admin@example.com', password: 'e2eaccesslist123' };
 const ORG_MEMBER = { email: 'e2e-access-list-member@example.com', password: 'e2eaccesslist123' };
 const ADDED = { email: 'e2e-access-list-added@example.com', password: 'e2eaccesslist123' };
@@ -24,10 +16,6 @@ test.beforeAll(() => {
   }
 });
 
-/**
- * The walk's case, on an organization of its own: an admin and a member, the admin also given
- * Editor on the market, and someone from outside it added as Viewer, after the organization's people.
- */
 async function seedTheWalksCase(request: APIRequestContext, orgPrefix = 'Access Org') {
   await loginViaApi(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   const orgName = uniqueMarketName(orgPrefix);
@@ -72,7 +60,6 @@ test.describe('Users with access', () => {
     const { orgId, orgName, marketName } = await seedTheWalksCase(request);
     const manage = await openManage(page, marketName);
 
-    // The owner first, then by the role that counts, then by address.
     await expect(page.getByTestId('manage-market-person-email')).toHaveText([
       TEST_USER.email,
       ORG_ADMIN.email,
@@ -80,13 +67,11 @@ test.describe('Users with access', () => {
       ORG_MEMBER.email,
     ]);
 
-    // The member's role comes from the organization: stated, with nothing to change it here.
     const member = person(page, ORG_MEMBER.email);
     await expect(member.getByTestId('manage-market-role')).toHaveText(`Viewer, through ${orgName}`);
     await expect(member.getByTestId('manage-market-role-select')).toHaveCount(0);
     await expect(member.getByTestId('manage-market-remove-user-button')).toHaveCount(0);
 
-    // The admin is listed once, at Admin, the Editor role beside it said to add nothing.
     const admin = person(page, ORG_ADMIN.email);
     await expect(admin).toHaveCount(1);
     await expect(admin.getByTestId('manage-market-role')).toHaveText(`Admin, through ${orgName}`);
@@ -95,7 +80,6 @@ test.describe('Users with access', () => {
       `Also Editor on this market: this adds nothing while they are an admin of ${orgName}.`,
     );
 
-    // Someone whose market role counts keeps the select and Remove.
     const added = person(page, ADDED.email);
     await expect(added.getByTestId('manage-market-role-select')).toHaveValue('viewer');
     await expect(added.getByTestId('manage-market-remove-user-button')).toBeVisible();
@@ -104,13 +88,11 @@ test.describe('Users with access', () => {
       `Belongs to ${orgName}. Its admins run it; its members can view it.`,
     );
 
-    // Remove takes only the market role: the admin stays, at Admin, through the organization.
     await admin.getByTestId('manage-market-remove-user-button').click();
     await manage.removeConfirmButton.click();
     await expect(admin.getByTestId('manage-market-also')).toHaveCount(0);
     await expect(admin.getByTestId('manage-market-role')).toHaveText(`Admin, through ${orgName}`);
 
-    // The organization's people are managed in Manage organization, which the line opens.
     const note = page.getByTestId('manage-market-organization-people');
     await expect(note).toHaveText(
       'Organization admins and members are managed in Manage organization.',
@@ -130,7 +112,6 @@ test.describe('Users with access on a phone', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // A long organization's name, which ran the role past the dialog when the role did not wrap.
     const { marketName } = await seedTheWalksCase(
       request,
       'The Riverside Night Market Makers Collective',
@@ -159,8 +140,6 @@ test.describe('Users with access on a phone', () => {
       expect(box?.height, 'a 44px target').toBeGreaterThanOrEqual(44);
       expect((box?.x ?? 0) + (box?.width ?? 0), 'inside the screen').toBeLessThanOrEqual(390);
     }
-    // One edge: the Also line's Remove starts its line where a market role's select starts its
-    // own, beneath the address; it sat at the far end of the row.
     const left = async (locator: Locator) => Math.round((await locator.boundingBox())?.x ?? -1);
     expect(
       await left(person(page, ORG_ADMIN.email).getByTestId('manage-market-remove-user-button')),

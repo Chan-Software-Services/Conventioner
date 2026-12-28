@@ -8,7 +8,7 @@ import { ChoiceField } from './pages/ChoiceField';
 import { ToolsPage } from './pages/ToolsPage';
 import { StartFromCsvPage } from './pages/StartFromCsvPage';
 import { CsvImportPage } from './pages/CsvImportPage';
-import { finishStartedPlan, UPCOMING_YEAR } from './helpers/finishStartedPlan';
+import { finishStartedPlan, UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS } from './helpers/finishStartedPlan';
 import {
   createApplicantLoginChallenge,
   planSetupObject,
@@ -58,7 +58,7 @@ async function startFromFiveDay(
   const flow = new StartFromCsvPage(page);
   await flow.open(marketId);
   await flow.chooseFile(join(CORPUS, 'five-day-grid.csv'));
-  await flow.answerYear(UPCOMING_YEAR['five-day-grid']);
+  await flow.answerYear(UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS['five-day-grid']);
   if (keepAll) await flow.row(SELLING_ON_FIVE_DAY).getByTestId('proposal-row-keep-all').click();
   await flow.confirm.click();
   await expect(page).toHaveURL(marketSetupPath(marketId, 'form'));
@@ -1135,7 +1135,7 @@ test.describe('the proposal, on the question of 129 answers', () => {
     const flow = new StartFromCsvPage(page);
     await flow.open(marketId);
     await flow.chooseFile(join(CORPUS, 'five-day-grid.csv'));
-    await flow.answerYear(UPCOMING_YEAR['five-day-grid']);
+    await flow.answerYear(UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS['five-day-grid']);
     const row = flow.row(SELLING_ON_FIVE_DAY);
     return { marketId, flow, row, answers: flow.answers(row) };
   }

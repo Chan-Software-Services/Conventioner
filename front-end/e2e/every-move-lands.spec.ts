@@ -6,13 +6,8 @@ import { publishResults, seedMarketWithVendors } from './helpers/seeds';
 import { seedPhaseMarket, transitionMarket } from './helpers/seedPhaseMarket';
 import { EXPORT_HEADERS, EXPORT_MAPPING, RESPONSES, exportOf } from './helpers/googleFormExport';
 
-/**
- * A move on the rail lands where the next step's work is (E32/F01/S01).
- *
- * Each move used to change the phase and leave the organizer where they were: Begin review left
- * the import and its result on screen, Begin assignment left them on the applications, and Publish
- * never reached the door. The page each lands on is the guide's page for the phase entered.
- */
+const SHORT_VIEWPORT_SO_THE_RESULT_SCROLLS = { width: 1440, height: 480 };
+
 test.describe('Every move lands on its phase’s page', () => {
   test('the first import leaves its result for the review it began', async ({
     authenticatedPage: page,
@@ -25,8 +20,6 @@ test.describe('Every move lands on its phase’s page', () => {
       { setupObject: planSetupObject(), intakeMode: 'csv' },
     );
 
-    // A Google Form market's first import is its way into Review (E38/F04/S01): read the result,
-    // then go to the review.
     const importPage = new CsvImportPage(page);
     await page.goto(marketScreenPath(seed.marketId, 'import'));
     await importPage.importCsv(
@@ -43,7 +36,6 @@ test.describe('Every move lands on its phase’s page', () => {
     await expect(page).toHaveURL(/\/applications$/, { timeout: 15000 });
     await expect(importPage.resultSummary).toHaveCount(0);
     await expect(importPage.view).toHaveCount(0);
-    // On the review's All view, where the page opens (E38/F05/S01).
     await expect(page.getByTestId('applications-all-row')).toHaveCount(2);
   });
 
@@ -71,9 +63,7 @@ test.describe('Every move lands on its phase’s page', () => {
     );
     await publishResults(page.request, APP_API, TEST_USER.email, seed.marketId);
 
-    // Short enough that the result scrolls: the rail sticks, so Publish can be pressed from low on
-    // the page, and the door must still open at its top.
-    await page.setViewportSize({ width: 1440, height: 480 });
+    await page.setViewportSize(SHORT_VIEWPORT_SO_THE_RESULT_SCROLLS);
     await page.goto(marketScreenPath(seed.marketId, 'assignments'));
     await expect(page.getByTestId('phase-transition-market_days')).toBeVisible({ timeout: 15000 });
     const scrollDownAtOnce = () => {

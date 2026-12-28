@@ -20,6 +20,7 @@ describes:
   - back-end/app.py#vendor_undo_check_out
   - back-end/app.py#verify_attendance_indexes
   - back-end/migrations/add_check_outs_from_sheet.py
+  - front-end/e2e/helpers/pdfText.ts
   - front-end/e2e/one-record-for-a-vendors-day.spec.ts
   - front-end/src/App.vue#fitsAPhone
   - front-end/src/components/DoorCodeScreen.vue
@@ -187,6 +188,7 @@ It writes the attendance collection itself, since `record_check_out` stamps now 
 The record lives in `attendance` and the phase on the market, so no one write holds both, the race [ADR 0024](../../adr/0024-a-market-write-holds-what-it-read.md)'s last consequence leaves to compensation.
 `record_attendance`, `undo_attendance`, `record_check_out` and `undo_check_out` read the market themselves (`live`) and refuse outside `market_days`, archived with "This market has ended, so check-in is closed." (409) and otherwise "Vendors are checked in once the market is published." (409); then they write, and read the phase again (`_closed_since`): a check-in writes the attendance collection and the phase lives on the market, so no one write can hold both ([ADR 0024](../../adr/0024-a-market-write-holds-what-it-read.md)'s last consequence), and a phase that no longer reads as in its days is answered as archived, since only the archive can follow market days.
 A market no longer in its days by then gets the write taken back, with no history entry and the archived refusal (or "Market not found", 404, for one gone since): an inserted record deleted (held to the time this call wrote, so another call's is left to it), an updated one put back to the fields it had, a deleted one inserted again; a check-in of that day which landed in between keeps the day's one record.
+An undone check-in inserted again is deleted once more when the market is gone or its deletion is certain (`_take_back_a_delete`, asking `deletion_decided`), so an undo leaves no record behind [a deletion that already swept](market-deletion.md#the-tombstone); under a tombstone its organization's deletion may still take back, it stays.
 A check-out taken back has its three fields unset again, held to the time this call wrote, and an undone one has them put back where the day is still not checked out.
 The two refusals keep their wording for a check-out: "check-in is closed" names the door.
 So neither door's check-in, check-out nor the undo of either lands on a market archived a moment before, and the archived record of who came stays whole.
@@ -308,6 +310,7 @@ The date and the count are each set to weight 600 on their own `span`, not on th
 It is teleported to `body`, beside the app, and its print rules sit in its scoped block, as the door code's do (below); only the rule hiding the app is global, and it holds only while the door code's screen is not open, so that screen's poster still prints alone.
 [The rail](market-guide.md) asks for it: "Print each day's roster, then check vendors in at the door."; the page has no note of its own (T466).
 `aRosterPrintsWhole.test.ts` holds the sheet with a filter and a search on, `AttendanceStatusView.test.ts` the button and that no note shows, and [`the-roster-prints.spec.ts`](../../../front-end/e2e/the-roster-prints.spec.ts) the sheet under print emulation at 1440: the app hidden, every vendor of the day with a filter on, nothing past the page's width, and a Letter and an A4 PDF whose first page opens on the market's name (read by `e2e/helpers/pdfText.ts`).
+[`pdfText.ts`](../../../front-end/e2e/helpers/pdfText.ts)'s `pdfPagesText` reads just enough of Chromium's format, each page's Flate-compressed content stream and its fonts' `ToUnicode` CMaps, and gives a page's text with its whitespace taken out, since a space may be a glyph or only a gap the text is moved by, so a spec takes the whitespace out of what it looks for too.
 happy-dom has no `window.print`, so `AttendanceStatusView.test.ts` stubs it to see the button call it.
 
 **The page words each roster state** (T318).

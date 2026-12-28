@@ -4,6 +4,7 @@ kind: flow
 describes:
   - back-end/api/payments.py#market_payments
   - back-end/payments.py#market_summary
+  - front-end/e2e/exporting-a-payment-reminder.spec.ts
   - front-end/src/utils/paymentsPage.ts
   - front-end/src/views/PaymentsView.vue
 sources:
@@ -40,7 +41,8 @@ The server counts all of it in one answer (`GET /markets/<id>/payments`, `market
    "Try again" reads the payments and the names again, unless it finds the sign-in changed: someone signed in since starts both reads by that change, and with nobody signed in any more neither is read.
    The Vendor column takes the spare width, so Owed, Paid and the Difference stand together at the right, not spread across a wide window: at 1440px Paid and the Difference stood 500px apart.
 4. "Owes", "Paid in full" and "Paid more than owed" each narrow the list to the vendors in that state, with how many there are; "Paid in full" is every vendor who is square and owed something, so a vendor who owes nothing and paid nothing, "Nothing owed", is in none of the three, and is listed only unfiltered; pressed again, a filter is cleared.
-   The states are the server's, served with each vendor and never worked out on the page, the ones the export's "Payment" filter reads ([J15](vendors.md#j15-export-the-vendors-to-a-csv)), so the page's "Owes" and an export of "Owes" list the same vendors.
+   The states are the server's, served with each vendor and never worked out on the page, the ones the export's "Payment" filter reads ([J15](vendors.md#j15-export-the-vendors-to-a-csv)), so the page's "Owes" and an export of "Owes" agree on which applicants owe.
+   The page lists whoever holds a line or a payment and the file lists applications, so only a vendor who applied can be in both.
    "Search vendors" finds a vendor by name or address within it, a name being the one they chose or the one on their identification, and "N of M vendors shown" counts what is left.
 5. Each column's heading sorts the list by it, pressed again the other way: the vendor A to Z to begin with, an amount largest first; the Difference sorts who owes most first, and paid more than owed last.
 6. The filter, the search and the sort are in the address (`show`, `search`, `sort` and `order`), so a reload or a shared link shows the same list.
@@ -78,7 +80,7 @@ Covered by:
 - `back-end/tests/test_a_payment_entry_holds_what_it_read.py` (an edit or a removal meeting another change refused, and two edits at once on a real MongoDB landing one)
 - `back-end/tests/test_an_owed_day_has_one_state.py` (an Admin's $0 dropped with the day a run drops, its history entry, and the day seated again owing the new seat's price)
 - `back-end/tests/test_the_payments_page.py` (the sums, the sharing by tier and by date, a refund beyond what was paid owed back, each vendor's served state as their tab's, `offersPaymentStates`, and who may read it)
-- `exporting-a-payment-reminder.spec.ts` (the page's "Owes" against the export's)
+- [`exporting-a-payment-reminder.spec.ts`](../../../front-end/e2e/exporting-a-payment-reminder.spec.ts) (the page's "Owes" against the export's)
 - `front-end/src/__tests__/paymentsPage.test.ts` (the filters, the sort, the search and when the caption is drawn, each read off the served values)
 - `front-end/src/__tests__/thePaymentsPageAtScale.test.ts` (the cap, what folds back and what holds, and every figure counting all 120)
 - `lists-at-scale.spec.ts` (120 vendors who paid, at 1280 and 390, and, with the names read held, the list waiting for them and row 50 keeping the focus after "Show 50 more")

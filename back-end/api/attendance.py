@@ -189,7 +189,7 @@ def undo_attendance(
         return {"error": NO_CHECK_IN}, 404
     closed = _closed_since(market_id)
     if closed:
-        _take_back_a_delete(removed)
+        _take_back_a_delete(market_id, removed)
         return closed
     _record_door(recorder, vendor_email, date, via, History.CHECK_IN_UNDONE, "checked_in", False)
     return {"message": "Check-in undone"}, 200
@@ -335,11 +335,15 @@ def _take_back_a_check_in(
         mine, {"$set": restored, **({"$unset": gone} if gone else {})})
 
 
-def _take_back_a_delete(removed: Dict[str, Any]) -> None:
+def _take_back_a_delete(market_id: str, removed: Dict[str, Any]) -> None:
+    import market_deletion as MarketDeletion
+
     try:
         attendance_collection.insert_one(removed)
     except DuplicateKeyError:
-        pass
+        return
+    if MarketDeletion.deletion_decided(markets_collection, market_id):
+        attendance_collection.delete_one({"_id": removed["_id"]})
 
 
 def _record_door(

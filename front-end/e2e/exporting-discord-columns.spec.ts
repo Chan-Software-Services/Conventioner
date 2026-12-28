@@ -7,15 +7,6 @@ import { connectToFakeDiscord, fakeDiscordId, seedFakeDiscordServer } from './he
 import { VendorsPage } from './pages/VendorsPage';
 import { VendorExportDialog } from './pages/VendorExportDialog';
 
-/**
- * The export's Discord columns (E42/F01/S05): "please fix your Discord username" is one export.
- *
- * Four vendors, each with a Discord username on the form; the check finds two of them nowhere in
- * the server, one of whose usernames an organizer updated before it. The Vendors page's "Not
- * found" filter, then Export, downloads exactly those two with their names, addresses and
- * usernames, the updated one as updated. The check is the back end's own, run against a fake
- * Discord server the stack answers for (`DISCORD_FAKE`, `helpers/fakeDiscord.ts`).
- */
 test('Export from “Not found” downloads exactly the vendors the page shows as not found', async ({
   authenticatedPage: page,
   request,
@@ -26,7 +17,6 @@ test('Export from “Not found” downloads exactly the vendors the page shows a
     TEST_USER.email,
     TEST_USER.password,
   );
-  // A fake server, and the market connected to it, its form asking for the username the card names.
   const guildId = fakeDiscordId();
   const roleId = fakeDiscordId();
   const botRoleId = fakeDiscordId();
@@ -38,7 +28,6 @@ test('Export from “Not found” downloads exactly the vendors the page shows a
       { id: botRoleId, name: 'Conventioner', position: 2 },
     ],
     botRoles: [botRoleId],
-    // Alice holds the role, Cy is in the server without it; Bob and Dee are nowhere.
     members: [
       { id: '2001', username: 'alice.makes', roles: [roleId] },
       { id: '2002', username: 'cy.ceramics' },
@@ -70,7 +59,6 @@ test('Export from “Not found” downloads exactly the vendors the page shows a
         `${JSON.stringify(username)} } })`,
     );
   }
-  // Bob wrote his username wrong, and an organizer updated it before the check.
   mongoEval(
     `db.applications.updateOne({ market_id: ${JSON.stringify(marketId)}, applicant_email: ` +
       `'bob@example.com' }, { $set: { answer_updates: { discord_username: ${JSON.stringify({
@@ -81,7 +69,6 @@ test('Export from “Not found” downloads exactly the vendors the page shows a
       })} } } })`,
   );
 
-  // What the check finds of each vendor in the fake server, as each row shows it.
   const states: Record<string, string> = {
     'alice@example.com': 'Has the role',
     'bob@example.com': 'Not found',
@@ -99,7 +86,6 @@ test('Export from “Not found” downloads exactly the vendors the page shows a
   }
   await vendors.discordFilter.selectOption('not_found');
   await expect(vendors.vendorListItems).toHaveCount(2);
-  // The rows the page lists, by the address each shows.
   const listed = await vendors.vendorListItems.allTextContents();
   const shown = Object.keys(states)
     .filter((email) => listed.some((text) => text.includes(email)))

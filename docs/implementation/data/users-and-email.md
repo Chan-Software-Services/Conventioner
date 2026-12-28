@@ -49,6 +49,7 @@ describes:
   - back-end/tests/test_the_verification_link_answers.py
   - back-end/utils/email.py#send_account_exists_email
   - back-end/utils/email_address.py
+  - front-end/e2e/helpers/accountSecrets.ts
   - front-end/src/utils/signInNotice.ts
 sources:
   - E32/F03/S04
@@ -325,6 +326,7 @@ A verification link has no wait, so its `next_allowed_at` is never ahead: a new 
 [`back-end/tests/test_the_sign_in_secret_machine.py`](../../../back-end/tests/test_the_sign_in_secret_machine.py) holds every cell of the table, by kind; [`back-end/tests/real_mongo/test_the_sign_in_secret_races.py`](../../../back-end/tests/real_mongo/test_the_sign_in_secret_races.py) runs five code requests at once, five right codes at once, and five uses of one reset link or of one verification link at once, on a real server; [`back-end/tests/test_a_stored_account_holds_no_secret_in_clear.py`](../../../back-end/tests/test_a_stored_account_holds_no_secret_in_clear.py) reads every stored account whole after a sign-up, a verification resend, a reset request and a code request, and after each secret is used, and finds no mailed secret; [`back-end/tests/test_the_sign_in_secrets_hold_one_state.py`](../../../back-end/tests/test_the_sign_in_secrets_hold_one_state.py) drives the routes for the states a reset settles; [`back-end/tests/test_the_reset_link_answers.py`](../../../back-end/tests/test_the_reset_link_answers.py) pins every answer of `/request-password-reset` and `/reset-password`; [`back-end/tests/test_the_verification_link_answers.py`](../../../back-end/tests/test_the_verification_link_answers.py) pins every answer of `/register`, `/resend-verification` and `/verify-email` but a taken address and the bounds; and [`back-end/tests/test_one_writer_of_the_sign_in_secrets.py`](../../../back-end/tests/test_one_writer_of_the_sign_in_secrets.py) scans every back-end module outside `tests/` and `migrations/` for any other naming `secrets` or an old field.
 `test_a_stored_account_holds_no_secret_in_clear.py` also reads every stored account and sign-in whole for each cookie secret; it looks for no secret inside a `.hash` value unless the value is the secret itself, since a hex hash may hold a code's six digits by chance.
 An E2E spec plants a code it knows with `plantSignInCode`, and a reset or verification link with `plantAccountLink`, in [`front-end/e2e/helpers/accountSecrets.ts`](../../../front-end/e2e/helpers/accountSecrets.ts), as the mail would have carried it; a spec that asks for a new link tells it from the last by the stored hash (`storedAccountLinkHash`).
+The plant writes over the record a request made, so it follows the request that asks for the code or the link, or stands in for one.
 
 ### The old fields, retired
 

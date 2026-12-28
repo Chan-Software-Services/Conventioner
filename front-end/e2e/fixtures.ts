@@ -18,7 +18,6 @@ import {
   type ThrownRecord,
 } from './helpers/pagesThrew';
 
-/** Playwright's `test`, recording the test map when `TEST_MAP_OUT` is set (`helpers/testMap.ts`). */
 const base = withTheTestMap(playwrightTest);
 
 export const TEST_USER = {
@@ -26,11 +25,6 @@ export const TEST_USER = {
   password: 'e2epassword123',
 };
 
-/**
- * Verified, and deliberately in no organization - therefore reaching no market. Created by
- * `scripts/seed_fixture.sh` alongside `TEST_USER`, so the zero-market states have a real account
- * to be shown on rather than a mocked one.
- */
 export const NO_ORG_USER = {
   email: 'e2e-noorg@example.com',
   password: 'e2enoorg123',
@@ -38,25 +32,12 @@ export const NO_ORG_USER = {
 
 export const BACKEND_URL = process.env.BACKEND_URL || stack().backendURL;
 
-/**
- * The API at the address the app's own pages call it, through the dev server's proxy, for a call
- * made with a page's cookies (`page.request`), so it reaches the back end as the page's own calls
- * do (E38/F14/S01). A request context of its own may call `BACKEND_URL`.
- */
 export const APP_API = '/api';
 
 async function login(page: Page, email: string, password: string) {
   await new LoginPage(page).signInToMarkets(email, password);
 }
 
-/**
- * What axe checks: every WCAG 2.0, 2.1 and 2.2 rule at levels A and AA (axe tags no 2.2 rule at A).
- *
- * `color-contrast` is off because the screen sweeps' contrast check (`helpers/screenSweeps.ts`)
- * owns contrast, measuring every text node on the ground it is composited onto, so one defect fails
- * one check rather than two. The two `main` landmark rules are axe best practices, not WCAG, and
- * are on because the app shell keeps exactly one `<main>` on every route.
- */
 const AXE_OPTIONS = {
   runOnly: {
     type: 'tag' as const,
@@ -69,11 +50,6 @@ const AXE_OPTIONS = {
   },
 };
 
-/**
- * Fails on any violation axe finds on the page as it stands, one line per element:
- * `rule (impact) target`, never the whole result, so a failure reads as what to fix and where.
- * `soft` fails the test and lets it go on, as the screen sweeps' other checks of the state do.
- */
 async function expectAccessible(page: Page, state: string, { soft = false } = {}): Promise<void> {
   await settle(page);
   const { violations } = await new AxeBuilder({ page }).options(AXE_OPTIONS).analyze();
@@ -94,10 +70,6 @@ export const test = base.extend<
   },
   { mongoSession: void }
 >({
-  /**
-   * Each worker process starts its Mongo session (`helpers/mongo.ts`) before its first test, so
-   * that first start, slow on a loaded CI runner, is not counted against a test that seeds.
-   */
   mongoSession: [
     async ({}, use) => {
       await startMongoSession();

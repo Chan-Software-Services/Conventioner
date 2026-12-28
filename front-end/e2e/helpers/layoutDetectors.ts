@@ -1,55 +1,25 @@
-/**
- * Layout detectors, run in the page: what a screen's geometry gets wrong, measured from the DOM.
- *
- * `detectLayout` is passed to `page.evaluate`, which serialises it, so it may reach nothing outside
- * its own body: every helper it uses is declared inside it. It returns every finding of every kind;
- * `GATING` names the kinds the layout sweep fails on, and the rest are reported beside the run.
- *
- * The kinds came out of T67's trial over the whole app, which also judged them on dev: the gating
- * kinds raised nothing false there, and the reported ones raise real drift buried in findings that
- * are by design (a centred card's empty band, a truncated name that carries its title), so only a
- * reviewer can triage them.
- */
-
-/** The design language's scales (`docs/design-system.md`), in px. */
 export const SPACE_SCALE = [2, 4, 8, 12, 16, 24, 32, 48];
 export const TYPE_SCALE = [12, 14, 16, 20, 26, 32];
 
-/**
- * px, the widest window that is a phone, where a tap target under 44px fails: the break at which
- * `base.css` raises `--target-min` and the control heights to 44px (`layout-detectors.spec.ts`
- * holds the two to one number).
- */
 export const PHONE_MAX_WIDTH = 640;
 
-/**
- * px, the smallest tap target at a window this wide: a thumb's 44px on a phone, the size the app's
- * `--target-min` gives it there (T82), and WCAG 2.5.8's 24px on a desktop, where it is reported.
- */
 export function minTargetAt(width: number): number {
   return width <= PHONE_MAX_WIDTH ? 44 : 24;
 }
 
 export interface DetectOptions {
-  /** px values allowed for margin, padding and gap; 0 is always allowed. */
   spaceScale: number[];
-  /** px font sizes allowed for text. */
   textScale: number[];
-  /** px, the smallest tap target's width and height (`minTargetAt`). */
   minTarget: number;
 }
 
 export interface Finding {
   kind: string;
-  /** The element, as up to three `tag[testid].class` steps from its ancestors down. */
   el: string;
-  /** The measurement. */
   detail: string;
-  /** x, y (from the top of the page), width, height. */
   box: [number, number, number, number];
 }
 
-/** The kinds the sweep fails on; every other kind is reported beside the run. */
 export const GATING = [
   'page-h-overflow',
   'outside-viewport',
@@ -62,10 +32,6 @@ export const GATING = [
   'scroller-without-a-shade',
 ];
 
-/**
- * Whether the sweep fails on a finding at a window this wide. `small-target` only at phone width,
- * where it is precise: on a desktop it is mostly hints inside larger buttons.
- */
 export function gates(finding: Finding, width: number): boolean {
   if (finding.kind === 'small-target') return width <= PHONE_MAX_WIDTH;
   return GATING.includes(finding.kind);
@@ -77,8 +43,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
   const vw = de.clientWidth;
   const root = document.body;
 
-  // Nothing moves while the detectors read, so each element's style and box is read once: reading
-  // them again for every pair and every ancestor made a long list take seconds.
   const styles = new Map<Element, CSSStyleDeclaration>();
   const styleOf = (el: Element): CSSStyleDeclaration => {
     let cs = styles.get(el);
@@ -120,7 +84,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
     cs.visibility !== 'hidden' &&
     cs.display !== 'none' &&
     parseFloat(cs.opacity) > 0;
-  // Drawn for a screen reader only: clipped to a pixel on purpose (`.visually-hidden`).
   const readerOnly = new Map<Element, boolean>();
   const forScreenReaders = (el: Element | null): boolean => {
     if (!el || el === document.body) return false;
@@ -143,7 +106,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       (n) => n.nodeType === 3 && (n.textContent || '').trim().length > 0,
     );
   const near = (v: number, scale: number[]) => scale.some((s) => Math.abs(s - v) < 0.5);
-  // The boxes the element's own text is drawn in: a heading's box may span a row its words do not.
   const textRects = (el: Element): DOMRect[] => {
     const rects: DOMRect[] = [];
     for (const n of Array.from(el.childNodes)) {
@@ -152,7 +114,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       range.selectNodeContents(n);
       rects.push(...Array.from(range.getClientRects()).filter((x) => x.width > 0 && x.height > 0));
     }
-    // What its own clipping box hides (an ellipsis, a clamp) is not drawn.
     const cs = styleOf(el);
     if (!/hidden|clip/.test(cs.overflowX + cs.overflowY)) return rects;
     const b = rectOf(el);
@@ -180,7 +141,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
     }
     return rects;
   };
-  // A popover, menu, dialog or stuck bar: drawn over the page on purpose.
   const layers = new Map<Element, Element | null>();
   const layer = (el: Element | null): Element | null => {
     if (!el || el === document.body) return null;
@@ -195,7 +155,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
     layers.set(el, found);
     return found;
   };
-  // Hidden by a clipping ancestor (a collapsed panel): nothing of it shows.
   const clippers = new Map<Element, DOMRect[]>();
   const clipsAbove = (el: Element | null): DOMRect[] => {
     if (!el || el === document.body) return [];
@@ -215,8 +174,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
         r.right <= c.left + 1 ||
         r.left >= c.right - 1,
     );
-  // What shows of a box its clipping ancestors cut: a control half scrolled out of a dialog's body
-  // is drawn over nothing past the body's edge.
   const shownPart = (r: DOMRect, el: Element): DOMRect => {
     let [left, top, right, bottom] = [r.left, r.top, r.right, r.bottom];
     for (const c of clipsAbove(el.parentElement)) {
@@ -258,7 +215,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
     const dy = el.scrollHeight - el.clientHeight;
     const isTextControl = tag === 'input' || tag === 'textarea' || tag === 'select';
 
-    // Content cut off by its own box.
     if (cs.textOverflow === 'ellipsis' && dx > 0) {
       push(
         'truncated-text',
@@ -288,8 +244,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       push('nested-scroller-x', el, `scrolls ${dx}px of its own content horizontally`);
     }
 
-    // What really scrolls in the app is a `ScrollBox`'s own scroller, whose shades say there is more,
-    // and draws no bar (`docs/design-system.md`). The page and a text field keep theirs.
     if (
       el !== document.body &&
       !isTextControl &&
@@ -298,7 +252,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       const wrong = [
         ...(cs.getPropertyValue('scrollbar-width') === 'none' ? [] : ['draws a bar']),
         ...(el.parentElement?.matches('[data-scroll-box]') ? [] : ['is not a ScrollBox']),
-        // Told to scroll down, so it shades only that way, yet what it holds is too wide for it.
         ...(el.classList.contains('scroll-box__scroller--y') && dx > 1
           ? ['scrolls sideways with no shade']
           : []),
@@ -306,10 +259,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       if (wrong.length) push('scroller-without-a-shade', el, wrong.join(' and '));
     }
 
-    // A child that leaves its parent's box, the parent letting it show. A row bled across a screen's
-    // gutter does so on purpose (T466): it passes where its own negative margin pulls it that far
-    // and the gutter it crosses gives the room, so it stays inside the nearest box padded on that
-    // side. A margin that carries it past that box is still caught, by all it leaves the parent by.
     if (cs.overflowX === 'visible' && cs.display !== 'inline' && cs.display !== 'contents') {
       for (const child of Array.from(el.children)) {
         const ccs = styleOf(child);
@@ -340,7 +289,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       }
     }
 
-    // Off the window sideways, and not inside a horizontal scroller.
     if ((r.right > vw + 1 || r.left < -1) && cs.position !== 'fixed') {
       let scroller: Element | null = el.parentElement;
       while (scroller && !/auto|scroll|hidden|clip/.test(styleOf(scroller).overflowX))
@@ -354,7 +302,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       }
     }
 
-    // Spacing and type off the design system's scales.
     const off: string[] = [];
     for (const prop of [
       'margin-top',
@@ -371,7 +318,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       const v = Math.abs(parseFloat(cs.getPropertyValue(prop)));
       if (!Number.isFinite(v) || v === 0) continue;
       if (/gap/.test(prop) && !/flex|grid/.test(cs.display)) continue;
-      // Equal side margins on a block are almost always `margin: auto` centring.
       if (/margin-(left|right)/.test(prop) && cs.marginLeft === cs.marginRight) continue;
       if (!near(v, opts.spaceScale)) off.push(`${prop} ${+v.toFixed(2)}px`);
     }
@@ -381,7 +327,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       if (!near(fs, opts.textScale)) push('off-scale-type', el, `font-size ${fs}px`);
       const trs = textRects(el);
       for (const tr of trs) leaves.push({ el, r: tr });
-      // Text squeezed into a column too narrow for it: three or more lines of a few letters each.
       const lines = new Set(trs.map((x) => Math.round(x.top))).size;
       const chars = (el.textContent || '').trim().length;
       if (lines >= 3 && chars / lines <= 10)
@@ -394,9 +339,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       leaves.push({ el, r });
     }
 
-    // Tap targets, a details' summary among them. A link inside a run of text is exempt (WCAG
-    // 2.5.8's inline exception), but not one drawn as a block of its own beside that text, and a
-    // control's label is a target for it too: tapping "Gold" ticks the 20px box beside it.
     if (
       el.matches(
         'a[href],button,summary,input:not([type=hidden]),select,textarea,[role=button],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch]',
@@ -404,7 +346,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
     ) {
       const inlineLink =
         tag === 'a' && cs.display === 'inline' && el.parentElement && ownText(el.parentElement);
-      // Only a label someone can see and tap: a hidden or inert one saves nothing.
       const labels = (el as HTMLInputElement).labels
         ? Array.from((el as HTMLInputElement).labels!)
             .filter((label) => !inertOrHidden(label) && shown(styleOf(label), rectOf(label)))
@@ -414,13 +355,11 @@ export function detectLayout(opts: DetectOptions): Finding[] {
         [r, ...labels].some((x) => x.width >= size && x.height >= size);
       const measured = `${Math.round(r.width)}x${Math.round(r.height)}px${labels.length ? ' and its label' : ''}`;
       if (inlineLink) {
-        // Exempt.
       } else if (!reaches(opts.minTarget)) {
         push('small-target', el, `${measured}, under ${opts.minTarget}px`);
       }
     }
 
-    // Siblings of one kind spaced unevenly, and left edges that nearly line up.
     const kids = Array.from(el.children).filter((c) => {
       const ccs = styleOf(c);
       return !/absolute|fixed/.test(ccs.position) && ccs.display !== 'none' && rectOf(c).height > 0;
@@ -469,7 +408,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       }
     }
 
-    // A card with a band of nothing at its bottom.
     const card =
       cs.boxShadow !== 'none' ||
       (cs.borderTopStyle !== 'none' &&
@@ -483,7 +421,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
     }
   }
 
-  // Overlapping leaves: text, controls and images drawn over one another in the same layer.
   const L = leaves
     .filter(
       (x) =>
@@ -515,7 +452,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
     }
   }
 
-  // Text that nearly shares a left edge with the line above it: 1 to 4px apart reads as a slip.
   const starts = L.filter((x) => ownText(x.el) && !/center|right|end/.test(styleOf(x.el).textAlign))
     .map((x) => ({ el: x.el, left: x.r.left, top: x.r.top, bottom: x.r.bottom }))
     .sort((a, b) => a.top - b.top);
@@ -541,7 +477,6 @@ export function detectLayout(opts: DetectOptions): Finding[] {
     }
   }
 
-  // Bands of nothing across the page, between content.
   const spans = leaves
     .map((x) => [x.r.top + scrollY, x.r.bottom + scrollY])
     .sort((a, b) => a[0] - b[0]);
@@ -559,27 +494,13 @@ export function detectLayout(opts: DetectOptions): Finding[] {
   return findings;
 }
 
-/** px, the most of a phone's window the app bar and a market's pinned frame may take (T142). */
 export const PINNED_MAX = 150;
 
-/** The bottom of what stays pinned at the window's top, and the element whose bottom it is. */
 export interface Pinned {
-  /** px from the window's top. */
   bottom: number;
-  /** The element, as `detectLayout` names one. */
   el: string;
 }
 
-/**
- * How much of the window's top stays pinned while the page scrolls (T142): the page is scrolled by
- * one window height, or to its end where it is shorter, and the lowest bottom is taken among the
- * shown elements that are `sticky` or `fixed` and stand at their `top` inset. A dialog, a drawer
- * or a scrim (taller than half the window) is drawn over the page on purpose, so neither it nor
- * what is pinned inside it counts; nor does a fixed box while `main` is inert, as the app bar's
- * sheet is, shorter than that and opened for a moment. The page is scrolled back where it was.
- *
- * Passed to `page.evaluate`, so, like `detectLayout`, it reaches nothing outside its own body.
- */
 export function pinnedBottom(): Pinned {
   const was = scrollY;
   const end = document.documentElement.scrollHeight - innerHeight;
@@ -600,7 +521,6 @@ export function pinnedBottom(): Pinned {
     (cs.position === 'fixed' && document.querySelector('main[inert]') !== null);
 
   let pinned: Pinned = { bottom: 0, el: 'nothing' };
-  // Depth first, so an overlay's whole subtree is skipped.
   const walk = (el: Element) => {
     const cs = getComputedStyle(el);
     if (cs.display === 'none') return;
@@ -618,20 +538,12 @@ export function pinnedBottom(): Pinned {
   return pinned;
 }
 
-/** A screen size at which some market screens put the market bar somewhere the others do not. */
 export interface MisplacedBars {
   width: number;
-  /** Where most screens of that size put it. */
   usual: string;
-  /** Each screen that put it elsewhere, and where. */
   apart: string[];
 }
 
-/**
- * The market bar must stand at one x and width on every market screen of one size (bug 12: the
- * frame at x 0 on the floorplan, x 16 elsewhere), which no screen can see alone. `bars` is, by
- * window width, each screen's bar as [x, width].
- */
 export function misplacedBars(bars: Map<number, Map<string, [number, number]>>): MisplacedBars[] {
   const misplaced: MisplacedBars[] = [];
   for (const [width, placed] of bars) {

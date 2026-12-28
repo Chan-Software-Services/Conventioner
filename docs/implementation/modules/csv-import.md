@@ -8,6 +8,7 @@ describes:
   - back-end/app.py#inspect_application_import
   - back-end/app.py#preview_application_import
   - back-end/csv_import.py
+  - front-end/e2e/csv-import.spec.ts
   - front-end/src/components/ValueFixes.vue
   - front-end/src/components/csvImport/ImportRefusedRows.vue
   - front-end/src/components/csvImport/ImportRowList.vue
@@ -292,7 +293,7 @@ These pin it, sorted by path:
 
 - `back-end/tests/test_a_re_imports_back_to_review_lands_with_the_answers.py`
 - `back-end/tests/test_csv_import.py`
-- `front-end/e2e/csv-import.spec.ts`
+- [`front-end/e2e/csv-import.spec.ts`](../../../front-end/e2e/csv-import.spec.ts)
 - `front-end/e2e/the-import-asks-before-it-drops-a-mapping.spec.ts`
 - `front-end/e2e/the-import-lines-up.spec.ts`
 - `front-end/e2e/the-import-never-previews-without-a-file.spec.ts`

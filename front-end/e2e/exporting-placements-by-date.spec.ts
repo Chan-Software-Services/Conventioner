@@ -4,14 +4,6 @@ import { VendorExportDialog } from './pages/VendorExportDialog';
 import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 import { SEED_MARKET_DATE } from './helpers/seeds';
 
-/**
- * The export's placement columns (E42/F01/S02).
- *
- * Each market date's seat is a group of columns, so one row carries a vendor's whole assignment.
- * Three dates, and a vendor the run placed on all three; the organizer frees their seat on the
- * second and moves them by hand on the third. The export then holds the seats the Assignments page
- * shows: two date groups filled, the moved one where it was moved to, and one empty.
- */
 const DATES = [SEED_MARKET_DATE, '2099-05-02', '2099-05-03'];
 const HEADINGS = ['Fri 1 May', 'Sat 2 May', 'Sun 3 May'];
 const PARTS = ['table', 'section', 'tier', 'size'] as const;
@@ -55,7 +47,6 @@ test('a vendor placed on two of three dates exports two seats and one empty date
   });
   expect(moved.ok(), await moved.text()).toBeTruthy();
 
-  // Where the Assignments page shows them, date by date.
   const shown = await tables();
   const seatOn = (date: string) =>
     shown.find((row) => row.date === date && row.assignment.includes(VENDOR))?.tableCode;

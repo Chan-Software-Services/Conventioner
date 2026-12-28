@@ -3,11 +3,16 @@ layer: implementation
 kind: testing
 describes:
   - back-end/create_test_user.py
+  - front-end/e2e/essential-fields.spec.ts
+  - front-end/e2e/every-screen-asks-the-table.spec.ts
   - front-end/e2e/helpers/approveOrganization.ts
   - front-end/e2e/helpers/backendScript.ts
   - front-end/e2e/helpers/decideReviewSetup.ts
+  - front-end/e2e/helpers/deleteUser.ts
   - front-end/e2e/helpers/exampleCollegeMarket.ts
   - front-end/e2e/helpers/grantMarketRole.ts
+  - front-end/e2e/helpers/invitations.ts
+  - front-end/e2e/helpers/putVerdict.ts
   - front-end/e2e/helpers/saveApplicationForm.ts
   - front-end/e2e/helpers/savePlan.ts
   - front-end/e2e/helpers/seedAPricedVendor.ts
@@ -68,7 +73,7 @@ A sign-up through `/register` still hashes at 12, and [`test_the_app_hashes_at_b
 A seed of many people makes them with one run of its bulk form, `create_test_user.py --bulk <password> <email>...`: each address made as the one-address form makes it, in one process with the password hashed once, an address already made left as it is.
 It prints one line per address, `created <email> <id>` or `exists <email> <id>`, and never the password, so the seed reads every account's id from it.
 An operator never uses that script for a real account: it prints the password ([OPERATIONS.md](../../OPERATIONS.md#making-an-account)).
-A spec that needs an account not yet verified signs up through the real route, `POST /api/register` with `captcha_token: 'e2e'`, which the stack's captcha bypass passes ([bypassing CAPTCHA and email](../../TESTING.md#bypassing-captcha-and-email-in-tests)), expects 201, and reads the link's token from the database; `deleteUser` ([`helpers/deleteUser.ts`](../../../front-end/e2e/helpers/deleteUser.ts)) removes the account in its `finally`, since an unverified account has no session to delete itself with.
+A spec that needs an account not yet verified signs up through the real route, `POST /api/register` with `captcha_token: 'e2e'`, which the stack's captcha bypass passes ([bypassing CAPTCHA and email](../../TESTING.md#bypassing-captcha-and-email-in-tests)), expects 201, and, when it opens the link, plants one whose token it knows with `plantAccountLink` ([`helpers/accountSecrets.ts`](../../../front-end/e2e/helpers/accountSecrets.ts)), since the database holds only the link's hash; `deleteUser` ([`helpers/deleteUser.ts`](../../../front-end/e2e/helpers/deleteUser.ts)) removes the account's document straight from Mongo, in its `finally`: `POST /delete-user` needs a session and deletes only that session's account, and an unverified account cannot sign in.
 
 ## Markets require an organization
 
@@ -80,7 +85,7 @@ A spec that creates a market through the UI calls `ensureTestOrg()` in `beforeAl
 It is idempotent across runs, so it reads the organization first: an admin already is left as they are, a member is made an admin by the place change their row's "Make admin" sends, and anyone else is invited and accepts, as below.
 Every spec using it adds its own account to the shared `E2E Test Org`, so that account is Admin on every market seeded there and no other spec signs in as it.
 Such a spec takes the account off again with `removeFromOrganization(orgId, email)` in a teardown (`afterEach`, or `afterAll` for a grant made in `beforeAll`), which runs however the test ends: the CI shards are [dealt by time](ci-and-the-gate.md#the-e2e-shards), so any spec may run after it on the same database, and Manage market lists the organization's people, so one more of them moves what stands below the list.
-A spec whose subject is a layout under that list seeds its market in an organization of its own, as `the-markets-history.spec.ts` does.
+A spec whose subject is that list, or the layout under it, seeds its market in an organization of its own, as `handing-a-market-on.spec.ts` and `the-markets-history.spec.ts` do.
 
 **Only an approved organization creates a market, and only the site admin's own is approved as it is made.**
 `POST /markets` answers 403 "Only approved organizations create markets." for an unapproved one ([ADR 0052](../../adr/0052-only-an-approved-organization-creates-markets.md)).
@@ -94,10 +99,11 @@ A spec of the screens an unapproved organization changes (Markets without "New m
 
 No screen or route places a person on a market or in an organization without their acceptance ([invitations](../modules/invitations.md)), so a seed or a spec gives every role and every place by an invitation it accepts, through [`helpers/grantMarketRole.ts`](../../../front-end/e2e/helpers/grantMarketRole.ts).
 `grantMarketRole(request, marketId, { email, password }, role)` invites the person to `admin`, `editor` or `viewer` as the session `request` carries, then accepts as them; `placeInOrganization(request, orgId, { email, password }, place)` does the same for an organization's `admin` or `member`.
-The accept signs the person in on a request context of its own, disposed after it ([`helpers/invitations.ts`](../../../front-end/e2e/helpers/invitations.ts)), so the person needs a password: the one the spec made them with through `ensureVerifiedUser`.
+The accept signs the person in on a request context of its own, disposed after it ([`helpers/invitations.ts`](../../../front-end/e2e/helpers/invitations.ts)), never on the inviter's, since a sign-in ends the one that context held, so the person needs a password: the one the spec made them with through `ensureVerifiedUser`.
 A person who already has the role or the place is the spec's mistake, and the invitation's refusal fails the call with the server's words.
 A seed giving many accepts each in turn, never all at once: an accept takes back the inviter's count, so the inviter stays far under its limit (`INVITATION_PER_INVITER`, [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded)).
 A seed never leaves an invitation to `TEST_USER` waiting: the sweeps' state "the invitations, none waiting" is theirs, and a seed that means an invitation to wait sends it to an address of its own, as `seedTheScreens()` does to `SCREENS_INVITEE` and to the addresses it stamps for Manage market's and Manage organization's "Invited".
+A spec whose invitations are never accepted sends them to addresses of its run's own, so a retry never meets the limit on invitations to one address, and deletes the organization they wait on after it, as `dialog-idiom.spec.ts` does.
 
 ## The seed helpers
 
@@ -128,6 +134,8 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - every seed here that leaves a draft ready for Review calls it, `seedDraftMarket()` alone excepted
   - a spec that takes a draft of its own making into Review by its own request calls it first
   - a spec about the decisions asks its seed for `reviewSetupUndecided: true` instead
+  - Review waits on both decisions
+  - `request` carries the session of someone who may change the form
 
 **`saveApplicationForm()`** ([file](../../../front-end/e2e/helpers/saveApplicationForm.ts))
 
@@ -135,6 +143,13 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
 - Notes:
   - reads the form's revision first and saves from it, since a save naming none or an older one is refused ([the form's revision](../modules/market-write.md#the-forms-revision))
   - every seed and spec that writes the form by request calls it; it throws with the server's words on a refusal, so a spec about a refusal expects that throw
+
+**`putVerdict()`** ([file](../../../front-end/e2e/helpers/putVerdict.ts))
+
+- Leaves: a verdict on one application, given through the review route
+- Notes:
+  - sends `seen`, the application as its card shows it, read from the list just before, since the route refuses a verdict that names nothing it saw
+  - `api` is `BACKEND_URL` for a seed's session and `APP_API` for a browser's
 
 **`savePlan()`** ([file](../../../front-end/e2e/helpers/savePlan.ts))
 
@@ -214,6 +229,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - its review setup decided before it opens, the drafts' too, unless `reviewSetupUndecided: true`
   - it creates no application
   - `seedApplicationDoc()` and `createApplicantLoginChallenge()` write one for the address they are given and a known sign-in code into Mongo, the code planted after the request it stands in for, with none of its five tries used unless `attempts` says how many
+    A spec that plants the code first and then asks for one in the browser fulfills that request itself, so the back end's own challenge never replaces the planted one ([`essential-fields.spec.ts`](../../../front-end/e2e/essential-fields.spec.ts)).
   - `anApplicantEmail()` makes an address no other test signs in on, under the per-address sign-in limits ([E2E patterns](e2e-patterns.md#sharp-edges))
 
 **`seedExampleMarket()`** ([file](../../../front-end/e2e/helpers/exampleCollegeMarket.ts))
@@ -334,7 +350,7 @@ It returns the `marketSlug` of the market's vendor page, where its vendors check
 ## Checking a vendor in
 
 **The door takes no check-in for a day that has not begun anywhere** (T318, [attendance and the door](../modules/attendance-and-door.md#sharp-edges)), and `SEED_MARKET_DATE` is in 2099, so a spec that checks a vendor in at the door seeds its market on `calendarToday()` (`marketDate`) and checks in through the door, where the page offers Check in.
-A spec that also reads what a market on its day offers, such as the rail's More menu, seeds today and tomorrow (`marketDates`): a run that passes midnight between its seed and its read finds the market's one day over, and the rail then offers archiving as its main button with no menu (T501's trial merge).
+A spec that also reads what a market on its day offers, such as the rail's More menu, seeds today and tomorrow (`marketDates`), as [`every-screen-asks-the-table.spec.ts`](../../../front-end/e2e/every-screen-asks-the-table.spec.ts) does: a run that passes midnight between its seed and its read finds the market's one day over, and the rail then offers archiving as its main button with no menu (T501's trial merge).
 A second day does not hold a spec that checks vendors in and then reads the rail, since past midnight the door opens on that second day, where none of its check-ins stand.
 Such a spec, and any that reads what else turns at the browser's midnight on a market seeded on today (the vendor page's today card, the day the public map opens on), keeps its days, reckons them from one instant, `calendarToday(seededAt)`, for the seed and every check-in, and holds each page's clock at that instant with `page.clock.setFixedTime(seededAt)` before the page opens, so the browser's today stays the market's day whatever the clock reads by its last step ([`an-archive-keeps-its-vendor-page.spec.ts`](../../../front-end/e2e/an-archive-keeps-its-vendor-page.spec.ts), [`a-viewer-at-the-door-reads-why.spec.ts`](../../../front-end/e2e/a-viewer-at-the-door-reads-why.spec.ts)).
 A file that seeds once in `beforeAll` holds each test's page in a file-level `test.beforeEach`, at the seed's instant, such as `seedMarketDayMap()`'s `seededAt` ([`the-public-map.spec.ts`](../../../front-end/e2e/the-public-map.spec.ts)).

@@ -31,23 +31,10 @@ import {
   TYPE_SCALE,
 } from './helpers/layoutDetectors';
 
-/**
- * Giving the market's role (E46/F01/S04): "Give roles" on the Vendors page confirms by the role's
- * name and how many vendors hold a seat, then shows the run's report by group, and gives the role
- * once the organizer fixes what Discord refused.
- *
- * Every step is the stack's own: the run goes to a fake Discord server the stack answers for
- * (`DISCORD_FAKE`, `back-end/discord_fake.py`) through the bot client's real requests, and the
- * route, its row check, its write, the served report and the history are the back end's. The
- * fake refuses a role at or above the bot's highest, as Discord does, so the first run's failure
- * is a real refusal.
- */
 const QUESTION = 'discord_username';
 const ROLE_NAME = 'Vendor Nov 2026';
-/** A Viewer of the market, whom the "Connect Discord and give roles" row refuses. */
 const VIEWER = { email: 'e2e-discord-row-viewer@example.com', password: 'e2epassword123' };
 
-/** Connect the market to a server of its own, no one in it, with nothing left to choose. */
 function connectWithNoMembers(marketId: string, roleName = ROLE_NAME): string {
   const guildId = fakeDiscordId();
   const roleId = fakeDiscordId();
@@ -71,7 +58,6 @@ function connectWithNoMembers(marketId: string, roleName = ROLE_NAME): string {
   return guildId;
 }
 
-/** The window keeps its width and the page is laid out as the layout sweep holds a screen. */
 async function expectLaidOutOnAPhone(page: Page, what: string) {
   expect(await widths(page), `${what} keeps the window`).toMatchObject({
     layout: PHONE.width,
@@ -93,7 +79,6 @@ test('Give roles confirms, reports a refusal by group, and gives the role once i
   request,
 }) => {
   const seed = await seedAssignedMarket(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
-  // Approved after the run, so holding no seat: not one the confirmation counts or the run gives.
   seedApprovedVendor(seed.marketId, 'e2e-discord-unseated@example.com', {
     dates: [SEED_MARKET_DATE],
     tiers: ['Gold'],
@@ -108,8 +93,6 @@ test('Give roles confirms, reports a refusal by group, and gives the role once i
   ) as { id: string; applicant_email: string }[];
   expect(seated).toHaveLength(2);
   const [fern, oak] = seated;
-  // Fern wrote their username; Oak wrote their display name, so the run does not find them and
-  // the check offers the member with that name as a possible match.
   for (const [vendor, answer] of [
     [fern, 'fern_studio_42'],
     [oak, 'Oak & Co'],
@@ -126,7 +109,6 @@ test('Give roles confirms, reports a refusal by group, and gives the role once i
   seedFakeDiscordServer({
     guildId,
     name: 'Riverside Makers',
-    // The bot's role sits below the market's, so Discord refuses every grant.
     roles: [
       { id: botRoleId, name: 'Conventioner', position: 1 },
       { id: roleId, name: ROLE_NAME, position: 2 },
@@ -170,8 +152,6 @@ test('Give roles confirms, reports a refusal by group, and gives the role once i
   await expect(dialog).toContainText('never takes a role away');
   await page.getByTestId('give-roles-submit-button').click();
 
-  // Discord refused the grant: Fern failed with the fix in words, and Oak, not found, has the
-  // possible match their row shows.
   await expect(dialog).toHaveCount(0);
   await expect(vendors.roleReport).toContainText(`${ROLE_NAME}, last run just now`);
   await expect(summary).toHaveText('1 not found (1 possible match), 1 failed');
@@ -197,9 +177,6 @@ test('Give roles confirms, reports a refusal by group, and gives the role once i
   ).toHaveText('Discord: Possible match');
   expect(memberRoles('1001')).toEqual([]);
 
-  // On the phone at the door (T180): the report and the rows' Discord states keep the window's width
-  // and are laid out as the layout sweep holds a screen, the report's dialog fits (T217), and Give
-  // roles opens inside the window.
   const desk = page.viewportSize()!;
   await page.setViewportSize(PHONE);
   await expectLaidOutOnAPhone(page, 'Vendors with the role report');
@@ -217,7 +194,6 @@ test('Give roles confirms, reports a refusal by group, and gives the role once i
   await expect(dialog).toHaveCount(0);
   await page.setViewportSize(desk);
 
-  // In Discord, the organizer drags the Conventioner role above the market's, and runs again.
   mongoEval(
     `db.fake_discord_servers.updateOne({ guildId: ${JSON.stringify(guildId)}, ` +
       `'roles.id': ${JSON.stringify(botRoleId)} }, { $set: { 'roles.$.position': 3 } })`,
@@ -228,14 +204,11 @@ test('Give roles confirms, reports a refusal by group, and gives the role once i
   await expect(dialog).toHaveCount(0);
   await expect(summary).toHaveText('1 given, 1 not found (1 possible match)');
   expect(memberRoles('1001')).toEqual([roleId]);
-  // A run gives only to a vendor holding a seat.
   expect(memberRoles('1003')).toEqual([]);
 
-  // The report is the market's: it holds through a reload.
   await page.reload();
   await expect(summary).toHaveText('1 given, 1 not found (1 possible match)', { timeout: 15000 });
 
-  // The run is in the vendor's own history, with who gave it.
   await vendors.vendorListItems.filter({ hasText: fern.applicant_email }).click();
   await vendors.openTab('history');
   await expect(vendors.detailHistorySentences.first()).toHaveText(
@@ -270,14 +243,12 @@ test('with nothing missing, the card leads to Give roles, on a phone as on a des
   await expect(new VendorsPage(page).giveRolesButton).toBeVisible({ timeout: 15000 });
 });
 
-/** Where each thing on the Vendors page's Discord row stands, once it is on the page. */
 async function boxOf(locator: Locator) {
   await expect(locator).toBeVisible();
   const box = (await locator.boundingBox())!;
   return { ...box, right: box.x + box.width, bottom: box.y + box.height };
 }
 
-/** The row with the filter and all three actions on it. */
 async function rowBoxes(vendors: VendorsPage) {
   return {
     row: await boxOf(vendors.discordRow),
@@ -288,12 +259,10 @@ async function rowBoxes(vendors: VendorsPage) {
   };
 }
 
-/** Two edges are one edge, to within a rounding of the layout. */
 function sameEdge(actual: number, expected: number, what: string) {
   expect(Math.abs(actual - expected), `${what}: ${actual} and ${expected}`).toBeLessThan(1);
 }
 
-/** The filter at the left, then "Checked…" and the buttons at the far right, on one line. */
 async function expectTheRowOnOneLine(vendors: VendorsPage) {
   const { row, filter, checked, check, give } = await rowBoxes(vendors);
   sameEdge(filter.x, row.x, 'the filter starts the row');
@@ -310,7 +279,6 @@ async function expectTheRowOnOneLine(vendors: VendorsPage) {
   }
 }
 
-/** The filter, then "Checked…" under it, then the two buttons under that, each at the line's start. */
 async function expectTheRowStacked(vendors: VendorsPage) {
   const { row, filter, checked, check, give } = await rowBoxes(vendors);
   sameEdge(filter.x, row.x, 'the filter starts its line');
@@ -334,7 +302,6 @@ test('the Discord row reads filter, then actions, with its error on a row of its
   await vendors.goto(seed.marketId);
   await expect(vendors.giveRolesButton).toBeVisible({ timeout: 15000 });
 
-  // Before the first check: no filter and no "Checked…", and the buttons at the far right already.
   await expect(vendors.discordFilter).toHaveCount(0);
   await expect(vendors.discordChecked).toHaveCount(0);
   const beforeCheck = await boxOf(vendors.checkDiscordButton);
@@ -356,14 +323,12 @@ test('the Discord row reads filter, then actions, with its error on a row of its
     "a vendor's row ends where the actions do",
   );
 
-  // On a phone the actions take their own lines under the filter, and the page keeps the window.
   await page.setViewportSize(PHONE);
   await expectTheRowStacked(vendors);
   await expectLaidOutOnAPhone(page, 'Vendors with the Discord row');
   await page.setViewportSize({ width: 320, height: 640 });
   await expectTheRowStacked(vendors);
 
-  // Discord no longer knows the server, so the back end refuses the next check.
   removeFakeDiscordServer(guildId);
   await page.setViewportSize({ width: 1280, height: 800 });
   await vendors.checkDiscordButton.click();
@@ -402,7 +367,6 @@ test('someone the row refuses reads the filter at the left and “Checked…” 
   connectToFakeDiscord(seed.marketId, { guildId, guildName: 'Riverside Makers' });
   await grantMarketRole(request, seed.marketId, VIEWER, 'viewer');
 
-  // The owner runs the check, so the Viewer reads when it ran.
   const owner = new VendorsPage(page);
   await owner.goto(seed.marketId);
   await owner.checkDiscordButton.click({ timeout: 15000 });
@@ -434,10 +398,6 @@ test('someone the row refuses reads the filter at the left and “Checked…” 
 });
 
 test.describe('"Show who"', () => {
-  /**
-   * A connected market whose last run reached `listedCount` vendors, 40 by default, more than it
-   * seats, and one since gone; the last 10 listed were not found.
-   */
   async function aLongReport(request: APIRequestContext, roleName = ROLE_NAME, listedCount = 40) {
     const seed = await seedAssignedMarket(
       request,
@@ -493,8 +453,6 @@ test.describe('"Show who"', () => {
       tableBefore,
     );
 
-    // At most 80% of the window. Past 12 vendors it opens on its find field (T223), which keeps the
-    // keys, so its body is the stop before it, whose keys scroll it.
     const box = (await vendors.roleReportWho.boundingBox())!;
     expect(box.height).toBeLessThanOrEqual(800 * 0.8 + 1);
     await expect(page.getByTestId('vendors-role-report-list-find')).toBeFocused();
@@ -526,8 +484,6 @@ test.describe('"Show who"', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // Eleven listed and one since gone: 12 rows, so no find field (T223), and nothing else in the
-    // body takes focus, so the dialog opens on its body.
     const marketId = await aLongReport(request, ROLE_NAME, 11);
     const vendors = new VendorsPage(page);
     const body = page.getByTestId('vendors-role-report-who-body');
@@ -627,7 +583,6 @@ test.describe('"Show who"', () => {
     await vendors.goto(marketId);
     await expect(vendors.vendorListItems.first()).toBeVisible({ timeout: 15000 });
 
-    /** How far the title's text ends left of the close, each line measured whole. */
     const clearance = (dialog: string) =>
       page.getByTestId(`${dialog}-window`).evaluate((window) => {
         const range = document.createRange();
