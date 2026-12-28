@@ -6,6 +6,7 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { marketPagePath, marketScreenPath, vendorPagePath } from './helpers/marketScreens';
 import { plantSignInCode } from './helpers/accountSecrets';
 import { seedApplicantMarket } from './helpers/seedApplicantMarket';
+import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { ensureTestOrg, marketNameToSlug, seedMarketWithVendors } from './helpers/seeds';
 import { settle } from './helpers/settle';
 import { mainLinks, placeLink } from './helpers/topBar';
@@ -180,6 +181,20 @@ test.describe('the bar on a desk', () => {
       await expect(page.getByRole('heading', { level: 2, name: job }).first()).toBeVisible();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText([marketName]);
     }
+  });
+
+  test("the market's name is the one heading of its rank while a draft starts from a Google Form", async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const draft = await seedDraftMarket(request, BACKEND_URL, TEST_USER.email, TEST_USER.password, {
+      intakeMode: 'csv',
+    });
+    await page.goto(`/markets/${draft.marketId}/start-from-csv`);
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Draft this market from a Google Form' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText([draft.marketName]);
   });
 
   for (const width of [1280, 1000, 641]) {

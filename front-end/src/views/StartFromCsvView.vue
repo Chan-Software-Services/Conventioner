@@ -174,7 +174,7 @@ function leave() {
     <div v-if="market" class="start-view" data-testid="start-from-csv">
       <header class="start-header">
         <div>
-          <h1 data-testid="start-from-csv-title">Draft this market from a Google Form</h1>
+          <h2 data-testid="start-from-csv-title">Draft this market from a Google Form</h2>
           <p v-if="proposal" class="subtitle" data-testid="start-from-csv-summary">
             {{ fileName }} · {{ proposal.responses }} response{{
               proposal.responses === 1 ? '' : 's'
@@ -330,14 +330,13 @@ function leave() {
   padding-bottom: var(--space-4);
 }
 
-h1 {
-  margin: 0;
-  font-size: var(--text-xl);
-}
-
 h2 {
   margin: 0;
   font-size: var(--text-lg);
+}
+
+.start-header h2 {
+  font-size: var(--text-xl);
 }
 
 .subtitle,
