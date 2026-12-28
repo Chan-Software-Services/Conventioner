@@ -1,40 +1,23 @@
-/**
- * The worker thread `mongo.ts` starts in each process of the suite, holding one mongosh in the
- * stack's Mongo container for that process, started again only when a script runs out its time or
- * mongosh ends: one `docker exec`, one mongosh start, one connection, where each script once paid
- * all three. It runs the scripts one at a time, in the order they come.
- *
- * Run by Node itself, not Playwright's loader, so it imports Node's modules, `typescript` and
- * `.ts` files named whole.
- */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { parentPort, workerData, type MessagePort } from 'node:worker_threads';
 import type { Answer } from './mongoScript.ts';
 
-/** What `mongo.ts` hands the thread when it starts it. */
 export interface SessionData {
   container: string;
   uri: string;
   startMs: number;
   scriptMs: number;
-  /** Set to 1, and notified, once `replies` holds a script's answer. */
   signal: Int32Array;
   replies: MessagePort;
 }
 
-/** A request from `mongo.ts`: start the session ahead of the first script, or run one. */
 export type Request = { kind: 'start' } | { kind: 'eval'; script: string };
 
 const data = workerData as SessionData;
 
 type Script = typeof import('./mongoScript.ts');
 
-/**
- * `mongoScript.ts`, and `typescript` through it, loaded by `import()` rather than statically, so a
- * thread that cannot load them still answers: each request gets the failure, at once, where
- * `mongoEval` would otherwise wait out its whole wait for a thread that never read it.
- */
 const loaded: Promise<Script | Answer> = import('./mongoScript.ts').catch(
   (error: unknown): Answer => ({
     ok: false,
@@ -79,7 +62,6 @@ class Session {
     );
   }
 
-  /** Waits for mongosh to have connected and be reading scripts. */
   started(): Promise<Answer> {
     return this.next(data.startMs, 'start');
   }
@@ -98,7 +80,6 @@ class Session {
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         this.waiting = null;
-        // Whether the script still runs is unknown, so the next one gets a session of its own.
         this.stop();
         resolve({ ok: false, error: `mongosh did not ${what} within ${ms / 1000} s` });
       }, ms);
@@ -127,7 +108,6 @@ class Session {
 
 let session: Session | null = null;
 
-/** The live session, started if there is none or the last one ended. */
 async function live(): Promise<Session | Answer> {
   if (session && !session.ended) return session;
   const script = await loaded;

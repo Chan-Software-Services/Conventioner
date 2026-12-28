@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StartFromCsvPage } from './pages/StartFromCsvPage';
 import { MarketSetupPage } from './pages/MarketSetupPage';
-import { finishStartedPlan, UPCOMING_YEAR } from './helpers/finishStartedPlan';
+import { finishStartedPlan, UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS } from './helpers/finishStartedPlan';
 
 /**
  * Where starting from a Google Form begins (E24/F04): at creation, and from a draft's Market Setup.
@@ -233,7 +233,7 @@ test.describe("Drafting from a Google Form, from a draft's Market Setup", () => 
     await page.getByTestId('plan-start-from-csv-link').click();
     const flow = new StartFromCsvPage(page);
     await flow.chooseFile(join(CORPUS, 'days-as-one-question.csv'));
-    await flow.answerYear(UPCOMING_YEAR['days-as-one-question']);
+    await flow.answerYear(UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS['days-as-one-question']);
     await page.getByTestId('proposal-confirm').click();
     await expect(page).toHaveURL(marketSetupPath(marketId, 'form'));
     await finishStartedPlan(request, BACKEND_URL, TEST_USER.email, marketId);

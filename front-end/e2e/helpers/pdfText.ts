@@ -1,15 +1,5 @@
 import { inflateSync } from 'node:zlib';
 
-/**
- * The text of each page of a PDF Chromium printed (`page.pdf`), in page order, so a spec can say
- * what a printed page carries (T318).
- *
- * Chromium writes each page's text as glyph codes of an embedded font, in a Flate-compressed
- * content stream, and maps the codes back to characters in the font's `ToUnicode` CMap; this reads
- * just that much of the format. Whitespace is not reliable: a space may be a glyph or a gap the
- * text is moved by, so a spec compares text with its whitespace taken out (`pdfPagesText` does).
- */
-
 interface PdfObject {
   dict: string;
   stream: Buffer | null;
@@ -40,13 +30,11 @@ function refs(text: string): number[] {
   return [...text.matchAll(/(\d+)\s+0\s+R/g)].map((m) => Number(m[1]));
 }
 
-/** The dictionary at `/key`, inline or referred to. */
 function dictAt(objects: Map<number, PdfObject>, dict: string, key: string): string {
   const referred = new RegExp(`/${key}\\s+(\\d+)\\s+0\\s+R`).exec(dict);
   if (referred) return objects.get(Number(referred[1]))?.dict ?? '';
   const at = dict.indexOf(`/${key}`);
   if (at < 0) return '';
-  // From its `<<` to the `>>` that closes it.
   let depth = 0;
   const from = dict.indexOf('<<', at);
   for (let i = from; i < dict.length - 1; i += 1) {
@@ -148,7 +136,6 @@ function pagesOf(objects: Map<number, PdfObject>, id: number): string[] {
   return kids ? refs(kids[1]!).flatMap((kid) => pagesOf(objects, kid)) : [];
 }
 
-/** Each page's text, in order, its whitespace taken out. */
 export function pdfPagesText(pdf: Buffer): string[] {
   const objects = objectsOf(pdf);
   const catalog = [...objects.values()].find((o) => /\/Type\s*\/Catalog\b/.test(o.dict));
