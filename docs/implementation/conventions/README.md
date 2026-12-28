@@ -22,3 +22,4 @@ One line per node, sorted by file name.
 - [Security invariants](security-invariants.md) - no control keyed on an insecure default: the boot requirements, the one escape hatch, secrets read when asked
 - [Two features never share a line](two-features-never-share-a-line.md) - a list features grow is one item a line in a stated order, a table whose rows they edit is one block per row, and where a new feature's row goes
 - [Unsaved work asks before it is dropped](unsaved-work-asks-before-it-is-dropped.md) - `useUnsavedWork()`: the browser's question on unload, "Leave without saving?" or the screen's own question, with "Save it", on a move in the app, never to sign-in
+- [Which module may import which](which-module-may-import-which.md) - in the back end, no shared module imports a route module and no module joins a circle of imports: the kinds of module, what to do instead, how to split one, the list that only shrinks

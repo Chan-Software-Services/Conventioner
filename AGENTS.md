@@ -97,6 +97,7 @@ Conventioner runs a vendor market from applications to the door, in production a
 - Before changing accounts or how an address is compared, read [users, and the one spelling of an address](docs/implementation/data/users-and-email.md).
 - Before adding a query on a new field, read [lookup indexes](docs/implementation/data/lookup-indexes.md).
 - Before looking anything up by a value from a request body, read [a request value is a string](docs/implementation/conventions/a-request-value-is-a-string.md).
+- Before adding an import between back-end modules, or a back-end module, read [which module may import which](docs/implementation/conventions/which-module-may-import-which.md), whose rule `python3 scripts/import_gate.py` checks.
 - Before adding or moving a back-end Python dependency, read [Python dependencies are locked](docs/TECH_STACK.md#python-dependencies-are-locked).
 - Before deleting a market or an organization, or adding a collection keyed by market, read [market deletion](docs/implementation/modules/market-deletion.md) and [when an organization may be deleted](docs/business/rules/when-an-organization-may-be-deleted.md).
 - Before changing a secret, a cookie setting, the request-origin check, a boot check, an environment variable or the real-data hooks, read [security invariants](docs/implementation/conventions/security-invariants.md) and the environment table in [releasing](docs/RELEASING.md).
