@@ -565,7 +565,7 @@ The test reads an alias through to its literal, so the contracts above hold for 
 Two literal colour tokens may not hold the same value, and no two opaque ones may stand closer than a CIE76 distance of 2, which is under the faintest step the palette ships on purpose, the secondary button's pressed fill from its hover, at 3.08.
 A pair under it is made one literal with an alias, or is named in the test with the reason the two stand: a list of pairs the test holds to the pairs that really are that near, so a pair that is moved apart or aliased has to leave it.
 These groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`; the green edge, `--bar-sign` and the brand's fill, line, words and sign are `--mm-green`; `--mark` and, through it, `--focus-border` are `--mm-grey`; `--on-fill` is `--mm-beige`; the attention chip's ground and the gold fill are `--mm-gold-tint`; the positive chip's ground and the green fill are `--mm-green-tint`; and `--color-background`, `--brand-ink`, `--bar-ink` and `--look-ground` are `--mm-white`.
-The other `--brand-*`, `--bar-*`, `--look-*` and `--on-fill-*` tokens each alias the colour they draw today ([a colour is asked for by its role](#a-colour-is-asked-for-by-its-role)).
+The other `--brand-*`, `--bar-*` and `--look-*` colours and `--on-fill-hover` each alias the colour they draw today, but `--brand-edge` and `--bar-edge`, which are `transparent`; `--on-fill-pressed` is a value of its own ([a colour is asked for by its role](#a-colour-is-asked-for-by-its-role)).
 **A colour a section fill shares with a chip is a primitive named for the colour, and each of the two aliases it.**
 `--mm-gold-tint` and `--mm-green-tint` name no use, so moving a chip's ground means pointing the chip at another colour, and the section palette keeps its own; a section fill that aliased the chip's token would be retinted by that move with no edit to the palette, and the figures stated beside it would go stale unseen.
 `contrast.test.ts` holds each of the four to its primitive and every section fill to a literal or one of the two.
@@ -683,7 +683,7 @@ One green did three jobs, so a rule now names the job, and each role is a token 
 - **Good**: a status, a success, a chart or a figure.
   It is `--mm-green` and its tints by name, and nothing replaces it.
 
-A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red is for a refusal, a chip and a chart.
+A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red fills no button, and is for a refusal, an error, a warning, what is required, a chip and a chart.
 A menu's destructive item is written in the menu's own black, and a removal that stands alone is a plain compact button.
 `theGreenSaysOneThing.test.ts` lists each file that may name `--mm-green` outside the style sheets, with what it says there, and fails on any other.
 

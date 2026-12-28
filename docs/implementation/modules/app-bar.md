@@ -63,7 +63,7 @@ It holds Connected apps, first, which opens [`ConnectedAppsView`](../../../front
 
 ## The market's name
 
-**On every screen in the market frame the bar shows the market's name in the logo's place, the page's one `h1`** (`market-bar-title`), in Merge One at `--text-lg`, on one line, its whole value as a `title`.
+**On every screen in the market frame the bar shows the market's name in the logo's place, the page's one `h1`** (`market-bar-title`; the door code's full screen, a dialog over the page, has its own), in Merge One at `--text-lg`, on one line, its whole value as a `title`.
 A market's own screens are where a person works longest, so the bar's best place says which market they are in, and the bar under it is left to the tabs.
 
 **At a desk the name stands before Markets and Organizations, with no arrow**: Markets is the way back to the list.

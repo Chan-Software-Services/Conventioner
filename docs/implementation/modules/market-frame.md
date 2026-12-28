@@ -130,7 +130,7 @@ A screen in the frame sets no width of its own, or moving between a market's scr
 
 **Where the bar is too narrow for the tabs, they scroll inside it.**
 Where the bar is narrower than the tabs (`@container market-bar (width < 49rem)`), they scroll sideways rather than widening the page, since seven tabs are wider than a phone; among the market screens only those that fit a phone reach that width (`meta.fitsAPhone`; see [attendance and the door](attendance-and-door.md)), on a phone or a tablet, since at the desktop floor the bar is 968px wide.
-The 49rem, 784px, is the tabs' own 731px and the row's two insets.
+The 49rem, 784px, is just over the tabs' own 731px and the row's two 24px insets, 779px.
 It is the bar's own width, not the window's, that decides, and `the-market-on-a-phone.spec.ts` ("between a phone and a desk") holds each market place that fits a phone at 720 and 768.
 The page row there scrolls away with the rail, each page's link a one-line 44px target by its line's height, so its current mark keeps its place.
 On a phone (640px and below), on a screen that fits one, the links touch, each label on the phone's 16px gutter with its pill reaching into it, so the Assignment tab's four pages fit a 390 phone; a narrower one scrolls the row sideways inside itself, as the bar's tabs do, never the page.
