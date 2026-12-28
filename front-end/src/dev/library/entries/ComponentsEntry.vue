@@ -130,7 +130,7 @@ const LINE_ITEMS = [
 ];
 const ENTRY_ITEMS = [
   { id: 'edit', label: 'Edit' },
-  { id: 'remove', label: 'Remove', destructive: true },
+  { id: 'remove', label: 'Remove' },
 ];
 const ACCOUNT_ITEMS = [{ id: 'sign-out', label: 'Sign out' }];
 const viewChoices = reactive({ shown: true, grey: true, faded: true });
