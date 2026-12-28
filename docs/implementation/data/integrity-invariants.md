@@ -82,7 +82,7 @@ An organization stored before the people map breaks none of these.
 - `application-type-known`: an application that is neither `main` nor `waitlist`, [the fields that matter](application-document.md#the-fields-that-matter)
 - `application-origin-known`: an application whose origin is not `applied`, `imported` or `added`, [the fields that matter](application-document.md#the-fields-that-matter)
 - `application-follow-up-owner-only-in-follow-up`: an application that names who follows up and needs no follow-up; the other way is no fault, since an older follow-up may name nobody, [the states, and how they are stored](application-document.md#the-states-and-how-they-are-stored)
-- `application-rule-verdict-is-a-rejection`: an application whose verdict a rule gave and which is not rejected, [the states, and how they are stored](application-document.md#the-states-and-how-they-are-stored)
+- `application-rule-verdict-is-a-rejection`: an application whose verdict a rule gave and which is neither rejected nor cancelled, [the states, and how they are stored](application-document.md#the-states-and-how-they-are-stored)
 - `application-added-says-who-and-when`: an application added by hand that lacks who added it or when, [added vendors, and what is recorded](application-document.md#added-vendors-and-what-is-recorded)
 
 ### `payments`
@@ -133,7 +133,8 @@ Production's database was begun on 2026-10-18 ([starting a database](../../OPERA
 
 A request already past its read when its market is deleted can leave its one payment, owed record or history entry behind ([the tombstone](../modules/market-deletion.md#the-tombstone)), so `payment-market-exists`, `amount-owed-market-exists` and `history-subject-exists` may name one that is no new fault.
 An application or a check-in written so is taken back.
-A deletion under way raises none, since a market's records go before the market does.
+A market's deletion under way raises none, since its records go before the market does.
+An account's deletion removes the account before its places in organizations, so `organization-people-have-accounts` may name an organization while one is under way.
 
 ## What has no invariant
 
@@ -153,7 +154,7 @@ These stored shapes on this folder's pages have none, sorted by collection:
 - the deletion trail: a record of what was deleted, so what it names is rightly gone
 - history, every field but its market or organization: what was so when it was written, never brought up to date
 - markets, `applicationForm` past its keys and `publishedAt`: its questions are held to their rules as they are saved, and an older form is served as it stands
-- markets, `applicationsStopped`, `resultsPublished` and `vendorSelfCheckIn`: switches, where absent is off
+- markets, `applicationsStopped`, `resultsPublished` and `vendorSelfCheckIn`: switches, where absent is off, but for a form market still stored in the retired `applications_closed` or `review`, whose absent `applicationsStopped` reads as on
 - markets, `assignmentObject`: `madeFrom` is required on a run, but one stored before the field lacks it until [its migration](../../RELEASING.md#migrate_assignment_statepy) is run, and the rest is what a run worked out from the plan of its moment
 - markets, `creationDate`, `modificationList` and `theme`: carried on every market, with no rule stated of them
 - markets, `deleting`: a deletion under way
