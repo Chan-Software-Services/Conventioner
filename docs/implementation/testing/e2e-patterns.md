@@ -8,8 +8,10 @@ describes:
   - front-end/e2e/finding-a-market.spec.ts
   - front-end/e2e/fixtures.ts
   - front-end/e2e/global-setup.ts
+  - front-end/e2e/helpers/addressBreaks.ts
   - front-end/e2e/helpers/approveOrganization.ts
   - front-end/e2e/helpers/browserSaid.ts
+  - front-end/e2e/helpers/hideDevToolsPanel.ts
   - front-end/e2e/helpers/humanCheck.ts
   - front-end/e2e/helpers/marketScreens.ts
   - front-end/e2e/helpers/mongo.ts
@@ -17,7 +19,8 @@ describes:
   - front-end/e2e/helpers/mongoSession.ts
   - front-end/e2e/helpers/networkSettles.ts
   - front-end/e2e/helpers/pagesThrew.ts
-  - front-end/e2e/helpers/phoneWindow.ts#inTheWindow
+  - front-end/e2e/helpers/peopleAtScale.ts
+  - front-end/e2e/helpers/phoneWindow.ts
   - front-end/e2e/helpers/savedSignIns.ts
   - front-end/e2e/helpers/seeds.ts#SEED_MARKET_DATE
   - front-end/e2e/helpers/seeds.ts#completePlan
@@ -117,6 +120,7 @@ A test whose subject is signing in, signing out or a sign-in ending takes `pageS
 [`a-saved-sign-in-is-shared-and-renewed.spec.ts`](../../../front-end/e2e/a-saved-sign-in-is-shared-and-renewed.spec.ts) proves the saving is not lost (two tests in a row hold one session cookie), the recovery from a sign-out, a phone's own sign-in that the desk's does not overwrite, and the shared form sign-in of two people at once; run it as a file, never with `--repeat-each`, since its tests read each other's cookie.
 Only an approved organization creates a market, and the site admin, `TEST_USER`, makes approved ones: a spec that makes an organization as any other account and creates a market in it calls [`approveOrganization(orgId)`](../../../front-end/e2e/helpers/approveOrganization.ts) between the two ([when, and what it does](e2e-seeds.md#markets-require-an-organization)); a spec that signs in as another account to see an ordinary organizer's app bar or screens gets no "Approvals" link, which `TEST_USER` has.
 Every `page`, and the page `withUser()` opens, is watched by [`helpers/browserSaid.ts`](../../../front-end/e2e/helpers/browserSaid.ts) so that a failing test carries what the browser said (console errors, page errors, crashes, failed requests other than a navigation's aborts), since the suite has failed on pages that never painted with nothing in the stack's logs to say why.
+One such cause: a tab can run out of network resources on the dev server's unbundled modules (`net::ERR_INSUFFICIENT_RESOURCES`), its route's chunk then fails to import, and the app mounts with no page.
 The fixture's page attaches it when the test fails, and a `withUser()` page when its sign-in or body throws, headed with whose page it was; when the form sign-in behind a saved sign-in fails, its own context attaches what it said, headed "the saved sign-in of <email>", for `authenticatedPage` and `withUser()` alike; [`a-stalled-helper-says-why.spec.ts`](../../../front-end/e2e/a-stalled-helper-says-why.spec.ts) shows the `withUser()` page's attachment and the people-at-scale wait for quiet naming each API request still open and its age.
 That wait ([`helpers/peopleAtScale.ts`](../../../front-end/e2e/helpers/peopleAtScale.ts), `requestsWhile`) lets go of the requests the old page still had out when a reload or a `goto` inside it brings a new page, since Playwright reports neither their end nor their failure, and still waits for the new page's own.
 It fails after 15 seconds, or after the `within` its caller gives: the self-test gives it 2, since its stall is certain.
@@ -132,6 +136,8 @@ Three places are not heard: the browser [`helpers/classicBars.ts`](../../../fron
 `settle(page)` ([`helpers/settle.ts`](../../../front-end/e2e/helpers/settle.ts)) waits, bounded, for CSS transitions to end, since a control mid-transition reports its passing paint rather than its own; every sweep calls it before it looks.
 The screen sweeps' tests are registered by `sweepTheScreens()`, so Playwright reports each under [`helpers/screenSweeps.ts`](../../../front-end/e2e/helpers/screenSweeps.ts), the line of its `test()` call, never the group's spec file; the describe title names the group, a screen's test runs each check as a step, `<check> at <width>x<height>`, and `npx playwright test e2e/screen-sweeps- --grep '<screen>'` runs the checks of the screens whose names match alone.
 So does `expectInside`, the window check of the phone journeys ([`helpers/phoneWindow.ts`](../../../front-end/e2e/helpers/phoneWindow.ts)), since a box read in a slide's last frames stands a fraction of a thousandth of a pixel past where it rests, enough to fail an exact comparison with the window's edge.
+The phone of those journeys is a phone's own emulation, not a narrow window: touch, device scaling and a phone's reading of the page's viewport meta, which a plain 390px window has none of.
+`expectWholeAddress` ([`helpers/addressBreaks.ts`](../../../front-end/e2e/helpers/addressBreaks.ts)) holds a long email address to breaking only at its `@` or a dot, and its `narrow` mode first makes the line, the content box, too narrow for the address, since a dialog's title keeps room for the close at its right.
 The same fixture hides the Vue DevTools floating panel (`#__vue-devtools-container__`) that the dev server injects, in every tab of its context: it overlays the app and intercepts clicks aimed at it, so a test failed on a click that hit that button instead of its own target.
 A context a test opens itself with `browser.newContext()` is outside the fixture, so it calls [`hideDevToolsPanel`](../../../front-end/e2e/helpers/hideDevToolsPanel.ts), as `withUser()` does: a click there may otherwise wait on the panel until the test times out, as the vendor's Send code did on the Google Form market's page.
 With `TEST_MAP_OUT` set to a directory, as CI's shards set it on [the nightly Test run](ci-and-the-gate.md#the-nightly-test-map) alone, or one started by hand, `test` also records what each test's pages loaded and called and the API calls the Node helpers made for it, each worker to a file of its own there, for [the test map](the-test-map.md) ([`helpers/testMap.ts`](../../../front-end/e2e/helpers/testMap.ts)); with it unset, no fixture of it is added.
@@ -139,6 +145,7 @@ With `TEST_MAP_OUT` set to a directory, as CI's shards set it on [the nightly Te
 ## Opening a market, and shelling into Mongo
 
 **A spec opens a market by URL**, the way a bookmark would: `marketSetupPath(id, page)` and `marketScreenPath(id, screen)` in [`helpers/marketScreens.ts`](../../../front-end/e2e/helpers/marketScreens.ts) build the addresses of [every market page](../conventions/every-market-page-has-an-address.md).
+The market page's own address, `/<slug>`, is built there too, as the specs' twin of `marketPagePath` in `src/utils/market.ts`, since the E2E helpers import nothing from `src/`.
 The Applications page opens on the review's All view, so a spec that walks the one-by-one queue opens it by `oneByOnePath(id)` (`?view=one`), or `ApplicationMonitorPage`'s `goto` or `switchTo` after a move lands there.
 Specs no longer plant a market in `localStorage`; nothing about a market is stored in the browser.
 
@@ -146,10 +153,13 @@ Specs no longer plant a market in `localStorage`; nothing about a market is stor
 Each process of the suite runs its scripts in one mongosh in the stack's Mongo container, held by a worker thread ([`helpers/mongoSession.ts`](../../../front-end/e2e/helpers/mongoSession.ts)) and kept from one script to the next, and `mongoEval` blocks until its script has run.
 Each script once had a `docker exec` and a fresh mongosh of its own, and on a loaded CI runner one such start took longer than the script's 10 seconds, failing a spec whose retry then passed.
 A script is in mongosh's own dialect, loaded as a file ([`helpers/mongoScript.ts`](../../../front-end/e2e/helpers/mongoScript.ts)), and answers what `mongosh --eval` printed: what it printed, and the value of its last statement when that is an expression.
+The value is kept and printed by the file itself, since `load()` prints nothing and returns `true`.
 Its `const`s and `let`s are its own, so two scripts may each declare a `market`.
 Each answer ends with a line naming the session's nonce and how the script ended, which is how `readAnswer` tells one from the next.
 An idle session waits for its next script without polling, since it runs in the Mongo container, whose CPU a loaded CI runner starves: mongosh leaves its stdin non-blocking, where a read with nothing to read fails at once, so `sessionLoop` opens `/dev/stdin` again and its read blocks.
 The `mongoSession` worker fixture in `fixtures.ts` starts the session before a worker process's first test, so that first start, given 60 seconds to connect, is not counted against a test.
+The session ends with its process: mongosh reads to the end of its stdin, which closes as the process exits.
+Node runs `mongoSession.ts` itself, as a worker thread outside Playwright's loader, so it imports only Node's modules, `typescript` and `.ts` files named with their extension.
 It is for what no endpoint does: a document shaped as an older build wrote it, a token only an email carries, a state a rule now forbids reaching.
 The container name comes from `helpers/containerNames.ts` (`E2E_MONGO_CONTAINER` overrides it), resolved from [the stack's identity](ci-and-the-gate.md#stack-identity).
 
@@ -210,6 +220,11 @@ Only the shard script keeps the list's files apart: a plain `npx playwright test
 [`serialSpecs.test.ts`](../../../front-end/src/__tests__/serialSpecs.test.ts) fails when an entry names no spec file in `e2e/`, so a rename never moves a file into the parallel pass in silence.
 It also fails when the list names a file twice, or when its expression matches another file's path, which would take that file out of the parallel pass.
 
+**A spec counts the database's reads of `users` with `usersReadsWhile`** ([`helpers/peopleAtScale.ts`](../../../front-end/e2e/helpers/peopleAtScale.ts)), which turns MongoDB's profiler on for that collection alone while its `act` runs, and off however `act` ends.
+A read the page still has out when it starts, such as the one Markets makes on signing in, is counted too, so start it once the page has shown what it read.
+Turning it off also unsets the filter, since a filter outlives the level and decides, in place of `slowms`, which operations the slow-query log writes.
+`readsMade` leaves out each `getmore`, the rest of a cursor's answer past its first batch and no new read, so a read per person, whatever its filter, shows as one more per person.
+
 ## Sharp edges
 
 **Identity comes from the session cookie alone**: the helpers authenticate by logging in, and no spec or seed sends an identity header.
@@ -234,10 +249,12 @@ Every signed-out vendor page, and every vendor request that finds its tab's sign
 **A run starts once the stack is ready.**
 A stack's interfaces keep changing for a while after `up` returns: each takes an IPv6 address within a second, and changes link state again about 15 seconds later, and Chromium fails whatever it has in flight with `net::ERR_NETWORK_CHANGED` at each change, so the first spec after a stack started lost a module and failed.
 `global-setup.ts` waits until the host's newest container interface (`veth`, `br-` or `docker`, aged by its `/sys/class/net` entry) is 20 seconds old ([`networkSettles.ts`](../../../front-end/e2e/helpers/networkSettles.ts)), and prints how long; a settled host, or one with no such interface, waits for nothing.
+An interface gone between the listing and the look, as a stopping stack's is, is left out, and a host with no `/sys/class/net` waits for nothing.
 Then it waits for the stack itself ([`stackReady.ts`](../../../front-end/e2e/helpers/stackReady.ts)), since `up` returns once the back end's and the dev server's containers run, neither having a health check: for `/api/healthz` to answer 200 through the dev server's proxy, for at most 60 seconds, and then for the sign-in page to draw its email field in a browser of its own, for at most 120 seconds.
 It prints `e2e: the stack was ready in <n>s` when that took over 2 seconds, and a stack that never gets ready fails the run with the part that did not, the back end with its last answer or the sign-in page, rather than its first spec.
 Another stack starting or stopping during a run can still abort a request: [CI and the gate](ci-and-the-gate.md#the-no-mistakes-gate) has the lock that keeps two gate runs apart.
 A test that fails after its browser, the fixture's page or a `withUser` page, saw `net::ERR_NETWORK_CHANGED` gains the annotation "network changed", which says so, beside what the browser said ([`browserSaid.ts`](../../../front-end/e2e/helpers/browserSaid.ts)); such a failure is the machine's, so run the test again rather than chase it.
+Playwright cannot stage that error (`route.abort` has no such code), so no spec stages it, and the annotation goes by the browser's own words.
 E2E stays on the dev server rather than a built front end, though a build makes fewer requests per page: an API request fails on a network change all the same, a build goes stale at every source edit, so a spec run after a change would test the old code, and the dev-only component library's specs need the dev server.
 
 **A spec finds a market or an organization by name through the page's search, never by scanning the cards.**

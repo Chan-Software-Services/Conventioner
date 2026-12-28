@@ -8,8 +8,11 @@ describes:
   - front-end/e2e/helpers/approveOrganization.ts
   - front-end/e2e/helpers/backendScript.ts
   - front-end/e2e/helpers/decideReviewSetup.ts
+  - front-end/e2e/helpers/deleteUser.ts
   - front-end/e2e/helpers/exampleCollegeMarket.ts
   - front-end/e2e/helpers/grantMarketRole.ts
+  - front-end/e2e/helpers/invitations.ts
+  - front-end/e2e/helpers/putVerdict.ts
   - front-end/e2e/helpers/saveApplicationForm.ts
   - front-end/e2e/helpers/savePlan.ts
   - front-end/e2e/helpers/seedAPricedVendor.ts
@@ -70,7 +73,7 @@ A sign-up through `/register` still hashes at 12, and [`test_the_app_hashes_at_b
 A seed of many people makes them with one run of its bulk form, `create_test_user.py --bulk <password> <email>...`: each address made as the one-address form makes it, in one process with the password hashed once, an address already made left as it is.
 It prints one line per address, `created <email> <id>` or `exists <email> <id>`, and never the password, so the seed reads every account's id from it.
 An operator never uses that script for a real account: it prints the password ([OPERATIONS.md](../../OPERATIONS.md#making-an-account)).
-A spec that needs an account not yet verified signs up through the real route, `POST /api/register` with `captcha_token: 'e2e'`, which the stack's captcha bypass passes ([bypassing CAPTCHA and email](../../TESTING.md#bypassing-captcha-and-email-in-tests)), expects 201, and reads the link's token from the database; `deleteUser` ([`helpers/deleteUser.ts`](../../../front-end/e2e/helpers/deleteUser.ts)) removes the account in its `finally`, since an unverified account has no session to delete itself with.
+A spec that needs an account not yet verified signs up through the real route, `POST /api/register` with `captcha_token: 'e2e'`, which the stack's captcha bypass passes ([bypassing CAPTCHA and email](../../TESTING.md#bypassing-captcha-and-email-in-tests)), expects 201, and reads the link's token from the database; `deleteUser` ([`helpers/deleteUser.ts`](../../../front-end/e2e/helpers/deleteUser.ts)) removes the account's document straight from Mongo, in its `finally`: `POST /delete-user` needs a session and deletes only that session's account, and an unverified account cannot sign in.
 
 ## Markets require an organization
 
@@ -96,7 +99,7 @@ A spec of the screens an unapproved organization changes (Markets without "New m
 
 No screen or route places a person on a market or in an organization without their acceptance ([invitations](../modules/invitations.md)), so a seed or a spec gives every role and every place by an invitation it accepts, through [`helpers/grantMarketRole.ts`](../../../front-end/e2e/helpers/grantMarketRole.ts).
 `grantMarketRole(request, marketId, { email, password }, role)` invites the person to `admin`, `editor` or `viewer` as the session `request` carries, then accepts as them; `placeInOrganization(request, orgId, { email, password }, place)` does the same for an organization's `admin` or `member`.
-The accept signs the person in on a request context of its own, disposed after it ([`helpers/invitations.ts`](../../../front-end/e2e/helpers/invitations.ts)), so the person needs a password: the one the spec made them with through `ensureVerifiedUser`.
+The accept signs the person in on a request context of its own, disposed after it ([`helpers/invitations.ts`](../../../front-end/e2e/helpers/invitations.ts)), never on the inviter's, since a sign-in ends the one that context held, so the person needs a password: the one the spec made them with through `ensureVerifiedUser`.
 A person who already has the role or the place is the spec's mistake, and the invitation's refusal fails the call with the server's words.
 A seed giving many accepts each in turn, never all at once: an accept takes back the inviter's count, so the inviter stays far under its limit (`INVITATION_PER_INVITER`, [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded)).
 A seed never leaves an invitation to `TEST_USER` waiting: the sweeps' state "the invitations, none waiting" is theirs, and a seed that means an invitation to wait sends it to an address of its own, as `seedTheScreens()` does to `SCREENS_INVITEE` and to the addresses it stamps for Manage market's and Manage organization's "Invited".
@@ -131,6 +134,8 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - every seed here that leaves a draft ready for Review calls it, `seedDraftMarket()` alone excepted
   - a spec that takes a draft of its own making into Review by its own request calls it first
   - a spec about the decisions asks its seed for `reviewSetupUndecided: true` instead
+  - Review waits on both decisions
+  - `request` carries the session of someone who may change the form
 
 **`saveApplicationForm()`** ([file](../../../front-end/e2e/helpers/saveApplicationForm.ts))
 
@@ -138,6 +143,13 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
 - Notes:
   - reads the form's revision first and saves from it, since a save naming none or an older one is refused ([the form's revision](../modules/market-write.md#the-forms-revision))
   - every seed and spec that writes the form by request calls it; it throws with the server's words on a refusal, so a spec about a refusal expects that throw
+
+**`putVerdict()`** ([file](../../../front-end/e2e/helpers/putVerdict.ts))
+
+- Leaves: a verdict on one application, given through the review route
+- Notes:
+  - sends `seen`, the application as its card shows it, read from the list just before, since the route refuses a verdict that names nothing it saw
+  - `api` is `BACKEND_URL` for a seed's session and `APP_API` for a browser's
 
 **`savePlan()`** ([file](../../../front-end/e2e/helpers/savePlan.ts))
 

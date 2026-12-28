@@ -8,6 +8,7 @@ describes:
   - front-end/e2e/a-sign-in-sends-once.spec.ts
   - front-end/e2e/changing-a-role-asks-first.spec.ts
   - front-end/e2e/dialog-idiom.spec.ts
+  - front-end/e2e/helpers/allowedRoles.ts
   - front-end/e2e/removing-someone-asks-first.spec.ts
   - front-end/e2e/the-component-library-dialog.spec.ts
   - front-end/e2e/the-component-library-summaries.spec.ts
