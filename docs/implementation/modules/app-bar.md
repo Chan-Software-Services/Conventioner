@@ -219,7 +219,7 @@ On a phone the logo's link and the arrow are the band's height, a thumb's target
 The menu button and the sheet's Sign out and Sign out everywhere are buttons, so they draw the [grey border](../../design-system.md), which lies inside the edge already.
 
 **The bar does not print**: `App.vue` hides its `header` under `@media print`.
-So a printed market screen names no market, since the name stands in this bar alone; the door's roster, the one screen made for paper, [prints its own](attendance-and-door.md).
+So a printed market screen names no market, but for the two made for paper, the door's roster and the door code's poster, which each [print the name themselves](attendance-and-door.md).
 
 **Tests drive it as a person does**: [`the-app-bar.spec.ts`](../../../front-end/e2e/the-app-bar.spec.ts) at 1280 and under a phone's own emulation (where signing in lands, and the shell probing no session on a public page, at 1280 alone, since neither follows the window), dragging a floored screen sideways with a synthesized gesture, since `window.scrollTo` moves the layout viewport and says nothing of a thumb; `helpers/screens.ts` walks the account menu, the sheet and Sign out everywhere's dialog, opened from each, through the layout, contrast, focus and accessibility sweeps.
 Its tests of signing out and of a sign-in ending, and where a signed-in visit to sign-in lands, take `pageSignedInByTheForm`, which walks the form; its other signed-in tests start signed in from the worker's saved sign-in, on a blank page ([E2E patterns](../testing/e2e-patterns.md)).

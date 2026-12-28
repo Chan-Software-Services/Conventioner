@@ -349,7 +349,7 @@ A screen that stands in the frame sets no width of its own.
 The market's name stands in [the app bar](implementation/modules/app-bar.md#the-markets-name), in the logo's place, whole wherever it fits and ellipsed with its full name on hover only where it does not.
 The market bar under it holds the tabs alone, 44px high at every width, so on a phone the two end at 88px and the page has the rest of the window.
 Where that bar is narrower than its tabs (under 49rem, which only the routes that fit a phone reach), the tabs scroll inside it, and the page never scrolls sideways (T142).
-The app bar does not print, so a printed market screen names no market; the door's roster prints its own name.
+The app bar does not print, so a printed market screen names no market, but for the door's roster and the door code's poster, which each print the name themselves.
 The tabs, the spine and the page row each stand in a `ScrollBox` with `axis="x"`, which is no scroller where its own rule says the strip fits, and the tabs' shade says `tone="bar"`, for the bar's own ground (T217).
 
 **A screen of cards is a two-track grid** (E23/F01/S01, from the-plan-uses-its-space ticket 01).
@@ -671,10 +671,11 @@ One green did three jobs, so a rule now names the job, and each role is a token 
   Only these may ever be replaced by an organization's own colour.
 - **Mark**: what is ticked, chosen, on, hovered or focused.
   The on toggle's ground is `--on-fill`, beige, a step darker under the pointer (`--on-fill-hover`) and held down (`--on-fill-pressed`).
-  `--mark` is `--mm-grey` (`#777474`) for every organization, and draws, in alphabetical order:
+  `--mark` is `--mm-grey` (`#777474`) for every organization, and draws, among others, in alphabetical order:
   - the edge of a chosen card
   - the edge of a row, card or drop zone under the pointer
   - the edge of a toggle that is on
+  - the edge of the row whose drawer is open
   - the focus ring
   - the numbers of a ranked answer
   - the tick in a menu
@@ -682,7 +683,7 @@ One green did three jobs, so a rule now names the job, and each role is a token 
 - **Good**: a status, a success, a chart or a figure.
   It is `--mm-green` and its tints by name, and nothing replaces it.
 
-A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red fills no button, and is for a refusal, an error, a warning, what is required, a chip and a chart.
+A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red fills no button, and is for a refusal, an error, a warning, what is required, a chip, a chart and the cross that removes a question's option.
 A menu's destructive item is written in the menu's own black, and a removal that stands alone is a plain compact button.
 `theGreenSaysOneThing.test.ts` lists each file that may name `--mm-green` outside the style sheets, with what it says there, and fails on any other.
 
@@ -1120,6 +1121,7 @@ A browser treats a focused text field as `:focus-visible` whether it was clicked
 It is an outline on the inside of the edge rather than a `border`, so it takes no room whatever the button's own border is, a text button's none included: focus moves nothing, it lies over the button's own border and leaves a resting shadow alone, no box that clips can cut it off, and it stays in forced colours, which drop a shadow.
 A button the grey would not show on sets `--focus-border` to `--focus-border-on-fill` in the rule that draws it, a deep green, 3.62:1 on `--mm-green`, 3.58 on `--mm-grey` and 13.32 on the on toggle's beige:
 
+- the Assignments page's assigned and partial counts, which stand on `--mm-green` and `--mm-yellow`;
 - the primary button, through `--brand-focus`, and each button a component draws on the brand's fill, on which the grey is under 3:1;
 - the destructive button, whose fill is the grey itself;
 - a toggle that is on, whose own edge is the grey, so that focus is told from on;
