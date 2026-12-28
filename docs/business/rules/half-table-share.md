@@ -41,6 +41,7 @@ The solver ignored the setting until E27 and ran every market at a hard-coded 30
 
 - `_half_table_share` and `is_max_half_tables` in [`back-end/assignment/assignment.py`](../../../back-end/assignment/assignment.py), with the 30% as `MAX_HALF_TABLES_PER_SECTION`; who fills the other half is `get_valid_vendors`, and a vendor given a whole table is seated in both of its seats by `assign_table`; the module is [the assignment solver](../../implementation/modules/assignment-solver.md).
 - The setting is `max_half_table_proportion_per_section` on `AssignmentOptionObject` in [`back-end/datatypes.py`](../../../back-end/datatypes.py), a whole percentage the plan write refuses outside 0 to 100, set on the Assignment tab ([`ElementAssignmentOptions.vue`](../../../front-end/src/components/elements/ElementAssignmentOptions.vue)), which caps what is typed at 100.
+- That the stored percentage is whole and from 0 to 100 is one of [the integrity invariants](../../implementation/data/integrity-invariants.md#markets).
 - A pin on half a table counts against the share, since it occupies a real seat ([placements](../../implementation/modules/placements.md#pins)).
 - Once the market can no longer reach `assignment`, the setting locks with the other assignment rules ([the assignment rules close with the assignment](the-assignment-rules-close-with-the-assignment.md)).
 - The cases are in [the assignment behaviour suite](../../implementation/testing/assignment-behaviour-suite.md); the 30% default is pinned by none of them.

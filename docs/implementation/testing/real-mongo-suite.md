@@ -241,6 +241,13 @@ Each thread judges on its own read and meets the other once, just before its fir
 
 After each, the organization parses with one owner, and holds no `owner`, `admins` or `members`.
 
+## The integrity invariants
+
+Each of [the integrity invariants](../data/integrity-invariants.md) is a pipeline, so only a real server says what it names.
+[`real_mongo/test_the_integrity_invariants_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_integrity_invariants_on_the_server.py) runs each pipeline as the check does, over documents that keep every rule, documents older than their fields, every value the app's own lists allow, one or more documents that break the one rule, and values of a wrong type.
+A document that breaks a rule is named by its own `_id` and `id`, a wrong type stops no pipeline, and the rest are not named.
+So a new role, phase, status, type, origin, currency or payment method in [`datatypes.py`](../../../back-end/datatypes.py) fails here until its invariant allows it.
+
 ## The MongoDB version
 
 CI's service and the local stack's `mongodb` service ([`docker-compose.yml`](../../../docker-compose.yml)) run `mongo:7`, while production's Atlas cluster runs 8.0 ([`OPERATIONS.md`](../../OPERATIONS.md)).
