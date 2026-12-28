@@ -11,13 +11,6 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { grantMarketRole } from './helpers/grantMarketRole';
 import { withUser } from './helpers/withUser';
 
-/**
- * Each new application is dealt to the next reviewer as it arrives (E38/F07/S03).
- *
- * Three reviewers are chosen on an own-form market holding three open applications, one each; a
- * fourth vendor applies on the market's page, and their application is dealt to the first reviewer
- * again, which the organizer's list answers and the vendor's own History tab says.
- */
 const PASSWORD = 'e2epassword123';
 const DATE = '2099-08-01';
 const CODE = '135790';
@@ -53,7 +46,6 @@ test('a vendor who applies after the deal goes to the next reviewer in turn', as
   expect(chosen.ok(), await chosen.text()).toBeTruthy();
   expect((await chosen.json()).dealt).toBe(3);
 
-  // A fourth vendor applies on the market's own page, an address of this run's own.
   const vendor = `v4-${Date.now()}@moss.test`;
   const login = new VendorPage(page);
   await page.goto(vendorPagePath(market.marketSlug));
@@ -90,7 +82,6 @@ test('a vendor who applies after the deal goes to the next reviewer in turn', as
       ['v1@moss.test', 'v2@moss.test', 'v3@moss.test', vendor].map((v) => reviewerOf[v]),
     ).toEqual([...REVIEWERS, REVIEWERS[0]]);
 
-    // Their own history says so, and nobody is named as having dealt it.
     await organizer.goto(
       `${marketScreenPath(market.marketId, 'vendors')}?vendor=${encodeURIComponent(vendor)}&vendorTab=history`,
     );
