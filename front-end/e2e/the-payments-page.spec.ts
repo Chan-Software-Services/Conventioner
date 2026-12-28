@@ -22,6 +22,10 @@ import { VendorExportDialog } from './pages/VendorExportDialog';
  */
 const VIEWER = { email: 'e2e-payments-viewer@example.com', password: 'e2epassword123' };
 const SECOND_DATE = '2099-05-08';
+const ON_FILL = 'rgb(233, 230, 225)';
+const MARK = 'rgb(119, 116, 116)';
+const BLACK = 'rgb(39, 35, 35)';
+const MUTED_ON_BEIGE = 'rgba(39, 35, 35, 0.7)';
 const GOLD = { id: 1, name: 'Gold' };
 const SILVER = { id: 2, name: 'Silver' };
 const ALICE = 'alice@example.com';
@@ -282,6 +286,59 @@ test.describe('the Payments page', () => {
     await expect(rows(page)).toHaveCount(1);
     expect(await listedEmails(page)).toEqual([BOB]);
   });
+
+  for (const size of [
+    { name: 'a desk', width: 1440, height: 900 },
+    { name: 'a phone', width: 390, height: 844 },
+  ]) {
+    test(`on ${size.name}, the open payment's row reads as selected, and a hovered one does not`, async ({
+      authenticatedPage: page,
+      request,
+    }) => {
+      const marketId = await threeVendorsPaying(request);
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await paymentsPage(page, marketId);
+      const row = (email: string) =>
+        page.locator(`[data-testid="payments-row"][data-email="${email}"]`);
+      const lookOf = (email: string) =>
+        row(email).evaluate((el) => {
+          const drawn = getComputedStyle(el);
+          return {
+            ground: drawn.backgroundColor,
+            edge:
+              drawn.outlineStyle === 'none'
+                ? 'none'
+                : `${drawn.outlineWidth} ${drawn.outlineColor}`,
+            words: drawn.color,
+            weight: drawn.fontWeight,
+            height: el.getBoundingClientRect().height,
+          };
+        });
+
+      const closed = await lookOf(ALICE);
+      await row(ALICE).hover();
+      await expect.poll(async () => (await lookOf(ALICE)).ground).toBe(ON_FILL);
+      expect((await lookOf(ALICE)).edge).toBe('none');
+
+      await row(ALICE).getByTestId('payments-row-open').click();
+      await expect(page.getByTestId('payment-tab')).toBeVisible();
+      await page.mouse.move(size.width - 1, size.height - 1);
+      await expect
+        .poll(() => lookOf(ALICE))
+        .toEqual({
+          ground: ON_FILL,
+          edge: `1px ${MARK}`,
+          words: BLACK,
+          weight: closed.weight,
+          height: closed.height,
+        });
+      await expect(row(ALICE).getByTestId('vendor-identity-email')).toHaveCSS(
+        'color',
+        MUTED_ON_BEIGE,
+      );
+      expect((await lookOf(BOB)).edge).toBe('none');
+    });
+  }
 
   test('a sort is in the address, and a reload keeps it', async ({
     authenticatedPage: page,

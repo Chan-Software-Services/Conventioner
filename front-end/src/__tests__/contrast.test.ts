@@ -9,6 +9,10 @@ const AA_NORMAL = 4.5;
 const DESIGN_SYSTEM = readFileSync(resolvePath(process.cwd(), '../docs/design-system.md'), 'utf8');
 
 const VENDORS_VIEW = readFileSync(resolvePath(process.cwd(), 'src/views/VendorsView.vue'), 'utf8');
+const PAYMENTS_VIEW = readFileSync(
+  resolvePath(process.cwd(), 'src/views/PaymentsView.vue'),
+  'utf8',
+);
 
 const tokenHex = (name: string): string =>
   `#${resolve(name)
@@ -684,38 +688,28 @@ describe('the focus halo measures what the design system states', () => {
   });
 });
 
-describe("the open payment's row is legible on its tint", () => {
-  const tint = resolve('--mm-chip-positive');
-
-  for (const ink of ['--mm-black', '--mm-text-muted-on-beige']) {
-    it(`${ink} is legible on the open payment's row`, () => {
-      expect(contrast(inkOn(ink, tint), tint)).toBeGreaterThanOrEqual(AA_NORMAL);
-    });
-  }
-
-  it('--mm-text-muted is not, so the row swaps it', () => {
-    expect(contrast(inkOn('--mm-text-muted', tint), tint)).toBe(4.27);
-  });
-});
-
-describe("the open vendor's row is legible on every ground it takes", () => {
-  const grounds = [
-    ...VENDORS_VIEW.matchAll(
-      /\.vendor-row--open \.vendor-row-button[^{]*\{[^}]*background:\s*var\((--[\w-]+)\)/g,
-    ),
-  ].map((rule) => rule[1]);
+describe.each([
+  {
+    row: "the open vendor's row",
+    view: VENDORS_VIEW,
+    rule: /\.vendor-row--open \.vendor-row-button[^{]*\{[^}]*background:\s*var\((--[\w-]+)\)/g,
+  },
+  {
+    row: "the open payment's row",
+    view: PAYMENTS_VIEW,
+    rule: /\.payments-row--open(?::hover)?\s*\{[^}]*background:\s*var\((--[\w-]+)\)/g,
+  },
+])('$row is legible on every ground it takes', ({ view, rule }) => {
+  const grounds = [...view.matchAll(rule)].map((found) => found[1]);
 
   it('its grounds are the on ones', () => {
-    expect(grounds).toContain('--on-fill');
-    expect(grounds.every((ground) => ground.startsWith('--on-fill'))).toBe(true);
+    expect(grounds).toEqual(['--on-fill', '--on-fill-hover']);
   });
 
-  for (const ground of grounds) {
-    it(`its muted lines are legible on ${ground}`, () => {
-      const fill = resolve(ground);
-      expect(contrast(inkOn('--mm-text-muted-on-beige', fill), fill)).toBeGreaterThanOrEqual(
-        AA_NORMAL,
-      );
-    });
-  }
+  it.each(grounds)('its muted lines are legible on %s', (ground) => {
+    const fill = resolve(ground);
+    expect(contrast(inkOn('--mm-text-muted-on-beige', fill), fill)).toBeGreaterThanOrEqual(
+      AA_NORMAL,
+    );
+  });
 });

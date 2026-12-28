@@ -411,6 +411,18 @@ describe('a mark', () => {
     ['a hovered market', 'views/MarketsView.vue', '.previously-opened:hover', MARKED_EDGE],
     ['a hovered vendor', 'views/VendorsView.vue', '.vendor-row-button:hover', MARKED_EDGE],
     [
+      "the open payment's row",
+      'views/PaymentsView.vue',
+      '.payments-row--open',
+      { background: 'var(--on-fill)', outline: '1px solid var(--mark)' },
+    ],
+    [
+      "the open payment's row under the pointer",
+      'views/PaymentsView.vue',
+      '.payments-row--open:hover',
+      { background: 'var(--on-fill-hover)' },
+    ],
+    [
       "the vendor list's spinner",
       'views/VendorsView.vue',
       '.spinner',

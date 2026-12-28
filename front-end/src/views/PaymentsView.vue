@@ -674,7 +674,13 @@ const nobodyShown = computed(() => {
 }
 
 .payments-row--open {
-  background: var(--mm-chip-positive);
+  background: var(--on-fill);
+  outline: 1px solid var(--mark);
+  outline-offset: -1px;
+}
+
+.payments-row--open:hover {
+  background: var(--on-fill-hover);
 }
 
 .payments-row--open .chip {
