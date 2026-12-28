@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect, TEST_USER, BACKEND_URL, ApplicationFormPage } from './fixtures';
 import { sweep } from './helpers/contrastSweep';
-import { UPCOMING_YEAR } from './helpers/finishStartedPlan';
+import { UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS } from './helpers/finishStartedPlan';
 import { seedApplication } from './helpers/seedApplication';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { marketScreenPath, marketSetupPath } from './helpers/marketScreens';
@@ -486,7 +486,7 @@ test.describe('a question of every answer the file gave', () => {
     const flow = new StartFromCsvPage(page);
     await flow.open(marketId);
     await flow.chooseFile(GRID);
-    await flow.answerYear(UPCOMING_YEAR['five-day-grid']);
+    await flow.answerYear(UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS['five-day-grid']);
     await flow.row(SELLS).getByTestId('proposal-row-keep-all').click();
     await flow.confirm.click();
     await expect(page).toHaveURL(marketSetupPath(marketId, 'form'));

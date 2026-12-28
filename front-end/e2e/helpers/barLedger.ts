@@ -1,11 +1,5 @@
 import type { Locator } from '@playwright/test';
 
-/**
- * How a `BarLedger` row lays out its answer, as a reader sees it (T201): its label, bar and count on
- * one line, the bar between the two, in a card wider than 32rem; the bar under the label and the
- * count in a narrower one; or neither, which is a fault. The row is the element carrying the
- * ledger's `testid`, its parts `<testid>-label`, `<testid>-bar` and `<testid>-count`.
- */
 export async function rowLayout(row: Locator): Promise<'one line' | 'stacked' | 'neither'> {
   return row.evaluate((element) => {
     const testid = element.getAttribute('data-testid');

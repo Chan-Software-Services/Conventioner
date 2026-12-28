@@ -22,15 +22,6 @@ import { ApplicationFormPage } from './pages/ApplicationFormPage';
 import { LayoutPage } from './pages/LayoutPage';
 import { UpdateInfoDialog } from './pages/UpdateInfoDialog';
 
-/**
- * Every select draws the app's own chevron (F06 of the 2026-11-02 walk): `.field--select`, read off
- * the component library's primitives entry, whose panels hold each state of it. No sign-in, no
- * seed. A browser lays out what a stylesheet test cannot, so this measures what comes to the page:
- * the computed look, and that the files named really load. Then the screens whose selects had a
- * look of their own until they moved onto it, and what each kept: `everySelectWearsThePrimitive`
- * holds the class from the source, and this holds what a browser makes of the likeliest to drift.
- */
-
 const STATES = [
   { panel: 'Select: empty', file: '/icons/select-chevron.svg', disabled: false },
   { panel: 'Select: filled', file: '/icons/select-chevron.svg', disabled: false },
@@ -64,7 +55,6 @@ const lookOf = (select: Locator) =>
     };
   });
 
-/** The image a computed `background-image` names, by its path, so an origin does not matter. */
 const pathOf = (backgroundImage: string): string =>
   new URL(/^url\("(.+)"\)$/.exec(backgroundImage)?.[1] ?? 'about:blank').pathname;
 
@@ -120,7 +110,6 @@ test.describe('a select in forced colours', () => {
 const CHEVRON = '/icons/select-chevron.svg';
 const CHEVRON_DISABLED = '/icons/select-chevron-disabled.svg';
 
-/** The primitive's look on a select out on a screen, for a scoped rule that out-ranked it. */
 async function expectTheChevron(select: Locator, file = CHEVRON): Promise<void> {
   await expect(select).toBeVisible({ timeout: 15000 });
   const look = await lookOf(select);
@@ -135,21 +124,24 @@ const WINDOWS = [
   { name: 'at 390', desk: false, use: PHONE_AND_DESK[0].use },
 ] as const;
 
-/** A Section setup row, its location's name as long as an organizer's own is likely to be. */
-const LOCATION = 'Example Hall East';
+const LOCATION_AS_LONG_AS_A_REAL_ONE = 'Example Hall East';
 const TIER = 'Gold';
 const PLAN_WITH_A_SECTION = {
   priority: [],
   marketDates: [{ date: PLAN_DATES[0] }],
   tiers: [{ id: 0, name: TIER }],
-  locations: [{ name: LOCATION }],
+  locations: [{ name: LOCATION_AS_LONG_AS_A_REAL_ONE }],
   sections: [
-    { name: 'Section A', location: { name: LOCATION }, tier: { id: 0, name: TIER }, count: 31 },
+    {
+      name: 'Section A',
+      location: { name: LOCATION_AS_LONG_AS_A_REAL_ONE },
+      tier: { id: 0, name: TIER },
+      count: 31,
+    },
   ],
   assignmentOptions: { maxAssignmentsPerVendor: null, maxHalfTableProportionPerSection: null },
 };
 
-/** A question the form asks with a select, and the vendor whose answer to it the prices read. */
 const SELECT_KEY = 'selling';
 const SELECT_FIELD = {
   key: SELECT_KEY,
@@ -163,7 +155,6 @@ const VENDOR = 'e2e-select-vendor@example.com';
 const CODE = '246810';
 const EDITOR = { email: 'e2e-select-editor@example.com', password: 'e2epassword123' };
 
-/** Sign a new vendor in on the market's page, on an address of its own, and land on the form. */
 async function applyAsAVendor(page: Page, marketId: string, marketSlug: string) {
   const vendor = anApplicantEmail('e2e-select-vendor');
   const vendorPage = new VendorPage(page);
@@ -181,7 +172,6 @@ const seedTheFormsMarket = (request: APIRequestContext) =>
     fields: [SELECT_FIELD],
   });
 
-/** A market in Assignment whose prices read the select, so an Editor reads the answer locked. */
 async function seedALockedAnswer(request: APIRequestContext): Promise<string> {
   const prices = [
     { tier: 'Gold', cents: 3000 },
@@ -245,16 +235,14 @@ for (const size of WINDOWS) {
       const tier = page.getByTestId('setup-section-tier-select-0');
       await expectTheChevron(location);
       await expectTheChevron(tier);
-      await expect(location.locator('option:checked')).toHaveText(LOCATION);
+      await expect(location.locator('option:checked')).toHaveText(LOCATION_AS_LONG_AS_A_REAL_ONE);
       await expect(tier.locator('option:checked')).toHaveText(TIER);
 
-      // A pill is for chips: this is the control's own radius.
       const radius = (select: Locator) =>
         select.evaluate((element) => getComputedStyle(element).borderRadius);
       expect(await radius(location)).toBe(await radius(tier));
       expect(await radius(location)).not.toBe('999px');
 
-      // The row's other fields sit on the same centre line.
       const middle = async (control: Locator) => {
         const box = (await control.boundingBox())!;
         return box.y + box.height / 2;
@@ -269,7 +257,6 @@ for (const size of WINDOWS) {
       }
 
       if (size.desk) {
-        // The whole of each name, against the room the chevron leaves.
         for (const select of [location, tier]) {
           const fit = await select.evaluate((element: HTMLSelectElement) => {
             const style = getComputedStyle(element);
@@ -344,8 +331,6 @@ for (const size of WINDOWS) {
   });
 }
 
-/** The form builder and a layout's calibration are edited at a desk (the layout is read on a
- * phone, T257), so they are walked at a desk's width. */
 test.describe('the editors, at a desk', () => {
   test.use(WINDOWS[0].use);
 
@@ -383,7 +368,6 @@ test.describe('the editors, at a desk', () => {
     }
     expect((await type.boundingBox())!.height).toBeCloseTo(28, 1);
 
-    // The preview's, muted, as tall as the preview's other fields.
     await form.openStep('preview');
     const preview = form.previewField(SELECT_KEY).locator('select');
     await expectTheChevron(preview, CHEVRON_DISABLED);
@@ -410,7 +394,6 @@ test.describe('the editors, at a desk', () => {
           color: style.borderTopColor,
           radius: style.borderRadius,
           background: style.backgroundColor,
-          // To a tenth of a pixel: CI's layout can read 36 as 36.00003, a flake and no difference.
           height: Math.round(element.getBoundingClientRect().height * 10) / 10,
           paddingLeft: style.paddingLeft,
         };

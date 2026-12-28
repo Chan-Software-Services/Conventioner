@@ -7,19 +7,8 @@ import {
   type OrganizationPlace,
 } from './invitations';
 
-/**
- * A role on a market and a place in an organization, given as the app gives them (ADR 0047): an
- * invitation sent through the session `request` holds (the seed's owner, or whoever may give it),
- * then accepted by the person on a request context of their own. No route places a person without
- * their acceptance, so a spec gives every role and place through these.
- *
- * The person must already have an account they sign in to with `password`: `ensureVerifiedUser`
- * makes one. A person who already has a role on the market, or a place in the organization, is the
- * spec's mistake, and the invitation's refusal fails the call with the server's words.
- */
 type Person = { email: string; password: string };
 
-/** Give `person` `role` on the market whose `id` (its uuid) is `marketId`. */
 export async function grantMarketRole(
   request: APIRequestContext,
   marketId: string,
@@ -30,7 +19,6 @@ export async function grantMarketRole(
   await acceptInvitation(person, marketId);
 }
 
-/** Give `person` `place` in the organization `orgId`. */
 export async function placeInOrganization(
   request: APIRequestContext,
   orgId: string,
@@ -41,14 +29,6 @@ export async function placeInOrganization(
   await acceptInvitation(person, orgId);
 }
 
-/**
- * Make `person` an admin of the organization, as its owner, whose session `request` carries.
- *
- * An organization's admins run its markets (T15), so this makes them Admin on every market the
- * organization holds. Idempotent across runs, so the organization is read first: an admin already
- * is left as they are, a member is made an admin by the place change their row's "Make admin"
- * sends, and anyone else is invited and accepts. A step that fails throws with the server's words.
- */
 export async function ensureOrganizationAdmin(
   request: APIRequestContext,
   baseURL: string,

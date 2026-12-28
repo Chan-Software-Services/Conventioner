@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { StartFromCsvPage } from './pages/StartFromCsvPage';
 import { MarketSetupPage } from './pages/MarketSetupPage';
-import { UPCOMING_YEAR } from './helpers/finishStartedPlan';
+import { UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS } from './helpers/finishStartedPlan';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { marketSetupPath } from './helpers/marketScreens';
 
@@ -32,7 +32,7 @@ async function draftFromTheFile(page: import('@playwright/test').Page, marketId:
   const flow = new StartFromCsvPage(page);
   await flow.open(marketId);
   await flow.chooseFile(FILE);
-  await flow.answerYear(UPCOMING_YEAR['five-day-grid']);
+  await flow.answerYear(UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS['five-day-grid']);
   await flow.confirm.click();
   await expect(page).toHaveURL(marketSetupPath(marketId, 'form'));
 }

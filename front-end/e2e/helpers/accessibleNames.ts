@@ -1,13 +1,5 @@
 import type { Page } from '@playwright/test';
 
-/**
- * The form controls on screen that nothing names (E26/F10/S03).
- *
- * A control's name is what a screen reader says for it: its `aria-labelledby` text, its
- * `aria-label`, its `<label>`, or its `title`. A placeholder is not counted - it goes the moment
- * someone types, which is how the plan's name fields and the sign-in code came to be announced as
- * nothing at all (bug 44). Controls under an `inert` subtree, and ones not drawn, are not on screen.
- */
 export async function namelessControls(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const drawn = (el: Element) => {

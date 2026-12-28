@@ -8,16 +8,6 @@ import { savePlan } from './helpers/savePlan';
 import { marketScreenPath } from './helpers/marketScreens';
 import { mongoEval } from './helpers/mongo';
 
-/**
- * A payment reminder is one export (E42/F01/S04).
- *
- * Four vendors on a priced market, one in each payment state: Alice holds Gold on both days and
- * has paid nothing (owes $70), Dave holds Gold one day and has paid $10 (owes $25), Bob has paid
- * his $35 in full, and Carol paid $30 for a $15 half table (paid $15 more than owed). Exporting
- * "Owes" with name, email and the amount still owed gives exactly the vendors whose Payment tab
- * reads "Owes", each with what it says they owe, and exactly the Payments page's "Owes" list
- * (E44/F02/S01).
- */
 const SECOND_DATE = '2099-05-08';
 const GOLD = { id: 1, name: 'Gold' };
 const SILVER = { id: 2, name: 'Silver' };
@@ -104,7 +94,6 @@ async function fourVendorsInEachState(request: APIRequestContext): Promise<strin
   return marketId;
 }
 
-/** What a vendor's Payment tab says of their balance: "Owes $70.00", "Paid in full", ... */
 async function paymentTabBalance(page: Page, marketId: string, email: string): Promise<string> {
   const query = new URLSearchParams({ vendor: email, vendorTab: 'payment' });
   await page.goto(`${marketScreenPath(marketId, 'vendors')}?${query.toString()}`);
@@ -145,7 +134,6 @@ test('exporting "Owes" gives exactly the vendors whose Payment tab says they owe
   );
   expect(Object.fromEntries(exported)).toEqual({ [ALICE]: '$70.00', [DAVE]: '$25.00' });
 
-  // Each vendor's own Payment tab, the account the file was read from.
   const owing = new Map<string, string>();
   for (const email of [ALICE, BOB, CAROL, DAVE]) {
     const balance = await paymentTabBalance(page, marketId, email);
@@ -153,9 +141,6 @@ test('exporting "Owes" gives exactly the vendors whose Payment tab says they owe
   }
   expect(owing).toEqual(exported);
 
-  // And the Payments page's "Owes" list, which reads the same state the export's filter does: the
-  // same vendors, each owing what the file says. Every vendor here has applied, so the page, which
-  // lists whoever holds a line or a payment, and the file, which lists applications, agree.
   await page.goto(`${marketScreenPath(marketId, 'payments')}?show=owes`);
   const listed = page.getByTestId('payments-row');
   await expect(listed).toHaveCount(exported.size, { timeout: 15000 });
@@ -187,8 +172,6 @@ test('a refund due reads "-$15.00" in the file, to the cent and a number to a sp
   await dialog.column('stillOwed').check();
   await expect(dialog.summary).toHaveText('1 vendor, 3 columns');
 
-  // Carol paid $30.00 for a $15.00 half table. The cell is the file's own bytes: a hyphen-minus
-  // before the "$", which Google Sheets and Excel read as minus 15, never the minus sign U+2212.
   const { text } = await dialog.download();
   const [header, carol, ...rest] = text.slice(1).trim().split(/\r?\n/);
   expect(header).toBe('Name,Email,Still owed');

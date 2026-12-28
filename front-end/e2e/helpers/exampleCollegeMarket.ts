@@ -4,12 +4,6 @@ import { SEED_MARKET_DATE, ensureTestOrgAuthenticated, loginViaApi } from './see
 import { uniqueMarketName } from './uniqueName';
 import { saveApplicationForm } from './saveApplicationForm';
 
-/**
- * The Example College market: Gold and Silver on two dates, and the form's two questions its price
- * groups read, whether the vendor is a student or alumni and which clubs they are in. The table
- * of three groups and "Everyone else" is one configuration of the general Pricing card
- * (E43/F01/S02); the code names none of its questions.
- */
 export const SECOND_DATE = '2099-05-08';
 const GOLD = { id: 1, name: 'Gold' };
 const SILVER = { id: 2, name: 'Silver' };
@@ -51,7 +45,6 @@ const FORM = {
   ],
 };
 
-/** The groups as an organizer enters them on the card: a name, its conditions, Gold and Silver. */
 export const EXAMPLE_GROUPS = [
   {
     name: 'Example College student + club member',
@@ -76,7 +69,6 @@ export const EXAMPLE_GROUPS = [
   },
 ];
 
-/** The card as the plan's write stores it: each group's prices in cents, "Everyone else" $35 and $30. */
 export const EXAMPLE_PRICING = {
   currency: 'CAD',
   halfTablePercent: 50,
@@ -94,8 +86,6 @@ export const EXAMPLE_PRICING = {
   ],
 };
 
-/** A draft market on the vendors' own page, with Gold and Silver and the Example College form's
- *  questions, and no prices yet. */
 export async function seedExampleMarket(
   request: APIRequestContext,
   baseURL: string,
@@ -119,7 +109,6 @@ export async function seedExampleMarket(
   expect(created.ok(), `create the market: ${await created.text()}`).toBeTruthy();
   const { market_id: marketId } = (await created.json()) as { market_id: string };
   await saveApplicationForm(request, baseURL, marketId, FORM);
-  // And its review setup decided (T206): Review waits on it.
   await decideReviewSetup(request, baseURL, marketId);
   return { marketId, name };
 }

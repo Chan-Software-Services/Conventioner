@@ -20,6 +20,7 @@ describes:
   - back-end/app.py#vendor_undo_check_out
   - back-end/app.py#verify_attendance_indexes
   - back-end/migrations/add_check_outs_from_sheet.py
+  - front-end/e2e/helpers/pdfText.ts
   - front-end/e2e/one-record-for-a-vendors-day.spec.ts
   - front-end/src/App.vue#fitsAPhone
   - front-end/src/components/DoorCodeScreen.vue
@@ -309,6 +310,7 @@ The date and the count are each set to weight 600 on their own `span`, not on th
 It is teleported to `body`, beside the app, and its print rules sit in its scoped block, as the door code's do (below); only the rule hiding the app is global, and it holds only while the door code's screen is not open, so that screen's poster still prints alone.
 [The rail](market-guide.md) asks for it: "Print each day's roster, then check vendors in at the door."; the page has no note of its own (T466).
 `aRosterPrintsWhole.test.ts` holds the sheet with a filter and a search on, `AttendanceStatusView.test.ts` the button and that no note shows, and [`the-roster-prints.spec.ts`](../../../front-end/e2e/the-roster-prints.spec.ts) the sheet under print emulation at 1440: the app hidden, every vendor of the day with a filter on, nothing past the page's width, and a Letter and an A4 PDF whose first page opens on the market's name (read by `e2e/helpers/pdfText.ts`).
+[`pdfText.ts`](../../../front-end/e2e/helpers/pdfText.ts)'s `pdfPagesText` reads just enough of Chromium's format, each page's Flate-compressed content stream and its fonts' `ToUnicode` CMaps, and gives a page's text with its whitespace taken out, since a space may be a glyph or only a gap the text is moved by, so a spec takes the whitespace out of what it looks for too.
 happy-dom has no `window.print`, so `AttendanceStatusView.test.ts` stubs it to see the button call it.
 
 **The page words each roster state** (T318).

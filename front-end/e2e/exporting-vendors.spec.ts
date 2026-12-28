@@ -5,13 +5,6 @@ import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 import { approvedVendorApplication, insertApplications } from './helpers/seedApplication';
 import { SEED_MARKET_DATE } from './helpers/seeds';
 
-/**
- * Exporting the vendors a page shows (E42/F01/S01).
- *
- * One table and two vendors who each want a whole one, so the run places one and leaves the other
- * unassigned; and a rejected applicant, who is listed but never unassigned. "Unassigned only" then
- * Export opens on that filter, previews only the unassigned vendor, and downloads exactly them.
- */
 test('Export opens on "Unassigned only" and downloads exactly the unassigned vendors', async ({
   authenticatedPage: page,
   request,
@@ -55,7 +48,6 @@ test('Export opens on "Unassigned only" and downloads exactly the unassigned ven
   await expect(dialog.previewRows).toHaveCount(1);
   await expect(dialog.previewRows.first()).toContainText(unassigned);
 
-  // The columns in the order put: the address first, the ticked ones heading the list.
   await dialog.moveUp('email');
   await expect(dialog.previewHeader).toHaveText(/^Email\s*Name\s*Status$/);
 

@@ -9,20 +9,9 @@ import { transitionMarket } from './helpers/seedPhaseMarket';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { MarketsPage } from './pages/MarketsPage';
 
-/**
- * Finding a market on the Markets page (E25/F01/S01): search as you type, an organization, phases
- * and an order, applied together and held in the page's address.
- *
- * A user of its own, so the list is exactly the markets seeded here rather than whatever the
- * shared test user has gathered from every other spec. Thirteen of them, since the search is drawn
- * only past 12 (T223): nine spares in an organization of their own, with no dates, so they come
- * last in the date order and stay out of every narrowed list here.
- */
-
 const RUN = Date.now();
 const USER = { email: `e2e-finder-${RUN}@example.com`, password: 'FinderPass123!' };
 
-/** A calendar day `offset` days from the viewer's today, so the upcoming/past split never rots. */
 function dayFromToday(offset: number): string {
   const d = new Date();
   d.setDate(d.getDate() + offset);
@@ -64,7 +53,6 @@ async function createMarket(
   name: string,
   dates: string[],
 ): Promise<string> {
-  // Vendors apply on its page, so opening applications is its way into the stage (E38/F04/S01).
   const { marketId } = await seedDraftMarket(request, BACKEND_URL, USER.email, USER.password, {
     name,
     organizationId,
@@ -79,7 +67,6 @@ const CAFE = `Café Latest ${RUN}`;
 const WINTER = `Winter Market ${RUN}`;
 const ATTIC = `Attic Sale ${RUN}`;
 const SPARES = Array.from({ length: 9 }, (_, i) => `Spare ${i + 1} ${RUN}`);
-/** Every market, in the date order: the four, then the spares by name. */
 const ALL = [TEST_FAIR, CAFE, WINTER, ATTIC, ...SPARES];
 
 test.describe('Finding a market', () => {
@@ -97,8 +84,6 @@ test.describe('Finding a market', () => {
     const winter = await createMarket(request, orgB, WINTER, [dayFromToday(-60)]);
     await createMarket(request, orgA, ATTIC, []);
 
-    // Applications open needs a form that asks something; the plan's dates are essential
-    // questions, so that alone is a form.
     await decideReviewSetup(request, BACKEND_URL, cafe);
     await transitionMarket(request, BACKEND_URL, USER.email, cafe, 'applications');
     await transitionMarket(request, BACKEND_URL, USER.email, winter, 'archived');
@@ -114,7 +99,6 @@ test.describe('Finding a market', () => {
     const markets = new MarketsPage(page);
     await markets.goto();
 
-    // Market date by default: soonest upcoming, then past, then no dates.
     await markets.expectNames(ALL);
     await expect(markets.resultCount).toHaveText('13 markets');
 
@@ -125,14 +109,11 @@ test.describe('Finding a market', () => {
     await expect(markets.resultCount).toHaveText('2 of 13 markets');
     await expect(page).toHaveURL(/[?&]q=tes(&|$)/);
 
-    // Accents and case do not count.
     await markets.searchInput.fill('CAFE');
     await markets.expectNames([CAFE]);
     await markets.searchInput.fill('');
     await markets.expectNames(ALL);
 
-    // An organization with no markets is still offered, and says so rather than "No markets found".
-    // Clear filters clears all three at once, with text in the box as well as without.
     await markets.orgSelect.selectOption({ label: `Finder Empty ${RUN}` });
     await markets.phaseToggle('draft').click();
     await markets.searchInput.fill('fair');
@@ -144,7 +125,6 @@ test.describe('Finding a market', () => {
     await expect(markets.pressedPhases).toHaveCount(0);
     await expect(page).toHaveURL(/\/markets$/);
 
-    // Organization + phase + sort together.
     await markets.orgSelect.selectOption({ label: `Finder North ${RUN}` });
     await markets.expectNames([TEST_FAIR, CAFE, ATTIC]);
     await markets.phaseToggle('draft').click();
@@ -161,7 +141,6 @@ test.describe('Finding a market', () => {
     await markets.searchInput.fill('e');
     await markets.expectNames([ATTIC, CAFE, TEST_FAIR]);
 
-    // Opening a market and coming Back returns to the same narrowed, ordered list.
     await markets.openMarket(CAFE);
     await expect(page).toHaveURL(/\/markets\/[^/?]+/);
     await page.goBack();
@@ -170,18 +149,15 @@ test.describe('Finding a market', () => {
     await expect(markets.searchInput).toHaveValue('e');
     await expect(markets.phaseToggle('draft')).toHaveAttribute('aria-pressed', 'true');
 
-    // And so does a reload.
     await page.reload();
     await markets.expectNames([ATTIC, CAFE, TEST_FAIR]);
 
-    // Letting the last phase go lets every phase back in: nothing pressed means all.
     await markets.phaseToggle('draft').click();
     await expect(markets.pressedPhases).toHaveCount(1);
     await markets.phaseToggle('applications').click();
     await expect(markets.pressedPhases).toHaveCount(0);
     await markets.expectNames([ATTIC, CAFE, TEST_FAIR]);
 
-    // By keyboard too, and focus stays on the toggle while the list narrows and comes back.
     await markets.phaseToggle('draft').press('Enter');
     await expect(markets.phaseToggle('draft')).toHaveAttribute('aria-pressed', 'true');
     await markets.expectNames([ATTIC, TEST_FAIR]);
@@ -200,8 +176,6 @@ test.describe('Finding a market', () => {
     await expect(markets.sortSelect).toHaveValue('date');
   });
 
-  // No market reaches Offers, so the filter offers the stages the rail draws, and an old bookmark
-  // that names it opens onto every market with no phase pressed (E38/F15/S03).
   test('the phase filter offers only the phases a market can reach', async ({ page }) => {
     const markets = new MarketsPage(page);
     await markets.goto('?phase=offers');
@@ -217,8 +191,6 @@ test.describe('Finding a market', () => {
     ]);
   });
 
-  // The way to the market an organizer runs from the door on a phone (T142). The 1000px floor had
-  // it scrolling sideways here, its dialogs off screen under a phone's own emulation.
   test.describe('on a phone', () => {
     test.use({
       viewport: { width: 390, height: 844 },
@@ -227,7 +199,6 @@ test.describe('Finding a market', () => {
       deviceScaleFactor: 3,
     });
 
-    /** The window as the page lays itself out in it, and the page's own width. */
     const widths = (page: Page) =>
       page.evaluate(() => ({
         layout: window.innerWidth,
@@ -235,7 +206,6 @@ test.describe('Finding a market', () => {
         zoom: window.visualViewport?.scale ?? 1,
       }));
 
-    /** A box wholly inside the 390px window. */
     async function expectInside(locator: Locator, what: string): Promise<void> {
       const box = await locator.boundingBox();
       expect(box, `${what} is drawn`).not.toBeNull();

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect, TEST_USER, BACKEND_URL, ApplicationFormPage } from './fixtures';
 import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
 import { StartFromCsvPage } from './pages/StartFromCsvPage';
-import { finishStartedPlan, UPCOMING_YEAR } from './helpers/finishStartedPlan';
+import { finishStartedPlan, UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS } from './helpers/finishStartedPlan';
 import { CsvImportPage } from './pages/CsvImportPage';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { decideReviewSetup } from './helpers/decideReviewSetup';
@@ -159,7 +159,7 @@ test.describe('Draft this market from a Google Form', () => {
     const flow = new StartFromCsvPage(page);
     await flow.open(marketId);
     await flow.chooseFile(join(CORPUS, `${file}.csv`));
-    await flow.answerYear(UPCOMING_YEAR[file]);
+    await flow.answerYear(UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS[file]);
 
     // Said on the proposal, where the organizer decides - not discovered at the import.
     const limit = flow.notAsked.filter({ hasText: 'Number of dates you want' });
@@ -205,7 +205,7 @@ test.describe('Draft this market from a Google Form', () => {
     const flow = new StartFromCsvPage(page);
     await flow.open(marketId);
     await flow.chooseFile(join(CORPUS, 'five-day-grid.csv'));
-    await flow.answerYear(UPCOMING_YEAR['five-day-grid']);
+    await flow.answerYear(UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS['five-day-grid']);
 
     const selling = flow.row('What do you plan to sell at the fair?');
     // Only the organizer makes a question required (E33/F02/S01); this one is, as it was on the form.
@@ -257,7 +257,7 @@ test.describe('Draft this market from a Google Form', () => {
     const flow = new StartFromCsvPage(page);
     await flow.open(marketId);
     await flow.chooseFile(join(CORPUS, 'five-day-grid.csv'));
-    await flow.answerYear(UPCOMING_YEAR['five-day-grid']);
+    await flow.answerYear(UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS['five-day-grid']);
     const sellingRow = flow.row('What do you plan to sell at the fair?');
     // Only the organizer makes a question required (E33/F02/S01); this one is, as it was on the form.
     await sellingRow.getByTestId('proposal-row-required').check();
@@ -429,7 +429,7 @@ test.describe('Draft this market from a Google Form', () => {
     const flow = new StartFromCsvPage(page);
     await flow.open(marketId);
     await flow.chooseFile(join(CORPUS, 'five-day-grid.csv'));
-    await flow.answerYear(UPCOMING_YEAR['five-day-grid']);
+    await flow.answerYear(UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS['five-day-grid']);
     await page.getByTestId('proposal-confirm').click();
 
     // Landed on the form, with the organizer's own questions in the file's order.

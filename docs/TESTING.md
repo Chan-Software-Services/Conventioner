@@ -3,6 +3,7 @@ layer: implementation
 kind: testing
 describes:
   - back-end/tests/conftest.py
+  - front-end/e2e/helpers/fakeDiscord.ts
   - front-end/playwright.config.ts
   - front-end/src/__tests__/helpers/componentSources.ts
   - front-end/src/__tests__/proposalLedger.test.ts
@@ -495,6 +496,7 @@ back-end so `./scripts/seed_fixture.sh` and Playwright can register users withou
 real Turnstile token. On the front-end, `HumanCheck` renders nothing and gives a placeholder
 token when `VITE_TURNSTILE_SITE_KEY` is unset (as in test/dev builds), so the flow
 still reaches the back-end where the `DISABLE_CAPTCHA` bypass applies.
+A test that asks for a vendor's code over the API sends that same placeholder as `captcha_token`, `HUMAN_CHECK_TOKEN` in `front-end/e2e/helpers/humanCheck.ts`, unless the missing token is what it tests.
 
 In the back-end suite, every test outside `tests/real_mongo/` runs with the autouse `human_check` fixture
 (`back-end/tests/conftest.py`) in place of `captcha_passes`: it passes any non-empty token and
@@ -529,6 +531,7 @@ With `DISCORD_FAKE=true`, the bot client's requests are answered by [`back-end/d
 Like the two above, it is honoured only under `ALLOW_INSECURE_LOCAL_DEV` and forwarded by `docker-compose.yml`; the CI e2e job and `scripts/nm-test.sh` set it, and a worktree's stack defaults it to `true` (pass `DISCORD_FAKE=false` to use real Discord values).
 The primary checkout's plain `docker compose up` does not, so export it there too, or those specs find no "Check Discord" or "Give roles" and say so.
 Connecting through the card skips Discord's approval screen under it, and connects the first fake server.
+A spec about the check writes the market's connection itself instead, to a server of its own, with `connectToFakeDiscord` in `fakeDiscord.ts`, which also adds the form's Discord username question and chooses it.
 "Give roles" gives a role there too: the grant lands on the member in that collection, refused as Discord refuses one (a member not in the server, a role it lacks, or one at or above the bot's own).
 
 ### The usage limits

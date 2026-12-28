@@ -8,20 +8,12 @@ import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { VendorExportDialog } from './pages/VendorExportDialog';
 import { putVerdict } from './helpers/putVerdict';
 
-/** The address column of a downloaded file's rows, its header left out. */
 function emailsIn(text: string): string[] {
   const lines = text.slice(1).trim().split(/\r?\n/);
   expect(lines[0]).toBe('Name,Email,Status');
   return lines.slice(1).map((line) => line.split(',')[1] ?? '');
 }
 
-/**
- * Exporting the review's lists from the Applications tab (E42/F01/S03).
- *
- * In review, two approved applicants, one rejected, one open, one the organizer follows up and one
- * nobody does yet. The All view's "Approved" then Export opens the vendor export on the approved,
- * and the file holds exactly them; "Needs follow-up" with Mine exports only the organizer's own.
- */
 test('Export from the All view opens on its filter and Mine, and downloads exactly them', async ({
   authenticatedPage: page,
   request,
@@ -54,7 +46,6 @@ test('Export from the All view opens on its filter and Mine, and downloads exact
 
   await all.exportButton.click();
   await expect(dialog.window).toBeVisible();
-  // A vendor added by hand is approved in the All view, so the export keeps them too.
   await expect(dialog.filtersSummary).toHaveText('Status: Approved, Added by hand');
   await expect(dialog.summary).toHaveText('2 vendors, 3 columns');
   await dialog.showFilters();

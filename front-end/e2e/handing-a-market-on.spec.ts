@@ -9,16 +9,6 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { withUser } from './helpers/withUser';
 import { PHONE_AND_DESK, inTheWindow } from './helpers/phoneWindow';
 
-/**
- * A market's Owner transfers its ownership (T283, T315).
- *
- * A market has one Owner, the only person who may delete it, give and take Admin roles and change
- * who may do what, and there was no way to pass that on. Manage market now gives its Owner
- * "Transfer ownership": a dialog finds someone with access by part of their address, says what they gain
- * and what the Owner keeps, and confirmed, makes them the Owner and the Owner an Admin. The section
- * goes, Users with access shows both roles, the History says it, and the new Owner, signing in,
- * finds Delete market and the section theirs.
- */
 const PASSWORD = 'e2ehandon123';
 const ADMIN = 'e2e-hand-on-admin@example.com';
 const EDITOR = 'e2e-hand-on-editor@example.com';
@@ -27,11 +17,6 @@ test.beforeAll(() => {
   for (const email of [ADMIN, EDITOR]) ensureVerifiedUser(email, PASSWORD);
 });
 
-/**
- * A draft market of the test user's, in an organization of its own so no other spec's people stand
- * in its list, with `ADMIN` its Admin and `EDITOR` its Editor. The test user owns that organization,
- * so on the market it is an Admin through it once the market's ownership is transferred.
- */
 async function seed(
   request: APIRequestContext,
 ): Promise<{ marketName: string; organizationName: string }> {
@@ -88,7 +73,6 @@ for (const size of PHONE_AND_DESK) {
         await window.expectFits(page, 'Manage market');
       }
 
-      // Asked first: whom to, found by part of their address, and nothing until one is chosen.
       await window.press(manage.handOnButton);
       await expect(
         page.getByRole('dialog', { name: `Transfer ownership of ${marketName}` }),
@@ -129,7 +113,6 @@ for (const size of PHONE_AND_DESK) {
         `${me} transferred ownership of the market to ${ADMIN}, and stays on it as an Admin`,
       );
 
-      // The server holds it: the new Owner, signing in, may delete it and transfer its ownership.
       await withUser(
         browser,
         ADMIN,
