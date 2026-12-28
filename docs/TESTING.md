@@ -495,7 +495,7 @@ back-end so `./scripts/seed_fixture.sh` and Playwright can register users withou
 real Turnstile token. On the front-end, `HumanCheck` renders nothing and gives a placeholder
 token when `VITE_TURNSTILE_SITE_KEY` is unset (as in test/dev builds), so the flow
 still reaches the back-end where the `DISABLE_CAPTCHA` bypass applies.
-A test that asks for or checks a vendor's code over the API sends that same placeholder as `captcha_token`: `HUMAN_CHECK_TOKEN` in `front-end/e2e/helpers/humanCheck.ts`.
+A test that asks for a vendor's code over the API sends that same placeholder as `captcha_token`, `HUMAN_CHECK_TOKEN` in `front-end/e2e/helpers/humanCheck.ts`, unless the missing token is what it tests.
 
 In the back-end suite, every test outside `tests/real_mongo/` runs with the autouse `human_check` fixture
 (`back-end/tests/conftest.py`) in place of `captcha_passes`: it passes any non-empty token and
