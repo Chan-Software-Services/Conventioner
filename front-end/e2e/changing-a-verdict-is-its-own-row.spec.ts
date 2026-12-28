@@ -10,13 +10,6 @@ import { withUser } from './helpers/withUser';
 import { ApplicationMonitorPage } from './pages/ApplicationMonitorPage';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 
-/**
- * Giving a verdict and changing one are two rows of the table (E38/F06/S01).
- *
- * An Editor gives verdicts on open applications and follow-ups, and is offered no change to one
- * already approved or rejected - on One by one, in the All view's ticks and Select all, or in the
- * vendor drawer; an Admin is offered each change, and the server takes it.
- */
 const PEOPLE = {
   editor: { email: 'e2e-change-editor@example.com', password: 'e2epassword123' },
   admin: { email: 'e2e-change-admin@example.com', password: 'e2epassword123' },
@@ -59,7 +52,6 @@ test('an Editor gives a verdict, and is offered no change to one already given',
     await expect(review.changeButton('approve')).toHaveCount(0);
     await expect(review.changeButton('reject')).toHaveCount(0);
 
-    // A first verdict is still theirs.
     await review.approve('ana@thistle.test');
     await review.openDecided();
     await expect(review.decidedGiverOf('ana@thistle.test')).toHaveText(
@@ -67,7 +59,6 @@ test('an Editor gives a verdict, and is offered no change to one already given',
     );
     await expect(review.changeButton('reject')).toHaveCount(0);
 
-    // The All view: no tick on a decided row, said once; Select all ticks the rest and says why.
     const all = new ApplicationsAllPage(page);
     await all.goto(marketId);
     await expect(all.row('ben@ember.test')).toBeVisible({ timeout: 15000 });
@@ -79,10 +70,8 @@ test('an Editor gives a verdict, and is offered no change to one already given',
     await expect(all.selectAllSkipped).toHaveText(
       '3 applications not selected: they already have a verdict, which only an Admin or the owner may change.',
     );
-    // That line says why, so the one over the list stands down while it shows.
     await expect(all.changeReason).toHaveCount(0);
 
-    // The drawer of a decided application says why instead of offering a verdict.
     await all.open('ben@ember.test');
     await expect(all.drawerChangeReason).toHaveText(CHANGE_REFUSED);
     await expect(all.drawerButton('approve')).toHaveCount(0);
@@ -103,7 +92,6 @@ test('an Admin changes a verdict already given', async ({ browser }) => {
       new RegExp(`^Approved by ${PEOPLE.admin.email}, `),
     );
 
-    // The All view offers them every tick, and the drawer every verdict.
     const all = new ApplicationsAllPage(page);
     await all.goto(marketId);
     await expect(all.row('ben@ember.test')).toBeVisible({ timeout: 15000 });
@@ -116,10 +104,6 @@ test('an Admin changes a verdict already given', async ({ browser }) => {
   });
 });
 
-/**
- * The lock follows the market's table, not the role's name: with the change row raised to the
- * owner, an Admin's All view locks a decided row as an Editor's does, and says who may change it.
- */
 test('an Admin is offered no change where the market keeps it to the owner', async ({
   browser,
   request,

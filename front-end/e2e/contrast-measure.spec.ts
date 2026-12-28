@@ -2,16 +2,6 @@ import { test, expect } from './fixtures';
 import { disabledWithoutLine, sweep } from './helpers/contrastSweep';
 import type { Page } from '@playwright/test';
 
-/**
- * The contrast sweep's measure fails on the defects it is meant to catch, and passes their quiet
- * twins (T162).
- *
- * The sweep passing on every screen means nothing unless its measure can fail. It read each text
- * node's own colour and skipped only an opacity of 0, so a line dimmed by `opacity: 0.8` passed
- * unseen: the Vendors page's green counts drew at 3.2:1 while the sweep measured 4.59:1.
- */
-
-/** The failures on a fixture page, each as `"text" ratio`. */
 async function failuresOn(page: Page, html: string): Promise<string[]> {
   await page.setContent(`<!doctype html><html><head><style>
     body { margin: 0; font: 14px/20px sans-serif; background: #fff; }
@@ -22,7 +12,6 @@ async function failuresOn(page: Page, html: string): Promise<string[]> {
 
 test.describe('The contrast measure', () => {
   test('text dimmed by an ancestor’s opacity is measured as it is drawn', async ({ page }) => {
-    // #36826f is 4.59:1 on white; under an ancestor at 0.8 it draws as #5e9b8c, 3.21:1.
     expect(
       await failuresOn(
         page,
@@ -32,7 +21,6 @@ test.describe('The contrast measure', () => {
   });
 
   test('opacities multiply down the chain', async ({ page }) => {
-    // #595959 is 7:1 on white; at 0.9 x 0.8 = 0.72 it draws at about 3.6:1.
     expect(
       await failuresOn(
         page,
@@ -61,7 +49,6 @@ test.describe('The contrast measure', () => {
 });
 
 test.describe('The disabled line', () => {
-  /** The disabled controls on a fixture page that draw no line. */
   async function linelessOn(page: Page, html: string): Promise<string[]> {
     await page.setContent(`<!doctype html><html><head><style>
       body { margin: 0; font: 14px/20px sans-serif; background: #fff; }

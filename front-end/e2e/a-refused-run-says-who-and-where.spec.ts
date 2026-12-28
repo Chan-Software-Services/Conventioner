@@ -5,13 +5,6 @@ import { seedApprovedVendor } from './helpers/seedApplication';
 import { savePlan } from './helpers/savePlan';
 import { transitionMarket } from './helpers/seedPhaseMarket';
 
-/**
- * A run refused for an incomplete application says who, and takes the organizer there (item 7 of
- * bug 42; E26/F10/S02).
- *
- * It said "1 approved application(s) cannot be assigned until their answers are complete:" and a
- * name, with nothing to follow - the organizer had to go and find that application themselves.
- */
 const GOLD = { id: 1, name: 'Gold' };
 
 test('the refusal names each applicant, and each name opens their application', async ({
@@ -24,7 +17,6 @@ test('the refusal names each applicant, and each name opens their application', 
     TEST_USER.email,
     TEST_USER.password,
   );
-  // Approved, but never said which days they can come.
   seedApprovedVendor(marketId, 'unfinished@example.com', { dates: [], tiers: ['Gold'] });
   await savePlan(request, BACKEND_URL, TEST_USER.email, marketId, {
     priority: [],
@@ -53,7 +45,6 @@ test('the refusal names each applicant, and each name opens their application', 
 
   await named.getByRole('link', { name: 'unfinished@example.com' }).click();
   await expect(page).toHaveURL(/\/applications\?application=/);
-  // Opened at that application: the dialog of the reviewed is open, and it is the one marked.
   const row = page
     .getByTestId('app-monitor-decided-row')
     .filter({ hasText: 'unfinished@example.com' });

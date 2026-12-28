@@ -329,6 +329,7 @@ A form is counted by its fields' and files' bytes, its multipart framing left ou
 `api.test.ts` holds the boundary with a JSON body of exactly the limit, its text 8 characters short of it for the `{"c":""}` around it, and the count in bytes with a text of `é`, two bytes each in UTF-8, which passes the limit while barely half of it in characters.
 `api.test.ts` sends each kind of body through an adapter that records a send, and [`a-request-too-large-to-carry.spec.ts`](../../../front-end/e2e/a-request-too-large-to-carry.spec.ts) sends one over the limit through the app's client to a server of its own on another origin, which answers 413 with no CORS header as the host does: before the client refused it, the page said the organizer seemed to be offline.
 It plays the host with a server, not `page.route`, whose `fulfill` adds the CORS header a cross-origin answer lacks.
+That server's preflight allows the app's own origin, taken from the run's `baseURL`, and never echoes the asking one.
 
 A fallback says what did not happen ("The verdict was not saved.", "The applications could not be loaded."), never "Failed to ...".
 A download asks for a blob, so `downloadErrorMessage` in [`front-end/src/utils/download.ts`](../../../front-end/src/utils/download.ts) reads a refusal's sentence out of it and then answers the same way, through `answerMessage`.

@@ -6,15 +6,6 @@ import { uniqueMarketName } from './helpers/uniqueName';
 import { placeInOrganization } from './helpers/grantMarketRole';
 import { PHONE_AND_DESK, inTheWindow } from './helpers/phoneWindow';
 
-/**
- * The owner makes an admin a member and back, from their row (T283).
- *
- * An admin could be made a member again only by removing them and adding them back. Manage
- * organization now gives its owner "Make member" on each admin's row and "Make admin" on each
- * member's, each asking first and saying what the person gains or loses on the organization's
- * markets. Confirmed, the person moves to the other list in place, focus goes to that list, and the
- * organization's History says who changed whom from what to what.
- */
 const PASSWORD = 'e2echangeplace123';
 const ADMIN = 'e2e-change-place-admin@example.com';
 const MEMBER = 'e2e-change-place-member@example.com';
@@ -23,7 +14,6 @@ test.beforeAll(() => {
   for (const email of [ADMIN, MEMBER]) ensureVerifiedUser(email, PASSWORD);
 });
 
-/** A new organization of the test user's, with `ADMIN` its admin and `MEMBER` its member. */
 async function seed(request: APIRequestContext): Promise<{ orgId: string; orgName: string }> {
   await loginViaApi(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   const orgName = uniqueMarketName('Change Place Org');
@@ -53,13 +43,11 @@ for (const size of PHONE_AND_DESK) {
       await expect(orgs.adminEmails).toHaveText([ADMIN]);
       await expect(orgs.memberEmails).toHaveText([MEMBER]);
 
-      // Each button names its person to a screen reader, as the row's Remove does.
       const rows = orgs.manageWindow;
       await expect(rows.getByRole('button', { name: `Make member ${ADMIN}` })).toBeVisible();
       await expect(rows.getByRole('button', { name: `Remove ${ADMIN}` })).toBeVisible();
       await expect(rows.getByRole('button', { name: `Make admin ${MEMBER}` })).toBeVisible();
       await expect(rows.getByRole('button', { name: `Remove ${MEMBER}` })).toBeVisible();
-      // Manage organization never opens on a row's control.
       await expect(orgs.addAdminButton).toBeFocused();
       if (size.phone) {
         await window.expectInside(orgs.placeChangeButton(ADMIN, 'member'), 'Make member');
@@ -68,7 +56,6 @@ for (const size of PHONE_AND_DESK) {
       }
       await expectAccessible(`Manage organization with its place changes, ${size.name}`);
 
-      // Make member: asked first, in its own words.
       await window.press(orgs.placeChangeButton(ADMIN, 'member'));
       await expect(page.getByRole('dialog', { name: `Make ${ADMIN} a member?` })).toBeVisible();
       await expect(orgs.placeChangeText).toHaveText(
@@ -79,7 +66,6 @@ for (const size of PHONE_AND_DESK) {
       if (size.phone) await window.expectInside(orgs.placeChange, 'the confirmation');
       await expectAccessible(`the confirmation of making an admin a member, ${size.name}`);
 
-      // Cancel changes nothing.
       await window.press(orgs.placeChangeCancelButton);
       await expect(orgs.placeChange).toHaveCount(0);
       await expect(orgs.adminEmails).toHaveText([ADMIN]);
@@ -89,7 +75,6 @@ for (const size of PHONE_AND_DESK) {
       await window.press(orgs.placeChangeConfirmButton);
       await expect(orgs.placeChange).toHaveCount(0);
       await expect(orgs.adminEmails).toHaveCount(0);
-      // They keep their place in the organization's order, ahead of the member added after them.
       await expect(orgs.memberEmails).toHaveText([ADMIN, MEMBER]);
       await expect(orgs.members).toBeFocused();
       await expect(orgs.manageWindow).toBeVisible();
@@ -99,7 +84,6 @@ for (const size of PHONE_AND_DESK) {
         `${me} changed ${ADMIN} from Admin to Member`,
       );
 
-      // Make admin, from the row the change just moved them to.
       await window.press(orgs.placeChangeButton(ADMIN, 'admin'));
       await expect(page.getByRole('dialog', { name: `Make ${ADMIN} an admin?` })).toBeVisible();
       await expect(orgs.placeChangeText).toHaveText(
@@ -117,7 +101,6 @@ for (const size of PHONE_AND_DESK) {
       );
       await expect(orgs.historySentences).toHaveCount(7);
 
-      // The server holds it: a fresh read lists them where the screen does.
       await page.reload();
       await orgs.waitForManageOverlay();
       await expect(orgs.adminEmails).toHaveText([ADMIN]);

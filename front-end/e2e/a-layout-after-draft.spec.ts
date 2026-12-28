@@ -15,15 +15,6 @@ import {
 } from './helpers/seeds';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 
-/**
- * A layout after Draft (T257 ticket 11). Past Draft, until the market is archived, where a table
- * stands still changes: a move saves and a reload keeps it. What would move a seat does not: Add
- * table, Row of tables, Fill an area, Duplicate, Remove, the Section and Table type fields and
- * Renumber are disabled under the setup-settled sentence. An archived market's layout and a
- * Viewer's read only, with no toolbar; and a market whose results are published keeps every
- * vendor's table through a move and a turn. The server's refusal of a save that adds, removes or
- * renumbers a table is proved in `test_a_floorplan_save_keeps_the_market_readable.py`.
- */
 const VIEWER = { email: 'e2e-layout-viewer@example.com', password: 'e2epassword123' };
 
 const SECTIONED = UPPER_HALL_SECTIONED_TABLES;
@@ -39,7 +30,6 @@ async function openTheLayout(page: Page, seeded: SeededLayout): Promise<LayoutPa
   return layout;
 }
 
-/** The layout reads only: the map and its legend, no tool, no card that edits. */
 async function readsOnly(layout: LayoutPage) {
   await expect(layout.map).toBeVisible();
   await expect(layout.toolbar).toHaveCount(0);
@@ -50,7 +40,6 @@ async function readsOnly(layout: LayoutPage) {
   await expect(layout.zonesCard).toHaveCount(0);
   await expect(layout.replaceImage).toHaveCount(0);
   await expect(layout.recalibrate).toHaveCount(0);
-  // Saves are the writer's to be told of.
   await expect(layout.saveState).toHaveCount(0);
   await expect(layout.sections).toBeVisible();
 }
@@ -70,7 +59,6 @@ test.describe('A layout after Draft', () => {
     await expect(layout.toolSelect).toBeEnabled();
     await expect(layout.toolZone).toBeEnabled();
 
-    // The selection's card: what moves a table stays, what changes its seat is disabled.
     await layout.table(GOLD_1).click();
     await expect(layout.selectionTitle).toHaveText('Gold row 1');
     await expect(layout.selectionSection).toBeDisabled();
@@ -79,31 +67,25 @@ test.describe('A layout after Draft', () => {
     await expect(layout.selectionRow).toBeDisabled();
     await expect(layout.selectionRemove).toBeDisabled();
     await expect(layout.selectionTurn).toBeEnabled();
-    // Renumber, in each section's menu, and the market's types.
     await expect(page.getByTestId('layout-panel-section-menu-sec-gold-button')).toBeDisabled();
     await layout.openSettings();
     await expect(layout.typesAdd).toBeDisabled();
     await expect(layout.typesUseSaved).toBeDisabled();
     await expect(layout.typeRows.getByRole('button', { name: /Edit or remove/ })).toBeDisabled();
     await expect(layout.typesSave).toBeEnabled();
-    // The image and its scale still change past Draft.
     await expect(layout.replaceImage).toBeEnabled();
     await expect(layout.recalibrate).toBeEnabled();
     await layout.settingsClose.click();
     await expect(layout.settings).toBeHidden();
-    // The keys that would add or remove a table do nothing, and are not listed.
     await layout.showShortcuts();
     await expect(layout.keyboard).not.toContainText('Remove it');
     await expect(layout.keyboard).not.toContainText('With Row of tables on');
-    // Over the map's corner at this width, where Gold row 1 stands: put away for the drag below.
     await layout.shortcutsClose.click();
     await layout.table(GOLD_1).focus();
     await page.keyboard.press('Delete');
     await page.keyboard.press('Control+d');
     await expect(layout.tables).toHaveCount(SECTIONED.length);
 
-    // Dragged across the hall, Gold row 1 saves where it was let go, and keeps its number.
-    // It may snap to a neighbour's line within 8 px, as any drag does.
     await layout.saved(() => layout.drag([1200, 4500], [6000, 8000]));
     await expect(layout.selectionPosition).not.toHaveText('1.2 m, 4.5 m');
     const where = (await layout.selectionPosition.textContent())!;
@@ -113,7 +95,6 @@ test.describe('A layout after Draft', () => {
     )!;
     expect(Math.abs(moved.xMm - 6000)).toBeLessThan(300);
     expect(Math.abs(moved.yMm - 8000)).toBeLessThan(300);
-    // Seeded a quarter turned, down the west wall.
     expect(moved.rotation).toBe(180);
 
     await page.reload();
@@ -129,7 +110,6 @@ test.describe('A layout after Draft', () => {
     const seeded = await aLaidOutMarketIn(request, 'archived');
     const layout = await openTheLayout(page, seeded);
 
-    // The rail says the market is archived, so the page says nothing of a settled setup.
     await expect(page.getByTestId('phase-rail-frozen')).toContainText('archived');
     await expect(page.getByTestId('layout-setup-settled')).toHaveCount(0);
     await readsOnly(layout);
@@ -179,7 +159,6 @@ test.describe('A layout after Draft', () => {
       }
       return codes;
     };
-    /** What the server keeps of the assignment, and what it says changed since its run. */
     const assignmentNow = async () => {
       const read = await request.get(`${BACKEND_URL}/markets/${marketId}`);
       const { market } = (await read.json()) as {

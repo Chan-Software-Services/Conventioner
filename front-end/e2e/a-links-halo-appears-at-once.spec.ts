@@ -2,18 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect, LoginPage, PasswordResetPage } from './fixtures';
 import { EmailVerificationPage } from './pages/EmailVerificationPage';
 
-/**
- * A link's focus halo appears at once, corners and all, as a button's does (T181, T140 review
- * note 2).
- *
- * The global `a` rule eased every property over 0.4s, so a link reached by Tab drew its halo as a
- * square box that rounded off and faded in, while a button's snapped. It eases `color` alone now.
- * The sign-in pages' links on a line of their own are the `.link-alone` primitive, a target
- * `--target-min` tall (44px on a phone), so each is reached here by Tab at a phone's width and a
- * desk's.
- */
-
-/** Each page's link on a line of its own, opened and settled. */
 const LINKS: { name: string; open: (page: Page) => Promise<Locator> }[] = [
   {
     name: "sign-in's Forgot password?",
@@ -42,7 +30,6 @@ const LINKS: { name: string; open: (page: Page) => Promise<Locator> }[] = [
   {
     name: "the verification page's Back to sign in",
     open: async (page) => {
-      // An unknown token, so the page settles on its error and the controls that answer it.
       const verification = new EmailVerificationPage(page);
       await verification.goto('a-token-from-an-email');
       await expect(verification.errorMessage).toBeVisible();
@@ -51,7 +38,6 @@ const LINKS: { name: string; open: (page: Page) => Promise<Locator> }[] = [
   },
 ];
 
-/** What a focused element draws, read in the frame after focus and again once settled. */
 type Drawn = {
   testid: string | null;
   transitionProperty: string;
@@ -61,7 +47,6 @@ type Drawn = {
   outline: string;
 };
 
-/** In the next frame: the focused element, what it draws, and the transitions running on it. */
 function readFocused(page: Page): Promise<Drawn> {
   return page.evaluate(
     () =>
@@ -84,7 +69,6 @@ function readFocused(page: Page): Promise<Drawn> {
   );
 }
 
-/** Presses Tab until `link` has focus, and returns what it drew in the first frame after. */
 async function tabTo(page: Page, link: Locator): Promise<Drawn> {
   const testid = await link.getAttribute('data-testid');
   for (let presses = 0; presses < 30; presses++) {
@@ -114,7 +98,6 @@ for (const size of [
         );
         expect(easing, 'nothing of the halo eases in').toEqual([]);
 
-        // The halo the first frame drew is the one it settles on: the corners are already round.
         await expect.poll(async () => (await readFocused(page)).running).toEqual([]);
         const settled = await readFocused(page);
         expect(settled.testid).toBe(first.testid);
@@ -124,7 +107,6 @@ for (const size of [
         expect(first.boxShadow).not.toBe('none');
         expect(first.outline).toBe(settled.outline);
 
-        // A target on a line of its own: 24px at a desk, a thumb's 44px on a phone.
         const box = await link.boundingBox();
         expect(box, 'the link is drawn').not.toBeNull();
         expect(Math.round(box!.height)).toBeGreaterThanOrEqual(size.width <= 640 ? 44 : 24);

@@ -13,17 +13,6 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { withUser } from './helpers/withUser';
 import { InvitationsPage } from './pages/InvitationsPage';
 
-/**
- * Why E2E: the session (only the address signed in answers its invitations), the stack together
- * (an accept gives the role the market then opens with), and layout at a phone's width.
- *
- * A person invited through the API (T538, ADR 0047) signs in, reads the Markets list's line, opens
- * the Invitations page, accepts a market invitation and opens the market as its Editor, declines
- * an organization invitation, and reads an invitation withdrawn meanwhile as ended. The fixture
- * organizer invites; the invitee is an address of each test's own, so no earlier run's invitation
- * is counted in the line. Fixture data.
- */
-
 const PASSWORD = 'e2epassword123';
 const ENDED =
   'This invitation has ended: it was withdrawn, it ran out, or whoever sent it can no longer ' +
@@ -36,8 +25,6 @@ interface Invited {
   organization: { id: string; name: string };
 }
 
-/** Three invitations to a fresh address from the fixture organizer: a market as an Editor, an
- * organization as a member, and a second market as a Viewer, to be withdrawn. */
 async function invite(request: APIRequestContext): Promise<Invited> {
   const invitee = {
     email: `e2e-invitee-${Date.now()}${randomInt(1000, 10000)}@example.com`,
@@ -76,7 +63,6 @@ async function invite(request: APIRequestContext): Promise<Invited> {
   };
 }
 
-/** The page's own width against the window's: nothing scrolls sideways. */
 async function expectNoSidewaysScroll(page: Page, width: number): Promise<void> {
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollWidth).toBeLessThanOrEqual(width);
@@ -122,7 +108,6 @@ for (const window of [
           );
           await expectNoSidewaysScroll(page, window.viewport.width);
 
-          // Withdrawn while the page was open: accepting it says it has ended, and offers nothing.
           const withdrawn = await withdrawInvitation(
             request,
             `markets/${invited.withdrawn.id}`,
@@ -145,7 +130,6 @@ for (const window of [
             `You are now an Editor on ${invited.market.name}.`,
           );
           await expect(invitations.outcome(invited.market.name)).toBeFocused();
-          // Every row keeps its place until the page is read again.
           await expect(invitations.rows).toHaveCount(3);
           await expectNoSidewaysScroll(page, window.viewport.width);
 
@@ -154,10 +138,8 @@ for (const window of [
           await expect(page.getByTestId('market-bar-title')).toHaveText(invited.market.name, {
             timeout: 15000,
           });
-          // An Editor of a draft is told nothing of reading only: a Viewer would be.
           await expect(page.getByTestId('market-read-only')).toHaveCount(0);
 
-          // Read again, nothing waits, and the Markets list says nothing of invitations.
           await invitations.goto();
           await expect(invitations.none).toHaveText('No invitations are waiting for you.');
           await page.goto('/markets');

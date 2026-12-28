@@ -14,12 +14,6 @@ import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { marketScreenPath } from './helpers/marketScreens';
 import { rolesNotAllowed } from './helpers/allowedRoles';
 
-/**
- * A list's cards are headed one level under the page's title, so a screen reader's outline of the
- * page skips no level: Markets and Organizations are each an `h1` over one `h2` per card. axe's
- * `heading-order` is a best practice rather than WCAG, so the suite-wide check leaves it out, and
- * this holds it for the two lists.
- */
 async function headingsOutOfOrder(page: import('@playwright/test').Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page })
     .options({ runOnly: { type: 'rule', values: ['heading-order'] } })
@@ -27,7 +21,6 @@ async function headingsOutOfOrder(page: import('@playwright/test').Page): Promis
   return violations.flatMap((v) => v.nodes.map((node) => node.target.join(' ')));
 }
 
-/** axe's outline rules: no skipped level, and a title for a screen reader to land on. */
 async function outlineViolations(page: import('@playwright/test').Page): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page })
     .options({ runOnly: { type: 'rule', values: ['heading-order', 'page-has-heading-one'] } })
@@ -35,10 +28,6 @@ async function outlineViolations(page: import('@playwright/test').Page): Promise
   return violations.map((v) => v.id);
 }
 
-/**
- * The words of every heading inside a link or a button. axe judges neither, but a control is named
- * by its words, and a heading inside one makes the control part of the page's outline.
- */
 async function headingsInsideControls(page: import('@playwright/test').Page): Promise<string[]> {
   return page.evaluate(() =>
     Array.from(document.querySelectorAll(':is(a, button) :is(h1, h2, h3, h4, h5, h6)')).map((h) =>
@@ -63,15 +52,10 @@ test('Organizations heads each card one level under its title', async ({
   expect(await headingsOutOfOrder(page)).toEqual([]);
 });
 
-/**
- * Markets has one title for a screen reader to land on, and "Previously opened" adds no heading:
- * the remembered market's name is words on a control, and each card's name one level under the title.
- */
 test('Markets opens with its title, the remembered market adding no heading', async ({
   authenticatedPage: page,
   request,
 }) => {
-  // Beside the one the fixture seeds: one market gets no line.
   const { marketId } = await seedDraftMarket(
     request,
     BACKEND_URL,
@@ -99,7 +83,6 @@ test('Markets opens with its title, the remembered market adding no heading', as
   }
 });
 
-/** The Assignments page heads a section one level under its date, folded or not (T223). */
 test('the Assignments page heads each section under its date, folded and unfolded', async ({
   authenticatedPage: page,
   request,
@@ -125,7 +108,6 @@ test('the Assignments page heads each section under its date, folded and unfolde
   expect(await headingsInsideControls(page)).toEqual([]);
 });
 
-/** The sheet's links are named by their words, and it adds no heading to the page's outline. */
 test('the sheet heads none of its links', async ({ authenticatedPage: page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await new MarketsPage(page).goto();
@@ -138,7 +120,6 @@ test('the sheet heads none of its links', async ({ authenticatedPage: page }) =>
   await expect(sheet.getByRole('heading')).toHaveCount(0);
 });
 
-/** The heading just before the one named, as `h<level> <words>`: what an outline files it under. */
 async function headingBefore(
   page: import('@playwright/test').Page,
   words: string,
@@ -153,12 +134,6 @@ async function headingBefore(
   }, words);
 }
 
-/**
- * A vendor's notes are labelled by third-level headings, so wherever they show, a second-level
- * heading names the vendor just above them: the card's name line on One by one, the drawer's title
- * from the All view (T95 note 6). An archived market has no Reviewers panel, whose heading was the
- * only `h2` above the card.
- */
 test('the review heads a vendor just before their notes, open, in the drawer and archived', async ({
   authenticatedPage: page,
   request,
@@ -207,11 +182,6 @@ test('the review heads a vendor just before their notes, open, in the drawer and
   await notesUnderTheCard();
 });
 
-/**
- * The vendor drawer heads its tabs and a vendor's notes one level under its title, wherever it
- * opens (T95 note 6): on Assignments from a seat, on Vendors, on Payments and at the door, each tab
- * read under the notes, which the drawer opens; and it is a dialog by an element ARIA lets be one.
- */
 test('the vendor drawer keeps its headings in order, and is a dialog, on every page that opens it', async ({
   authenticatedPage: page,
   request,
@@ -259,7 +229,6 @@ test('the vendor drawer keeps its headings in order, and is a dialog, on every p
       );
       expect(await headingsOutOfOrder(page), `${where}, the ${tab} tab`).toEqual([]);
     }
-    // A dialog by an element that may be one, so it is announced as the dialog it is.
     expect(await rolesNotAllowed(page, 'vendors-detail-panel'), `${where}, the drawer`).toEqual([]);
   }
 });

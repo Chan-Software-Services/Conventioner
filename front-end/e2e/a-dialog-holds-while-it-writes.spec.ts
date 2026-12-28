@@ -2,14 +2,6 @@ import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { PRICED_VENDOR, seedAPricedVendor } from './helpers/seedAPricedVendor';
 import { marketScreenPath } from './helpers/marketScreens';
 
-/**
- * A dialog holds while it writes (T277 ticket 08, T411).
- *
- * A dialog that writes hands `AppDialog` its submission, and the shell refuses every close while
- * the write is out: Cancel and the close control drawn disabled, Escape and the scrim inert, so a
- * slow write can never be closed away and its answer land in the next opening. Record payment's
- * request is held here until the test lets it go.
- */
 test('Record payment cannot be closed while it records, and closes on its answer', async ({
   authenticatedPage: page,
   request,

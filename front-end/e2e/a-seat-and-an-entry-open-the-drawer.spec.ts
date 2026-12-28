@@ -5,27 +5,13 @@ import { AttendanceStatusPage } from './pages/AttendanceStatusPage';
 import { TablesPage } from './pages/TablesPage';
 import { calendarToday } from './helpers/vendorSignIn';
 
-/**
- * A seat and an attendance entry open the vendor drawer (E35/F01/S02).
- *
- * The vendor drawer opened only from the Vendors list, so an organizer looking at a table on the
- * Assignments page, or at a name at the door, went to another page and searched to learn who it was.
- * The name opens it now, one click, and a seat's change and the door's check-in stay their own
- * controls: opening the drawer never moves or checks in anybody.
- *
- * And the name says so at rest (E38/F09/S01): in the design language's link ink, underlined, with
- * nothing pointed at it, since a phone at the door points at nothing.
- */
-/** Today, so the door offers Check in (T318). */
 const ON_THE_DAY = calendarToday();
 
-/** `--mm-text-link`, as the browser computes it. */
-const LINK_INK = 'rgb(26, 111, 139)';
+const MM_TEXT_LINK_RGB = 'rgb(26, 111, 139)';
 
-/** A vendor's name reads as a link with nothing pointed at it: link ink, underlined. */
 async function expectReadsAsALink(name: Locator): Promise<void> {
   const line = name.getByTestId('vendor-identity-name');
-  await expect(line).toHaveCSS('color', LINK_INK);
+  await expect(line).toHaveCSS('color', MM_TEXT_LINK_RGB);
   await expect(line).toHaveCSS('text-decoration-line', 'underline');
 }
 
@@ -47,7 +33,6 @@ test('a vendor on a table opens their drawer, from the seat and from its dialog'
   const email = await tables.occupantOf(seat);
   await expectReadsAsALink(seat.getByTestId('tables-seat-vendor'));
 
-  // One click on the name: their drawer, and no placement dialog.
   await tables.openVendor(seat);
   await expect(page.getByTestId('vendors-detail-panel')).toBeVisible();
   await expect(page.getByTestId('vendors-detail-email')).toHaveText(email);
@@ -55,7 +40,6 @@ test('a vendor on a table opens their drawer, from the seat and from its dialog'
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('vendors-detail-close')).toBeHidden();
 
-  // The seat's change is its own control, and its dialog leads to the vendor too.
   await tables.change(seat);
   await expect(tables.dialog).toBeVisible();
   await page.getByTestId('placement-dialog-view-vendor').click();
@@ -83,8 +67,6 @@ test.describe('at the door, on a phone', () => {
     const bob = attendance.row('bob@example.com');
     await expect(bob).toBeVisible({ timeout: 10000 });
 
-    // At a phone's width the name reads as a link, is a thumb's target, and it and the check-in are
-    // two targets, apart.
     const name = attendance.vendor('bob@example.com');
     await expectReadsAsALink(name);
     const checkIn = bob.getByTestId('attendance-check-in');
@@ -102,7 +84,6 @@ test.describe('at the door, on a phone', () => {
     await expect(page.getByTestId('vendors-detail-email')).toHaveText('bob@example.com');
     await expect(attendance.status('bob@example.com')).toHaveText('Not checked in');
 
-    // No note yet, so the row shows none; one written in the drawer shows under the row.
     await expect(bob.getByTestId('attendance-notes-bob@example.com')).toHaveCount(0);
     await page.getByTestId('vendors-detail-notes-note-input').fill('Brings their own tent');
     const saved = page.waitForResponse(

@@ -14,22 +14,6 @@ import { ReviewersPanel } from './pages/ReviewersPanel';
 import { TablesPage } from './pages/TablesPage';
 import { VendorsPage } from './pages/VendorsPage';
 
-/**
- * An address in a review sentence breaks only before its "@" or at a dot, never at its hyphen
- * (T181), as the history table's already did (T137 review note 7).
- *
- * On the screens seed's divided-review market every open application is dealt to
- * `e2e-screens-reviewer@example.com`, an address with hyphens in its local part. At 390 the dealt
- * warning on One by one's card and in the All view's drawer, the reviewer line, and a history
- * sentence naming whose share a verdict was each lay it out; no line inside it may end at a hyphen.
- *
- * The Applications page fits a phone (its route names it in `meta.fitsAPhone`, T180), so at 390
- * One by one's card and the All view's rows are a phone's width, and the drawer is too; but each
- * of those lines is still wider than the seed's address, which may then move whole to a line of
- * its own. So each sentence is also drawn in a line narrower than the address, where the address
- * has to break somewhere.
- */
-
 const SIZES = [
   { name: 'on a phone', viewport: { width: 390, height: 844 } },
   { name: 'at a desk', viewport: { width: 1440, height: 900 } },
@@ -76,7 +60,6 @@ for (const size of SIZES) {
     await expectWholeAddress(all.drawerDealtWarning, reviewer);
     await expectWholeAddress(all.drawerReviewer, reviewer);
 
-    // Deciding someone else's share writes ", dealt to <address>" into the entry's sentence.
     await all.drawerButton('approve').click();
     await expect(all.drawerDealtWarning).toHaveCount(0);
     await drawer.openTab('history');
@@ -88,9 +71,6 @@ for (const size of SIZES) {
 test('the All view\'s giver, "Followed up by" and "is looking at this" lines break an address only before its "@" or a dot', async ({
   authenticatedPage: page,
 }) => {
-  // The seed's verdicts and follow-ups are the organizer's, whose address has no hyphen, so one
-  // approved row and one marked for a follow-up are given to the reviewer here; the second is also
-  // held by them, as though they had it open.
   const approved = 'applicant4@example.com';
   const followedUp = 'applicant9@example.com';
   const person = JSON.parse(
@@ -113,14 +93,12 @@ test('the All view\'s giver, "Followed up by" and "is looking at this" lines bre
   const all = new ApplicationsAllPage(page);
   await all.goto(dealtMarketId, 'anyone');
   const holder = all.holders().filter({ hasText: reviewer });
-  // As the phone draws them, then in a line narrower than the address, where it must break.
   for (const line of [all.giverOf(approved), all.ownerOf(followedUp), holder]) {
     await expectWholeAddress(line, reviewer);
     await expectWholeAddress(line, reviewer, true);
   }
 
   await all.open(approved);
-  // The drawer says who gave the verdict twice: under the vendor's name, and in the verdict's line.
   for (const line of [new VendorsPage(page).detailGiver, all.drawerGiver]) {
     await expectWholeAddress(line, reviewer);
     await expectWholeAddress(line, reviewer, true);
@@ -140,7 +118,6 @@ test('Manage organization\'s rows break an address only before its "@" or a dot'
   await (await orgs.findCard(organizationName)).getByTestId('organizations-manage-button').click();
   await expect(orgs.manageWindow).toBeVisible();
 
-  // A row's address takes what the row leaves it, so it is freed to take the width it is given.
   const admin = orgs.adminEmails.filter({ hasText: reviewer });
   const member = orgs.memberEmails.first();
   for (const cell of [admin, member]) {
@@ -158,7 +135,6 @@ test('Manage market\'s rows break an address only before its "@" or a dot', asyn
   const manage = new ManageMarketPage(page);
   await manage.waitForOverlay();
 
-  // A row's address takes what the row leaves it, so it is freed to take the width it is given.
   const cell = manage.personEmail(reviewer);
   await cell.evaluate((element) => (element.style.flex = 'none'));
   await expectWholeAddress(cell, reviewer, true);
@@ -177,7 +153,6 @@ test('a chooser of a market\'s team, its rows and chips, breaks an address only 
 
   const row = optionLabel(reviewers.chooser.option(reviewer));
   const chip = chipLabel(reviewers.chooser.chip(reviewer));
-  // As the phone draws them, then in a line narrower than the address, where it must break.
   for (const words of [row, chip]) {
     await expectWholeAddress(words, reviewer);
     await expectWholeAddress(words, reviewer, true);
@@ -228,7 +203,6 @@ test('"Who sits here" and "Swap them with" break an address only before its "@" 
   });
   const run = await request.post(`${BACKEND_URL}/markets/${marketId}/assignment`);
   expect(run.ok()).toBe(true);
-  // Applied after the run, so the seat's list has someone with no table to offer.
   seedApprovedVendor(marketId, waiting, {
     dates: [SEED_MARKET_DATE],
     tiers: ['Gold'],

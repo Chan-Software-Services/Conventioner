@@ -10,14 +10,6 @@ import { marketPagePath, marketSetupPath, vendorPagePath } from './helpers/marke
 import { hideDevToolsPanel } from './helpers/hideDevToolsPanel';
 import { putVerdict } from './helpers/putVerdict';
 
-/**
- * A Google Form market's vendor page opens with its results (T202 ticket 05, ADR 0022).
- *
- * Its vendors are the organizer's form responses, imported. Until the organizer publishes results
- * in Assignment, its address reads exactly as a market that does not exist; Publish market waits
- * for them; then an imported vendor signs in with the address their response gave and reads their
- * table, with no application on the page. An address with no vendor there is told which to use.
- */
 const DATE = '2099-08-01';
 const CODE = '730146';
 const UNKNOWN_SLUG = 'no-such-market-at-all';
@@ -48,7 +40,6 @@ const MAPPING = {
   essential_section_ranking: 7,
 };
 
-/** A Google Form market with one imported vendor, approved and allocated a table. */
 async function allocated(request: APIRequestContext, vendor: string) {
   const market = await seedApplicantMarket(
     request,
@@ -85,7 +76,6 @@ async function allocated(request: APIRequestContext, vendor: string) {
   return market;
 }
 
-/** Nothing on the page runs past the window's right edge. */
 async function fitsTheWindow(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
@@ -108,7 +98,6 @@ for (const [label, viewport] of [
       const vendor = `google-form-${viewport.width}-${Date.now()}@example.com`;
       const market = await allocated(request, vendor);
 
-      // In a browser of their own, the vendor's page reads as a market that does not exist.
       const vendorContext = await browser.newContext({ viewport });
       await hideDevToolsPanel(vendorContext);
       const page = await vendorContext.newPage();
@@ -120,7 +109,6 @@ for (const [label, viewport] of [
       await expect(vendorPage.notFound).toBeVisible();
       await expect(vendorPage.emailInput).toHaveCount(0);
 
-      // The organizer is led to Publish results: the market cannot go live before it.
       await organizer.setViewportSize({ width: 1440, height: 900 });
       await organizer.goto(marketSetupPath(market.marketId, 'applications'));
       await expect(organizer.getByTestId('phase-rail-next')).toContainText(
@@ -136,7 +124,6 @@ for (const [label, viewport] of [
         new RegExp(`${vendorPagePath(market.marketSlug)}$`),
       );
       await setup.confirmPublishResults();
-      // Its addresses are now ones to share, on the rail (T469).
       await expect(organizer.getByTestId('phase-rail-market-page-link')).toHaveAttribute(
         'href',
         new RegExp(`${marketPagePath(market.marketSlug)}$`),
@@ -146,23 +133,19 @@ for (const [label, viewport] of [
         new RegExp(`${vendorPagePath(market.marketSlug)}$`),
       );
 
-      // The vendor signs in with the address their response gave, and reads their table.
       await vendorPage.goto(market.marketSlug);
       await expect(vendorPage.marketName).toHaveText(market.marketName);
       await vendorPage.requestCode(vendor);
-      // Email is off on this stack, so the code the vendor would read is planted in its place.
       createApplicantLoginChallenge(market.marketId, vendor, CODE);
       await vendorPage.enterCode(CODE);
       await expect(vendorPage.signedInAs).toContainText('Riley Fixture');
       await expect(vendorPage.status).toContainText('You have a table');
       await expect(vendorPage.seats).toContainText('August 1, 2099');
-      // Nobody applies on a Google Form market's page: no answers, no Apply.
       await expect(vendorPage.answers).toHaveCount(0);
       await expect(vendorPage.applyButton).toHaveCount(0);
       await expect(vendorPage.info).toHaveCount(0);
       await fitsTheWindow(page);
 
-      // Another address proves itself and is told to use the one the form response gave.
       await vendorPage.signOutButton.click();
       await expect(vendorPage.emailInput).toBeVisible();
       const other = `not-on-the-form-${viewport.width}-${Date.now()}@example.com`;

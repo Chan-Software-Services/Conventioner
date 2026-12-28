@@ -6,15 +6,6 @@ import { mongoEval } from './helpers/mongo';
 import { newAccountLink, plantAccountLink, storedAccountLinkHash } from './helpers/accountSecrets';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 
-/**
- * The links an account email carries must work for the person they are sent to, who is signed
- * out (E26/F01/S01, bug 22).
- *
- * Nothing here stubs `/check-session`: a signed-out browser gets a 401 from it, and that is the
- * condition the pages must survive. The reset spec in `auth.spec.ts` used to answer 200 for it,
- * which is how a page that bounced every real recipient to sign-in stayed green.
- */
-
 const PASSWORD = 'E2eLinks123!';
 const NEW_PASSWORD = 'E2eLinksNew456!';
 
@@ -22,15 +13,10 @@ function uniqueEmail(): string {
   return `e2e-links-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 }
 
-/** One field of the user's document, read straight from Mongo. */
 function userField(email: string, field: string): string {
   return mongoEval(`print(db.users.findOne({email: ${JSON.stringify(email)}}).${field})`);
 }
 
-/**
- * The reset link mailed to `email`, after a request for one: the account keeps only its hash, so
- * a link the spec knows is planted in its place (`plantAccountLink`).
- */
 function mailedResetLink(email: string): string {
   const token = newAccountLink();
   plantAccountLink(email, 'reset', token);
@@ -50,7 +36,6 @@ test.describe('Account links, opened signed out', () => {
       await page.goto(`/reset-password?token=${encodeURIComponent(token)}`);
       const reset = new PasswordResetPage(page);
       await expect(reset.resetForm).toBeVisible();
-      // Still here after the shell's own session probe has had time to answer.
       await page.waitForLoadState('networkidle');
       await expect(page).toHaveURL(/\/reset-password\?token=/);
 
@@ -72,7 +57,6 @@ test.describe('Account links, opened signed out', () => {
     });
     expect(created.status(), await created.text()).toBe(201);
     try {
-      // The sign-up made a link of its own, kept only as its hash; one the spec knows stands in.
       expect(storedAccountLinkHash(email, 'verify')).toMatch(/^[0-9a-f]{64}$/);
       const token = newAccountLink();
       plantAccountLink(email, 'verify', token);
@@ -118,13 +102,10 @@ test.describe('Changing a password, signed in', () => {
       const reset = new PasswordResetPage(page);
       await expect(reset.requestEmailInput).toHaveValue(email);
 
-      // The address already there is all the page needs.
       await reset.clickRequestSubmit();
       await expect(reset.requestSuccessMessage).toBeVisible();
       const token = mailedResetLink(email);
 
-      // The emailed link, opened in the browser still signed in. The page moves on 2 seconds after
-      // the reset; the clock holds that, so what is true before the move is read before it.
       await page.clock.install();
       await page.goto(`/reset-password?token=${encodeURIComponent(token)}`);
       await expect(reset.resetForm).toBeVisible();
@@ -134,14 +115,11 @@ test.describe('Changing a password, signed in', () => {
 
       await reset.resetPassword(NEW_PASSWORD);
       await expect(reset.resetSuccessMessage).toBeVisible();
-      // The reset ended every session of the account, this one with it, and the bar says so at
-      // once, not when the page moves on.
       await expect(reset.resetBackLink).toHaveText('Back to sign in');
       await expect(account).toHaveCount(0);
       await expect(page.getByTestId('app-bar').getByRole('link')).toHaveCount(0);
       expect(new URL(page.url()).pathname).toBe('/reset-password');
 
-      // Signed out by what they just did, so it lands on sign-in with nothing to tell them.
       await page.clock.resume();
       await expect(page).toHaveURL(/\/login$/);
       await expect(signIn.submitButton).toBeVisible();
@@ -186,11 +164,9 @@ test.describe('Changing a password, signed in', () => {
       await expect(reset.resetSuccessMessage).toBeVisible();
       await expect(other).toHaveURL(/\/login$/);
 
-      // This browser reads as signed out everywhere, and now it is.
       await expect(page.getByTestId('app-bar-account-button')).toHaveCount(0);
       expect((await other.request.get('/api/check-session')).status()).toBe(401);
 
-      // A tab left open writes as nobody: its next save is refused, and sign-in says why.
       const save = page.waitForResponse(
         (response) =>
           response.request().method() === 'PUT' && /\/markets\/[^/]+\/plan$/.test(response.url()),

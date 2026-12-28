@@ -1,16 +1,6 @@
 import { test, expect, BACKEND_URL, TEST_USER, VendorPage } from './fixtures';
 import { createApplicantLoginChallenge, seedApplicantMarket } from './helpers/seedApplicantMarket';
 
-/**
- * Why E2E: the stack together, the page's request meeting the server's human check.
- *
- * A vendor's code request asks the human check (T539): the screen's Send code sends the check's
- * token as `captcha_token`, and the server, which asks it on every code request, mails the code.
- * The stack runs with no site key and `DISABLE_CAPTCHA`, so the screen sends the placeholder token
- * and the server passes it; a request that sends none is refused there as in production, so a
- * screen that forgot the token would fail here.
- */
-
 const ASKED = { message: "Confirm you're a person, then try again.", captcha: 'required' };
 const CODE = '730518';
 

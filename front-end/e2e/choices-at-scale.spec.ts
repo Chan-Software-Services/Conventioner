@@ -36,18 +36,14 @@ import { ApplicationMonitorPage } from './pages/ApplicationMonitorPage';
 import { VendorPage } from './pages/VendorPage';
 import { saveApplicationForm } from './helpers/saveApplicationForm';
 
-/**
- * The app's choices at a real market's size (T223), on the committed synthetic exports: a choice
- * from a set that can grow is a field past 12, found by typing, and a select at 12 or fewer.
- */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CORPUS = join(HERE, '..', '..', 'back-end', 'tests', 'test_data', 'google_forms');
 const exportOf = (file: string) => readFileSync(join(CORPUS, `${file}.csv`), 'utf8');
 
 const SELLING_ON_FIVE_DAY = 'What do you plan to sell at the fair?';
 const SELLING_ON_FOUR_DAY = 'What kinds of work will you sell?';
+const TWENTY_TWO_REM_PX = 22 * 16;
 
-/** Start a draft from the five-day export, with `keepAll` keeping every answer to its selling. */
 async function startFromFiveDay(
   page: Page,
   request: APIRequestContext,
@@ -71,7 +67,6 @@ async function startFromFiveDay(
   return marketId;
 }
 
-/** The key the started form gave its selling question. */
 async function sellingKey(request: APIRequestContext, marketId: string): Promise<string> {
   const res = await request.get(`${BACKEND_URL}/markets/${marketId}`);
   const { market } = (await res.json()) as {
@@ -83,7 +78,6 @@ async function sellingKey(request: APIRequestContext, marketId: string): Promise
   return field!.key;
 }
 
-/** An export's header row, by its column order, as the view addresses its columns. */
 function headersOf(csv: string): string[] {
   const headers: string[] = [];
   let cell = '';
@@ -114,11 +108,6 @@ test.describe('the import, on a later file', () => {
     request,
     expectAccessible,
   }) => {
-    // It keys 140 values one by one, two presses each, and every action takes longer as the
-    // machine's load rises. Under load the page's script, layout and style took under a second of
-    // the loop and its main thread's tasks most of it, flat from the first value to the last: a
-    // fixed count of actions whose cost follows the load, which the 30 seconds left no room for on
-    // a busy machine, and little on CI.
     test.setTimeout(120_000);
     const marketId = await startFromFiveDay(page, request, { keepAll: true });
     const key = await sellingKey(request, marketId);
@@ -141,7 +130,6 @@ test.describe('the import, on a later file', () => {
     );
     await importer.clickPreview();
 
-    // All the work left is in view, and not one native list is drawn for it.
     const selling = importer.columnRow(SELLING_ON_FOUR_DAY);
     const fixes = selling.getByTestId('import-value-fixes');
     const waiting = fixes.getByTestId('import-unmatched-value');
@@ -150,7 +138,6 @@ test.describe('the import, on a later file', () => {
     await expect(fixes.locator('option')).toHaveCount(0);
     await expect(fixes.locator('select')).toHaveCount(0);
 
-    // The grid's four day headings stay selects: the plan has five days to offer.
     const days = importer.groupRows.getByTestId('import-value-fixes');
     await expect(days.locator('select')).toHaveCount(4);
     await expect(importer.unresolvedWarning).toContainText('146 values still need');
@@ -159,18 +146,15 @@ test.describe('the import, on a later file', () => {
     const [found, ignored, below] = values as [string, string, string];
     const fix = importer.valueFix(found);
 
-    // The column of fields is one column.
     const lefts = await importer
       .fixFields(fixes)
       .evaluateAll((fields) => fields.map((field) => field.getBoundingClientRect().left));
     expect(new Set(lefts).size).toBe(1);
 
-    // The list lies over what follows: no row moves, and it reads wider than the column.
     const nextField = importer.valueFix(below).field;
     await fix.field.scrollIntoViewIfNeeded();
     const nextBefore = await nextField.boundingBox();
     await fix.field.click();
-    // "Ignore this value" and 50 of the 129 answers: it leads outside the cap.
     await expect(fix.options).toHaveCount(51);
     await expect(fix.more).toHaveText('79 more, type to narrow');
     await expect(fix.options.first()).toHaveText('Ignore this value');
@@ -178,8 +162,7 @@ test.describe('the import, on a later file', () => {
 
     const field = (await fix.field.boundingBox())!;
     const list = (await fix.list.boundingBox())!;
-    // 22rem, on the root's 16px.
-    expect(list.width).toBeGreaterThanOrEqual(352);
+    expect(list.width).toBeGreaterThanOrEqual(TWENTY_TWO_REM_PX);
     expect(list.x + list.width).toBeCloseTo(field.x + field.width, 0);
     const covering = await nextField.evaluate((element) => {
       const { left, top, width, height } = element.getBoundingClientRect();
@@ -192,8 +175,6 @@ test.describe('the import, on a later file', () => {
 
     await expectAccessible('a value fix open among 129');
 
-    // Words that name no answer offer no row of their own, only "Ignore this value", which is
-    // drawn whatever the words, and clear on leaving: a fix must be offered.
     await fix.field.fill('Nothing anyone sells');
     await expect(fix.options).toHaveText(['Ignore this value']);
     await expect(fix.none).toHaveText('Nothing matches "Nothing anyone sells".');
@@ -201,33 +182,27 @@ test.describe('the import, on a later file', () => {
     await expect(fix.field).toHaveValue('');
     await expect(importer.unresolvedWarning).toContainText('146 values still need');
 
-    // One answer, found by typing a word of it; the first rows only hold the first answers.
     await fix.field.click();
     const answer = (await fix.options.last().getAttribute('data-value'))!;
     await fix.choose(answer);
     await expect(fix.field).toHaveValue(answer);
     await expect(importer.unresolvedWarning).toContainText('145 values still need');
 
-    // "Ignore this value", which neither the cap nor the words ever hide.
     await importer.ignoreValue(ignored);
     await expect(importer.valueFix(ignored).field).toHaveValue('Ignore this value');
     await expect(importer.unresolvedWarning).toContainText('144 values still need');
 
-    // The rest by the keys alone: the first row is "Ignore this value", one Enter away. `press`
-    // focuses the field before it presses.
     for (const value of values.slice(2)) {
       const other = importer.valueFix(value);
       await other.field.press('ArrowDown');
       await other.field.press('Enter');
     }
-    // Each its own market day, past "Choose…" and "Ignore this value".
     const dayFixes = days.locator('select');
     for (let at = 0; at < 4; at++) {
       await dayFixes.nth(at).selectOption({ index: at + 2 });
     }
     await expect(importer.unresolvedWarning).toHaveCount(0);
 
-    // Both reach the preview, as what the organizer chose.
     const asked = page.waitForRequest(
       (request) =>
         request.method() === 'POST' && request.url().endsWith('/applications/import/preview'),
@@ -242,7 +217,6 @@ test.describe('the import, on a later file', () => {
     const refusals = await importer.allPreviewFailures();
     expect(refusals.filter((refusal) => refusal.includes('must be one of'))).toEqual([]);
 
-    // Back on the columns they are decisions, each still a field naming what was chosen.
     await importer.backButton.click();
     await expect(importer.unmatchedValues).toHaveCount(0);
     await expect(selling.getByTestId('import-decided-title')).toHaveText(
@@ -273,7 +247,6 @@ test.describe('the import, on a later file', () => {
     await expect(box.getByTestId('import-decided-unmatched-value')).toHaveCount(122);
     await expect(showAll).toHaveText('Show fewer');
 
-    // The start's 123 decisions stand by the column they belong to: one more, on the clubs.
     const clubs = importer.decidedBoxes.nth(1);
     await expect(clubs.getByTestId('import-decided-unmatched-value')).toHaveCount(1);
     await expect(clubs.locator('select')).toHaveCount(1);
@@ -309,12 +282,10 @@ test.describe('"Maps to", on a file of 30 columns', () => {
     const other = importer.targetSelectAt(at('Business Twitter'));
     const below = importer.targetSelectAt(at('Are you an Example College student'));
 
-    // One field a row, with no native list of what it offers.
     await expect(holder.field).toBeVisible();
     await expect(importer.map.locator('option')).toHaveCount(0);
     await expect(other.field).toHaveValue('Ignore this column');
 
-    // Grouped, and opening it moves nothing: it lies over the rows below.
     await holder.field.scrollIntoViewIfNeeded();
     const tableBefore = await page.getByTestId('import-ledger-table').boundingBox();
     const belowBefore = await below.field.boundingBox();
@@ -337,7 +308,6 @@ test.describe('"Maps to", on a file of 30 columns', () => {
     expect(await page.getByTestId('import-ledger-table').boundingBox()).toEqual(tableBefore);
     await expectAccessible('"Maps to" open, grouped');
 
-    // A word from the middle of a long label finds it, read whole on as many lines as it takes.
     await holder.field.fill('designed and made');
     const row = holder.option(question.key);
     await expect(holder.options).toHaveCount(1);
@@ -346,18 +316,13 @@ test.describe('"Maps to", on a file of 30 columns', () => {
     await row.click();
     await expect(holder.list).toHaveCount(0);
 
-    // The field holds it, and shows what fits.
     await expect(holder.field).toHaveValue(question.label);
     await expect(importer.columnRow('Business Twitter')).toBeVisible();
 
-    // Another row finds it too, taken, and by which column; a press takes nothing.
     await other.field.fill('designed and made');
     const taken = other.option(question.key);
     await expect(taken).toHaveAttribute('aria-disabled', 'true');
     await expect(taken).toContainText(`Mapped from "${certifyHeader}"`);
-    // Forced, since Playwright itself will not press what is `aria-disabled`; a person can. The
-    // sticky chrome may lie over the row where it stands, so it is centred first: a press that
-    // lands on the chrome is a press outside the list, which rightly closes it.
     await taken.evaluate((row) => row.scrollIntoView({ block: 'center' }));
     const pressable = await taken.evaluate((row) => {
       const { left, top, width, height } = row.getBoundingClientRect();
@@ -365,15 +330,12 @@ test.describe('"Maps to", on a file of 30 columns', () => {
     });
     expect(pressable, 'the press would land on what lies over the taken row').toBe(true);
     await taken.click({ force: true });
-    // The list closes on a timer the press's mouseup sets, so this one, set after it, runs after
-    // it: read any sooner, a list that is closing still reads as open.
     await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
     await expect(other.list).toBeVisible();
     await other.field.press('Enter');
     await other.field.press('Tab');
     await expect(other.field).toHaveValue('Ignore this column');
 
-    // Free again once that column lets it go.
     await holder.pick('');
     await expect(holder.field).toHaveValue('Ignore this column');
     await other.field.fill('designed and made');
@@ -381,7 +343,6 @@ test.describe('"Maps to", on a file of 30 columns', () => {
     await expect(other.option(question.key)).not.toContainText('Mapped from');
     await other.field.press('Escape');
 
-    // A grid holds a target as a column does, and offers its one way out.
     const firstDay = at('For each day of the fair');
     const grid = importer.groupSelectAt(firstDay);
     await grid.field.click();
@@ -394,14 +355,12 @@ test.describe('"Maps to", on a file of 30 columns', () => {
     await expect(other.option('essential_tier_preference')).toContainText('Mapped from "For each');
     await other.field.press('Escape');
 
-    // The way through for a column nothing answers.
     await other.pick('__needs_a_field__');
     await expect(
       importer.columnRow('Business Twitter').getByTestId('import-needs-a-field'),
     ).toBeVisible();
     await other.pick('');
 
-    // A list on the last row is whole, by scrolling the page.
     const last = importer.targetSelectAt(headers.length - 1);
     await last.field.click();
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -414,7 +373,6 @@ test.describe('"Maps to", on a file of 30 columns', () => {
     expect(atFoot).toBe(true);
     await last.field.press('Escape');
 
-    // The required list empties as the mapping completes.
     const waiting = page.locator('[data-testid="import-required-target"]:not(.served)');
     await expect(waiting).not.toHaveCount(0);
     await importer.mapColumns(headers, {
@@ -469,7 +427,6 @@ test.describe('an automatic rejection, on the question of 129 answers', () => {
     await expect(question.field).toBeVisible();
     await expect(add).toBeDisabled();
 
-    // Words let the choice go, so Add never takes what the field does not show.
     await question.choose('question_11', 'number 11');
     await expect(add).toBeEnabled();
     await question.field.fill('number');
@@ -481,9 +438,7 @@ test.describe('an automatic rejection, on the question of 129 answers', () => {
       'Question number 11',
     );
     await expect(question.field).toHaveValue('');
-    // Twelve are left, and it stays the field it was: it counts every question.
     await expect(question.field).toBeVisible();
-    // Yes and No stay the boxes they are.
     await expect(
       page.getByTestId('rejection-rule-question_11').locator('input[type="checkbox"]'),
     ).toHaveCount(2);
@@ -518,7 +473,6 @@ test.describe('an automatic rejection, on the question of 129 answers', () => {
         (r) => r.url().endsWith('/rejection-rules') && r.request().method() === 'PUT',
       );
 
-    // The rule starts from the market's eight choice questions, a select: what passes 12 is its answers.
     await openReviewSetup(page, marketId);
     const question = new ChoiceField(page, 'rejection-rule-question');
     const add = page.getByTestId('rejection-rule-add');
@@ -527,14 +481,12 @@ test.describe('an automatic rejection, on the question of 129 answers', () => {
     await Promise.all([saved(), add.click()]);
     await expect(question.root).toHaveValue('');
 
-    // No wall of boxes: a field, and what a rule with no answer does.
     const rule = page.getByTestId(`rejection-rule-${key}`);
     const answers = new ChoiceField(page, `rejection-answers-${key}`);
     await expect(rule.locator('input[type="checkbox"]')).toHaveCount(0);
     await expect(rule).toContainText('this rule rejects nobody');
     await expect(page.getByLabel(`Answers to ${selling.label}`, { exact: true })).toBeVisible();
 
-    // Fifty rows, and the rest behind a word; the list stays open for the next choice.
     await answers.field.click();
     await expect(answers.options).toHaveCount(50);
     await expect(answers.more).toHaveText('79 more, type to narrow');
@@ -545,14 +497,11 @@ test.describe('an automatic rejection, on the question of 129 answers', () => {
     await expect(answers.list).toBeVisible();
     await expect(answers.chips).toHaveCount(2);
     await expect(rule).not.toContainText('this rule rejects nobody');
-    // From the top, or axe reads a tick that has passed under the pinned bar as too near its logo.
     await page.evaluate(() => window.scrollTo(0, 0));
     await expectAccessible('a rule of several answers, its list open');
-    // No walk of the screens reaches a question this long, and the audit above leaves contrast out.
     await expect(new ApplicationFormPage(page).loading).toBeHidden();
     expect((await sweep(page)).failures, 'the rule has text below AA').toEqual([]);
 
-    // Read again, as chips and nothing else.
     await page.reload();
     await page.getByTestId('form-step-review').click();
     await expect(answers.chips).toHaveCount(2);
@@ -560,7 +509,6 @@ test.describe('an automatic rejection, on the question of 129 answers', () => {
     await expect(answers.chips.nth(1)).toContainText(second.label);
     await expect(answers.field).toHaveValue('');
 
-    // A chip taken away goes from what is saved, and Backspace in the empty field takes the last.
     await Promise.all([saved(), answers.chipRemoves.nth(0).click()]);
     await expect(answers.chips).toHaveCount(1);
     const stored = async () => {
@@ -577,14 +525,12 @@ test.describe('an automatic rejection, on the question of 129 answers', () => {
     await expect(answers.field).toHaveValue('');
     await expect.poll(stored).toEqual([{ key, answers: [first.value] }]);
 
-    // Someone who may not change the rule reads what it holds, and can take nothing.
     await grantMarketRole(request, marketId, VIEWER, 'viewer');
     await withUser(browser, VIEWER.email, VIEWER.password, async (viewerPage) => {
       await openReviewSetup(viewerPage, marketId);
       const fixed = new ChoiceField(viewerPage, `rejection-answers-${key}`);
       await expect(fixed.chips).toHaveCount(1);
       await expect(fixed.chips).toContainText(first.label);
-      // Only its answers: no field to find more in, and no button to take one away.
       await expect(fixed.field).toHaveCount(0);
       await expect(fixed.chipRemoves).toHaveCount(0);
       await expect(viewerPage.getByTestId('rejection-rule-add')).toHaveCount(0);
@@ -624,7 +570,6 @@ test('a price group\'s "Add a condition on" past 12 questions shows its whole li
   await question.field.click();
   await expect(question.options.filter({ hasText: 'Question number 12' })).toBeVisible();
 
-  // Nothing around the list clips it or scrolls it away: its last row answers where it is drawn.
   const last = question.options.last();
   await last.scrollIntoViewIfNeeded();
   const answers = await last.evaluate((row) => {
@@ -668,7 +613,6 @@ test.describe('a choice that adds, on the question of 129 answers', () => {
     const started = await startedForm(request, marketId);
     const offered = started.applicationForm.fields.find((field) => field.key === key)!.options;
     expect(offered).toHaveLength(129);
-    // Whole words only one answer holds, so the first row the words find is the one wanted.
     const unique = offered.filter(
       (answer) => offered.filter((other) => other.includes(answer)).length === 1,
     );
@@ -683,7 +627,6 @@ test.describe('a choice that adds, on the question of 129 answers', () => {
     await expect(add.field).toHaveAttribute('placeholder', 'Add an answer');
     await expect(rule.getByTestId('priority-ordering-hint')).toBeVisible();
 
-    // "All others" leads the 129, so the cap never hides it, and the list says what it left out.
     await add.field.focus();
     await page.keyboard.press('ArrowDown');
     await expect(add.options).toHaveCount(50);
@@ -705,7 +648,6 @@ test.describe('a choice that adds, on the question of 129 answers', () => {
     await expect(rule.getByTestId('priority-ordering-answer')).toHaveText(wanted);
     await expect(rule.getByTestId('priority-ordering-hint')).toHaveCount(0);
 
-    // The hint gone, the list lies past the card's foot, whole: a body that scrolled cut it off there.
     await page.keyboard.press('ArrowDown');
     const pastTheCard = await add.list.evaluate((list) => {
       list.scrollIntoView({ block: 'end' });
@@ -717,7 +659,6 @@ test.describe('a choice that adds, on the question of 129 answers', () => {
     expect(pastTheCard).toEqual({ past: true, seen: true });
     await page.keyboard.press('Escape');
 
-    // An answer added is no longer offered.
     await page.keyboard.type(wanted[0]!);
     await expect(add.none).toBeVisible();
     await add.field.fill('');
@@ -764,7 +705,6 @@ test.describe('a choice that adds, on the question of 129 answers', () => {
     await expect(form.addFromFile.list).toHaveCount(0);
     await expect(form.addFromFile.field).toBeFocused();
 
-    // Gone from the list, and the next found without leaving the field.
     await page.keyboard.type(first!.label);
     await expect(form.addFromFile.option(first!.key)).toHaveCount(0);
     await form.addFromFile.field.fill('');
@@ -779,7 +719,6 @@ test.describe('the Discord card, on a server of 250 roles', () => {
   const WANTED_ROLE = 'Market vendor 137';
   const WANTED_QUESTION = 'Question 22, your Discord username';
 
-  /** A draft connected to a fake server of 250 roles, on a form of 30 text questions. */
   async function connectedAtScale(request: APIRequestContext): Promise<string> {
     const { marketId } = await seedDraftMarket(
       request,
@@ -819,7 +758,6 @@ test.describe('the Discord card, on a server of 250 roles', () => {
     return marketId;
   }
 
-  /** The open list stands inside the window, whole across it, whichever way it runs. */
   async function expectListInTheWindow(choice: ChoiceField): Promise<void> {
     const { left, right, width } = await choice.list.evaluate((list) => {
       const box = list.getBoundingClientRect();
@@ -843,7 +781,6 @@ test.describe('the Discord card, on a server of 250 roles', () => {
         timeout: 15000,
       });
 
-      // The card's link opens the list: 50 of the 250, saying what it left out.
       await tools.givingNeedsRole.click();
       await expect(role.field).toBeFocused();
       await expect(role.options).toHaveCount(50);
@@ -851,7 +788,6 @@ test.describe('the Discord card, on a server of 250 roles', () => {
       await expectListInTheWindow(role);
       await sweep(page);
 
-      // Typing alone writes nothing.
       let writes = 0;
       page.on('request', (sent) => {
         if (sent.method() === 'PUT' && sent.url().endsWith('/discord')) writes += 1;
@@ -860,7 +796,6 @@ test.describe('the Discord card, on a server of 250 roles', () => {
       await expect(role.options).toHaveText([WANTED_ROLE]);
       expect(writes).toBe(0);
 
-      // A word finds it, and Enter takes it: the save takes it off what is still needed.
       await page.keyboard.press('Enter');
       await expect(tools.givingNeedsRole).toHaveCount(0);
       await expect(role.field).toHaveValue(WANTED_ROLE);
@@ -907,7 +842,6 @@ test.describe('the Discord card, on a server of 250 roles', () => {
 test.describe('an applicant on a question of many options', () => {
   const DATE = '2099-08-01';
   const CODE = '731846';
-  /** A long answer, so a phone's narrow row wraps it. */
   const LONG_ANSWER =
     'Hand-printed linen tea towels, block-printed cushion covers and a small range of table runners';
   const WARES = [LONG_ANSWER, ...Array.from({ length: 59 }, (_, at) => `Ware ${at + 1}`)];
@@ -996,7 +930,6 @@ test.describe('an applicant on a question of many options', () => {
       await form.maxDatesInput.fill('1');
       await form.tableChoiceRadio('full').check();
 
-      // At 12 or fewer, the select and the checkboxes they were.
       await expect(form.input('short_one')).toHaveJSProperty('tagName', 'SELECT');
       await expect(page.getByTestId('apply-input-short_several-Day 12')).toBeVisible();
       await expect(page.getByTestId('apply-field-short_several').getByRole('checkbox')).toHaveCount(
@@ -1006,7 +939,6 @@ test.describe('an applicant on a question of many options', () => {
       const wares = form.longQuestion('wares');
       const clubs = form.longQuestion('clubs');
       await expect(wares.field).toHaveAttribute('placeholder', 'Find an answer');
-      // One name, the question's own, as a select's; its words on the page are not read again.
       await expect(
         page.getByRole('combobox', { name: 'What do you sell? *', exact: true }),
       ).toBeVisible();
@@ -1015,7 +947,6 @@ test.describe('an applicant on a question of many options', () => {
       await words.click();
       await expect(wares.field).toBeFocused();
 
-      // Saved with neither answered: each reads and is read as any question in error.
       await form.submit();
       await expect(form.fieldError('wares')).toHaveText('"What do you sell?" is required.');
       await expect(form.fieldError('clubs')).toHaveText(
@@ -1028,13 +959,11 @@ test.describe('an applicant on a question of many options', () => {
         'border-top-color',
         await form.fieldError('wares').evaluate((error) => getComputedStyle(error).color),
       );
-      // A phone has no pointer to leave resting on the button, whose hover dims it.
       await page.mouse.move(0, 0);
       await holdsItsLayout(page, width, 'a question in error');
       await expectAccessible('a long question in error');
       expect((await sweep(page)).failures, 'the question in error has text below AA').toEqual([]);
 
-      // 50 of the 60 as it opens, the long answer wrapped inside the window.
       await wares.field.click();
       await expect(wares.options).toHaveCount(50);
       await expect(wares.more).toHaveText('10 more, type to narrow');
@@ -1042,13 +971,11 @@ test.describe('an applicant on a question of many options', () => {
       await expectAccessible('a long question, its list open');
       expect((await sweep(page)).failures, 'the open list has text below AA').toEqual([]);
 
-      // Words it does not find say so, and clear on leaving the field: they are no answer.
       await wares.field.pressSequentially('no such ware');
       await expect(wares.none).toHaveText('Nothing matches "no such ware".');
       await page.getByTestId('apply-essential-full-name-input').click();
       await expect(wares.field).toHaveValue('');
 
-      // Found by typing; Enter takes it and does not submit, and the error goes.
       await wares.field.click();
       await wares.field.pressSequentially('Ware 42');
       await expect(wares.options).toHaveText(['Ware 42']);
@@ -1059,7 +986,6 @@ test.describe('an applicant on a question of many options', () => {
       await expect(form.fieldError('wares')).toHaveCount(0);
       await expect(wares.field).not.toHaveAttribute('aria-invalid');
 
-      // Several, as chips.
       await clubs.field.click();
       await clubs.field.pressSequentially('Club 7');
       await clubs.option('Club 7').click();
@@ -1071,13 +997,11 @@ test.describe('an applicant on a question of many options', () => {
       await expectAccessible('a long question, two chips and its list open');
       expect((await sweep(page)).failures, 'the chips have text below AA').toEqual([]);
 
-      // Words left in the field when it is left are no chip.
       await clubs.field.fill('Club 3');
       await page.getByTestId('apply-essential-full-name-input').click();
       await expect(clubs.field).toHaveValue('');
       await expect(clubs.chips).toHaveCount(2);
 
-      // Backspace takes the last; one more stands in for it.
       await clubs.field.click();
       await clubs.field.press('Backspace');
       await expect(clubs.chips).toHaveText([/^Club 7/]);
@@ -1087,7 +1011,6 @@ test.describe('an applicant on a question of many options', () => {
       await clubs.field.press('Escape');
       await expect(clubs.list).toHaveCount(0);
 
-      // With the list closed Enter submits, as the form did.
       await wares.field.click();
       await wares.field.press('Escape');
       await wares.field.press('Enter');
@@ -1097,14 +1020,12 @@ test.describe('an applicant on a question of many options', () => {
       await expect(form.answer('clubs')).toContainText('Club 7');
       await expect(form.answer('clubs')).toContainText('Club 12');
 
-      // Edit opens on them.
       await form.editButton.click();
       await expect(form.form).toBeVisible();
       await expect(wares.field).toHaveValue('Ware 42');
       await expect(clubs.chips).toHaveText([/^Club 7/, /^Club 12/]);
       await form.cancelButton.click();
 
-      // The organizer reads what they sent.
       await withUser(browser, TEST_USER.email, TEST_USER.password, async (organizer) => {
         const monitor = new ApplicationMonitorPage(organizer);
         await monitor.goto(market.marketId);
@@ -1145,7 +1066,6 @@ test.describe('an applicant on a question of many options', () => {
     await form.submit();
     await expect(form.status).toContainText('Submitted', { timeout: 10000 });
 
-    // The form has since stopped offering both.
     mongoEval(
       `db.applications.updateOne({market_id: ${JSON.stringify(market.marketId)}, applicant_email: ${JSON.stringify(vendor)}}, {$set: {'form_data.wares': 'A ware since gone', 'form_data.clubs': ['Club 1', 'A club since gone']}})`,
     );
@@ -1171,9 +1091,6 @@ test.describe('an applicant on a question of many options', () => {
       TEST_USER.password,
       { fields: LONG_QUESTIONS, setupObject: planSetupObject([DATE]), draft: true },
     );
-    // The form's own read held, so its loading line stands still to be measured: the preview is
-    // painted from the copy the market holds while the server's is read, and a sweep in that
-    // window met the line at 4.23:1 on its beige.
     let answerTheRead!: () => void;
     const held = new Promise<void>((resolve) => (answerTheRead = resolve));
     await page.route(
@@ -1190,7 +1107,6 @@ test.describe('an applicant on a question of many options', () => {
     await expect(form.loading).toHaveText('Loading the application form…');
     expect((await sweep(page)).failures, 'the loading line is below AA').toEqual([]);
 
-    // Answered: the line goes, and what follows measures the page a person reads.
     answerTheRead();
     await expect(form.loading).toBeHidden();
 
@@ -1209,7 +1125,6 @@ test.describe('an applicant on a question of many options', () => {
 });
 
 test.describe('the proposal, on the question of 129 answers', () => {
-  /** The proposal of the five-day export, nothing written: its market and the selling row. */
   async function proposal(page: Page, request: APIRequestContext) {
     const { marketId } = await seedDraftMarket(
       request,
@@ -1238,13 +1153,11 @@ test.describe('the proposal, on the question of 129 answers', () => {
       await page.setViewportSize(size);
       const { marketId, flow, answers } = await proposal(page, request);
 
-      // The first 20, each a tick with its count, and every one a press away.
       await expect(answers.options).toHaveCount(20);
       await expect(answers.count).toHaveText('Showing 20 of 129');
       await expect(answers.more).toHaveText('Show all 129');
       await expect(answers.keepAll).toHaveText('Keep all 129');
 
-      // Nothing new is clipped: on the desktop floor at 390 the page scrolls sideways, as it did.
       for (const box of [answers.find, answers.keepAll, answers.more]) {
         await box.scrollIntoViewIfNeeded();
         await expect(box).toBeInViewport({ ratio: 1 });
@@ -1252,7 +1165,6 @@ test.describe('the proposal, on the question of 129 answers', () => {
       const overrun = await answers.root.evaluate((frame) => frame.scrollWidth - frame.clientWidth);
       expect(overrun, 'the frame runs past its column').toBeLessThanOrEqual(0);
 
-      // An answer past the first 20, unticked for being chosen by few.
       const pastTheFold = await answers.more.click().then(async () => {
         await expect(answers.options).toHaveCount(129);
         await expect(answers.options.nth(20)).toBeFocused();
@@ -1276,7 +1188,6 @@ test.describe('the proposal, on the question of 129 answers', () => {
       await expect(found).toHaveClass(/rare/);
       await expect(found).toContainText('keep?');
 
-      // Enter does nothing: the rows narrow as it is typed, and nothing confirms the proposal.
       await answers.find.press('Enter');
       await expect(flow.ledger).toBeVisible();
       await expect(answers.find).toBeFocused();
@@ -1288,7 +1199,6 @@ test.describe('the proposal, on the question of 129 answers', () => {
         (read.applicationForm?.fields ?? []).some((f) => f.label.startsWith(SELLING_ON_FIVE_DAY)),
       ).toBe(false);
 
-      // A press on its words ticks it, and the frame holds its words and its one row.
       const tick = found.locator('input');
       await expect(tick).not.toBeChecked();
       await found.getByTestId('proposal-option-text').click();
@@ -1301,7 +1211,6 @@ test.describe('the proposal, on the question of 129 answers', () => {
       await page.mouse.move(0, 0);
       expect((await sweep(page)).failures, 'the proposal has text below AA').toEqual([]);
 
-      // Words that find nothing say so, and still leave "Keep all" for every answer.
       await answers.find.fill('no answer says this');
       await expect(answers.options).toHaveCount(0);
       await expect(answers.count).toHaveText('Nothing matches "no answer says this"');
@@ -1311,7 +1220,6 @@ test.describe('the proposal, on the question of 129 answers', () => {
       await expect(answers.options).toHaveCount(20);
       await expect(answers.count).toHaveText('Showing 20 of 129');
 
-      // Every one of the 129 went to the form, the one found among them.
       await flow.confirm.click();
       await expect(page).toHaveURL(marketSetupPath(marketId, 'form'));
       const started = await (await request.get(`${BACKEND_URL}/markets/${marketId}`)).json();
