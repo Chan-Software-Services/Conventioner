@@ -1,0 +1,1169 @@
+{
+  "version": 1,
+  "invariants": [
+    {
+      "name": "user-email-unique",
+      "description": "No two accounts hold one address.",
+      "collection": "users",
+      "pipeline": [
+        { "$match": { "email": { "$type": "string" } } },
+        {
+          "$group": {
+            "_id": { "email": "$email" },
+            "documents": { "$push": { "_id": "$_id", "id": "$id" } },
+            "n": { "$sum": 1 }
+          }
+        },
+        { "$match": { "n": { "$gt": 1 } } },
+        { "$unwind": "$documents" },
+        { "$replaceRoot": { "newRoot": "$documents" } }
+      ]
+    },
+    {
+      "name": "user-email-normalized",
+      "description": "An account's address is stored lowercased and trimmed.",
+      "collection": "users",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$cond": [
+                { "$eq": [{ "$type": "$email" }, "string"] },
+                { "$ne": ["$email", { "$toLower": { "$trim": { "input": "$email" } } }] },
+                false
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "market-slug-unique",
+      "description": "No two markets hold one slug.",
+      "collection": "markets",
+      "pipeline": [
+        { "$match": { "slug": { "$ne": "" } } },
+        { "$match": { "slug": { "$type": "string" } } },
+        {
+          "$group": {
+            "_id": { "slug": "$slug" },
+            "documents": { "$push": { "_id": "$_id", "id": "$id" } },
+            "n": { "$sum": 1 }
+          }
+        },
+        { "$match": { "n": { "$gt": 1 } } },
+        { "$unwind": "$documents" },
+        { "$replaceRoot": { "newRoot": "$documents" } }
+      ]
+    },
+    {
+      "name": "market-organization-exists",
+      "description": "A market that names an organization names one that exists.",
+      "collection": "markets",
+      "pipeline": [
+        { "$match": { "organizationId": { "$ne": null } } },
+        {
+          "$lookup": {
+            "from": "organizations",
+            "localField": "organizationId",
+            "foreignField": "id",
+            "as": "organization"
+          }
+        },
+        { "$match": { "organization": { "$size": 0 } } }
+      ]
+    },
+    {
+      "name": "market-owner-account-exists",
+      "description": "The owner of a market has an account.",
+      "collection": "markets",
+      "pipeline": [
+        {
+          "$set": {
+            "ids": {
+              "$map": {
+                "input": {
+                  "$filter": {
+                    "input": {
+                      "$cond": [
+                        { "$eq": [{ "$type": "$roles" }, "object"] },
+                        { "$objectToArray": "$roles" },
+                        []
+                      ]
+                    },
+                    "cond": { "$eq": ["$$this.v", "owner"] }
+                  }
+                },
+                "in": "$$this.k"
+              }
+            }
+          }
+        },
+        {
+          "$lookup": {
+            "from": "users",
+            "localField": "ids",
+            "foreignField": "id",
+            "as": "accounts"
+          }
+        },
+        { "$match": { "$expr": { "$not": [{ "$setIsSubset": ["$ids", "$accounts.id"] }] } } }
+      ]
+    },
+    {
+      "name": "market-one-owner",
+      "description": "A market's roles hold exactly one owner.",
+      "collection": "markets",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$and": [
+                { "$eq": [{ "$type": "$roles" }, "object"] },
+                {
+                  "$ne": [
+                    {
+                      "$size": {
+                        "$filter": {
+                          "input": {
+                            "$cond": [
+                              { "$eq": [{ "$type": "$roles" }, "object"] },
+                              { "$objectToArray": "$roles" },
+                              []
+                            ]
+                          },
+                          "cond": { "$eq": ["$$this.v", "owner"] }
+                        }
+                      }
+                    },
+                    1
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "market-roles-known",
+      "description": "Each role on a market is owner, admin, editor or viewer.",
+      "collection": "markets",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$not": [
+                {
+                  "$setIsSubset": [
+                    {
+                      "$map": {
+                        "input": {
+                          "$cond": [
+                            { "$eq": [{ "$type": "$roles" }, "object"] },
+                            { "$objectToArray": "$roles" },
+                            []
+                          ]
+                        },
+                        "in": "$$this.v"
+                      }
+                    },
+                    ["owner", "admin", "editor", "viewer"]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "market-phase-known",
+      "description": "A market's stored phase is one of the six phases or a retired one the app still reads.",
+      "collection": "markets",
+      "pipeline": [
+        {
+          "$match": {
+            "phase": {
+              "$nin": [
+                null,
+                "draft",
+                "applications",
+                "assignment",
+                "offers",
+                "market_days",
+                "archived",
+                "applications_open",
+                "applications_closed",
+                "review"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "market-is-draft-agrees-with-phase",
+      "description": "Where a market stores both, isDraft is true in the draft phase alone.",
+      "collection": "markets",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$and": [
+                { "$eq": [{ "$type": "$phase" }, "string"] },
+                { "$eq": [{ "$type": "$isDraft" }, "bool"] },
+                { "$ne": ["$isDraft", { "$eq": ["$phase", "draft"] }] }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "market-intake-mode-known",
+      "description": "A market's intake mode is csv or form.",
+      "collection": "markets",
+      "pipeline": [{ "$match": { "intakeMode": { "$nin": [null, "", "csv", "form"] } } }]
+    },
+    {
+      "name": "market-nothing-leads-the-card-has-no-highlights",
+      "description": "A market where nothing leads the card has no review highlights.",
+      "collection": "markets",
+      "pipeline": [
+        { "$match": { "nothingLeadsTheCard": true, "reviewHighlights.0": { "$exists": true } } }
+      ]
+    },
+    {
+      "name": "market-no-automatic-rejections-has-no-rules",
+      "description": "A market with no automatic rejections has no rejection rules.",
+      "collection": "markets",
+      "pipeline": [
+        { "$match": { "noAutomaticRejections": true, "rejectionRules.0": { "$exists": true } } }
+      ]
+    },
+    {
+      "name": "market-draft-form-unpublished",
+      "description": "A market in draft has no published application form.",
+      "collection": "markets",
+      "pipeline": [
+        { "$match": { "phase": "draft", "applicationForm.publishedAt": { "$ne": null } } }
+      ]
+    },
+    {
+      "name": "market-form-field-keys",
+      "description": "Each field of a market's form has a key of its own, in lowercase letters, digits and underscores.",
+      "collection": "markets",
+      "pipeline": [
+        {
+          "$set": {
+            "keys": {
+              "$filter": {
+                "input": {
+                  "$map": {
+                    "input": {
+                      "$cond": [
+                        { "$isArray": ["$applicationForm.fields"] },
+                        "$applicationForm.fields",
+                        []
+                      ]
+                    },
+                    "in": "$$this.key"
+                  }
+                },
+                "cond": { "$ne": [{ "$ifNull": ["$$this", null] }, null] }
+              }
+            }
+          }
+        },
+        {
+          "$match": {
+            "$expr": {
+              "$or": [
+                { "$ne": [{ "$size": "$keys" }, { "$size": { "$setUnion": ["$keys"] } }] },
+                {
+                  "$anyElementTrue": [
+                    {
+                      "$map": {
+                        "input": "$keys",
+                        "in": {
+                          "$not": [
+                            {
+                              "$cond": [
+                                { "$eq": [{ "$type": "$$this" }, "string"] },
+                                { "$regexMatch": { "input": "$$this", "regex": "^[a-z0-9_]+\\z" } },
+                                false
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "market-prices-in-form",
+      "description": "A market's half table price is a whole percent, its currency is one offered and its prices are whole cents up to $100,000.",
+      "collection": "markets",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$or": [
+                {
+                  "$and": [
+                    {
+                      "$ne": [{ "$ifNull": ["$setupObject.pricing.halfTablePercent", null] }, null]
+                    },
+                    {
+                      "$not": [
+                        {
+                          "$cond": [
+                            { "$isNumber": "$setupObject.pricing.halfTablePercent" },
+                            {
+                              "$and": [
+                                { "$gte": ["$setupObject.pricing.halfTablePercent", 0] },
+                                { "$lte": ["$setupObject.pricing.halfTablePercent", 100] },
+                                {
+                                  "$eq": [
+                                    "$setupObject.pricing.halfTablePercent",
+                                    { "$trunc": "$setupObject.pricing.halfTablePercent" }
+                                  ]
+                                }
+                              ]
+                            },
+                            false
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "$not": [
+                    {
+                      "$in": [
+                        { "$ifNull": ["$setupObject.pricing.currency", null] },
+                        [null, "CAD", "USD", "EUR", "GBP", "AUD", "NZD"]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "$anyElementTrue": [
+                    {
+                      "$map": {
+                        "input": {
+                          "$concatArrays": [
+                            {
+                              "$cond": [
+                                { "$isArray": ["$setupObject.pricing.everyoneElse.cents"] },
+                                "$setupObject.pricing.everyoneElse.cents",
+                                []
+                              ]
+                            },
+                            {
+                              "$reduce": {
+                                "input": {
+                                  "$cond": [
+                                    { "$isArray": ["$setupObject.pricing.groups.prices.cents"] },
+                                    "$setupObject.pricing.groups.prices.cents",
+                                    []
+                                  ]
+                                },
+                                "initialValue": [],
+                                "in": {
+                                  "$concatArrays": [
+                                    "$$value",
+                                    { "$cond": [{ "$isArray": ["$$this"] }, "$$this", []] }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "in": {
+                          "$and": [
+                            { "$ne": [{ "$ifNull": ["$$this", null] }, null] },
+                            {
+                              "$not": [
+                                {
+                                  "$cond": [
+                                    { "$isNumber": "$$this" },
+                                    {
+                                      "$and": [
+                                        { "$gte": ["$$this", 0] },
+                                        { "$lte": ["$$this", 10000000] },
+                                        { "$eq": ["$$this", { "$trunc": "$$this" }] }
+                                      ]
+                                    },
+                                    false
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "market-half-table-share-whole-percent",
+      "description": "The most half tables a section takes is a whole percent.",
+      "collection": "markets",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$and": [
+                {
+                  "$ne": [
+                    {
+                      "$ifNull": [
+                        "$setupObject.assignmentOptions.maxHalfTableProportionPerSection",
+                        null
+                      ]
+                    },
+                    null
+                  ]
+                },
+                {
+                  "$not": [
+                    {
+                      "$cond": [
+                        {
+                          "$isNumber": "$setupObject.assignmentOptions.maxHalfTableProportionPerSection"
+                        },
+                        {
+                          "$and": [
+                            {
+                              "$gte": [
+                                "$setupObject.assignmentOptions.maxHalfTableProportionPerSection",
+                                0
+                              ]
+                            },
+                            {
+                              "$lte": [
+                                "$setupObject.assignmentOptions.maxHalfTableProportionPerSection",
+                                100
+                              ]
+                            },
+                            {
+                              "$eq": [
+                                "$setupObject.assignmentOptions.maxHalfTableProportionPerSection",
+                                {
+                                  "$trunc": "$setupObject.assignmentOptions.maxHalfTableProportionPerSection"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        false
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "organization-one-owner",
+      "description": "An organization's people hold exactly one owner.",
+      "collection": "organizations",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$and": [
+                { "$eq": [{ "$type": "$people" }, "object"] },
+                {
+                  "$ne": [
+                    {
+                      "$size": {
+                        "$filter": {
+                          "input": {
+                            "$cond": [
+                              { "$eq": [{ "$type": "$people" }, "object"] },
+                              { "$objectToArray": "$people" },
+                              []
+                            ]
+                          },
+                          "cond": { "$eq": ["$$this.v", "owner"] }
+                        }
+                      }
+                    },
+                    1
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "organization-roles-known",
+      "description": "Each person of an organization is its owner, an admin or a member.",
+      "collection": "organizations",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$not": [
+                {
+                  "$setIsSubset": [
+                    {
+                      "$map": {
+                        "input": {
+                          "$cond": [
+                            { "$eq": [{ "$type": "$people" }, "object"] },
+                            { "$objectToArray": "$people" },
+                            []
+                          ]
+                        },
+                        "in": "$$this.v"
+                      }
+                    },
+                    ["owner", "admin", "member"]
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "organization-people-have-accounts",
+      "description": "Each person of an organization has an account.",
+      "collection": "organizations",
+      "pipeline": [
+        {
+          "$set": {
+            "ids": {
+              "$map": {
+                "input": {
+                  "$cond": [
+                    { "$eq": [{ "$type": "$people" }, "object"] },
+                    { "$objectToArray": "$people" },
+                    []
+                  ]
+                },
+                "in": "$$this.k"
+              }
+            }
+          }
+        },
+        {
+          "$lookup": {
+            "from": "users",
+            "localField": "ids",
+            "foreignField": "id",
+            "as": "accounts"
+          }
+        },
+        { "$match": { "$expr": { "$not": [{ "$setIsSubset": ["$ids", "$accounts.id"] }] } } }
+      ]
+    },
+    {
+      "name": "application-unique",
+      "description": "A vendor has one application of each type on a market.",
+      "collection": "applications",
+      "pipeline": [
+        {
+          "$match": {
+            "market_id": { "$type": "string" },
+            "applicant_email": { "$type": "string" },
+            "application_type": { "$type": "string" }
+          }
+        },
+        {
+          "$group": {
+            "_id": {
+              "market_id": "$market_id",
+              "applicant_email": "$applicant_email",
+              "application_type": "$application_type"
+            },
+            "documents": { "$push": { "_id": "$_id", "id": "$id" } },
+            "n": { "$sum": 1 }
+          }
+        },
+        { "$match": { "n": { "$gt": 1 } } },
+        { "$unwind": "$documents" },
+        { "$replaceRoot": { "newRoot": "$documents" } }
+      ]
+    },
+    {
+      "name": "application-market-exists",
+      "description": "An application belongs to a market that exists.",
+      "collection": "applications",
+      "pipeline": [
+        {
+          "$lookup": {
+            "from": "markets",
+            "localField": "market_id",
+            "foreignField": "id",
+            "as": "market"
+          }
+        },
+        { "$match": { "market": { "$size": 0 } } }
+      ]
+    },
+    {
+      "name": "application-email-normalized",
+      "description": "An applicant's address is stored lowercased and trimmed.",
+      "collection": "applications",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$cond": [
+                { "$eq": [{ "$type": "$applicant_email" }, "string"] },
+                {
+                  "$ne": [
+                    "$applicant_email",
+                    { "$toLower": { "$trim": { "input": "$applicant_email" } } }
+                  ]
+                },
+                false
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "application-status-known",
+      "description": "An application's status is one the app stores or an older one it still reads.",
+      "collection": "applications",
+      "pipeline": [
+        {
+          "$match": {
+            "status": {
+              "$nin": [
+                null,
+                "",
+                "open",
+                "under_review",
+                "reviewer_approved",
+                "reviewer_rejected",
+                "needs_follow_up",
+                "unassigned",
+                "assigned",
+                "assignment_sent",
+                "vendor_accepted",
+                "vendor_refused",
+                "cancelled"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "application-type-known",
+      "description": "An application is a main or a waitlist one.",
+      "collection": "applications",
+      "pipeline": [{ "$match": { "application_type": { "$nin": [null, "main", "waitlist"] } } }]
+    },
+    {
+      "name": "application-origin-known",
+      "description": "An application was applied, imported or added.",
+      "collection": "applications",
+      "pipeline": [{ "$match": { "origin": { "$nin": [null, "applied", "imported", "added"] } } }]
+    },
+    {
+      "name": "application-follow-up-owner-only-in-follow-up",
+      "description": "Only an application that needs a follow-up names who follows up.",
+      "collection": "applications",
+      "pipeline": [
+        { "$match": { "follow_up_owner": { "$ne": null }, "status": { "$ne": "needs_follow_up" } } }
+      ]
+    },
+    {
+      "name": "application-rule-verdict-is-a-rejection",
+      "description": "A verdict given by a rule is a rejection.",
+      "collection": "applications",
+      "pipeline": [
+        {
+          "$match": {
+            "verdict_by.kind": "rule",
+            "status": { "$nin": ["reviewer_rejected", "cancelled"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "application-added-says-who-and-when",
+      "description": "An application added by hand says who added it and when.",
+      "collection": "applications",
+      "pipeline": [
+        { "$match": { "origin": "added", "$or": [{ "added_by": null }, { "added_at": null }] } }
+      ]
+    },
+    {
+      "name": "payment-request-key-unique",
+      "description": "One press of Record is one payment on a market.",
+      "collection": "payments",
+      "pipeline": [
+        { "$match": { "market_id": { "$type": "string" }, "request_key": { "$type": "string" } } },
+        {
+          "$group": {
+            "_id": { "market_id": "$market_id", "request_key": "$request_key" },
+            "documents": { "$push": { "_id": "$_id", "id": "$id" } },
+            "n": { "$sum": 1 }
+          }
+        },
+        { "$match": { "n": { "$gt": 1 } } },
+        { "$unwind": "$documents" },
+        { "$replaceRoot": { "newRoot": "$documents" } }
+      ]
+    },
+    {
+      "name": "payment-market-exists",
+      "description": "A payment belongs to a market that exists.",
+      "collection": "payments",
+      "pipeline": [
+        {
+          "$lookup": {
+            "from": "markets",
+            "localField": "market_id",
+            "foreignField": "id",
+            "as": "market"
+          }
+        },
+        { "$match": { "market": { "$size": 0 } } }
+      ]
+    },
+    {
+      "name": "payment-email-normalized",
+      "description": "A payment's vendor address is stored lowercased and trimmed.",
+      "collection": "payments",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$cond": [
+                { "$eq": [{ "$type": "$vendor_email" }, "string"] },
+                {
+                  "$ne": [
+                    "$vendor_email",
+                    { "$toLower": { "$trim": { "input": "$vendor_email" } } }
+                  ]
+                },
+                false
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "payment-cents-follow-kind",
+      "description": "A payment is 1 cent to $100,000 in whole cents, and a refund is the same below zero.",
+      "collection": "payments",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$switch": {
+                "branches": [
+                  {
+                    "case": { "$in": [{ "$ifNull": ["$kind", null] }, [null, "payment"]] },
+                    "then": {
+                      "$and": [
+                        { "$ne": [{ "$ifNull": ["$cents", null] }, null] },
+                        {
+                          "$not": [
+                            {
+                              "$cond": [
+                                { "$isNumber": "$cents" },
+                                {
+                                  "$and": [
+                                    { "$gte": ["$cents", 1] },
+                                    { "$lte": ["$cents", 10000000] },
+                                    { "$eq": ["$cents", { "$trunc": "$cents" }] }
+                                  ]
+                                },
+                                false
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "case": { "$eq": ["$kind", "refund"] },
+                    "then": {
+                      "$and": [
+                        { "$ne": [{ "$ifNull": ["$cents", null] }, null] },
+                        {
+                          "$not": [
+                            {
+                              "$cond": [
+                                { "$isNumber": "$cents" },
+                                {
+                                  "$and": [
+                                    { "$gte": ["$cents", -10000000] },
+                                    { "$lte": ["$cents", -1] },
+                                    { "$eq": ["$cents", { "$trunc": "$cents" }] }
+                                  ]
+                                },
+                                false
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "default": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "payment-method-known",
+      "description": "A payment is by e-transfer or in cash.",
+      "collection": "payments",
+      "pipeline": [{ "$match": { "method": { "$nin": [null, "e-transfer", "cash"] } } }]
+    },
+    {
+      "name": "payment-paid-on-is-a-day",
+      "description": "The day of a payment is written YYYY-MM-DD.",
+      "collection": "payments",
+      "pipeline": [
+        {
+          "$match": {
+            "paid_on": {
+              "$ne": null,
+              "$not": { "$regex": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])\\z" }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "payment-removal-says-who-and-when",
+      "description": "A removed payment says who removed it and when.",
+      "collection": "payments",
+      "pipeline": [
+        {
+          "$match": {
+            "$or": [
+              { "removed_by": null, "removed_at": { "$ne": null } },
+              { "removed_by": { "$ne": null }, "removed_at": null }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "amount-owed-unique",
+      "description": "A vendor has one amount owed for a day on a market.",
+      "collection": "amounts_owed",
+      "pipeline": [
+        {
+          "$match": {
+            "market_id": { "$type": "string" },
+            "vendor_email": { "$type": "string" },
+            "date": { "$type": "string" }
+          }
+        },
+        {
+          "$group": {
+            "_id": { "market_id": "$market_id", "vendor_email": "$vendor_email", "date": "$date" },
+            "documents": { "$push": { "_id": "$_id", "id": "$id" } },
+            "n": { "$sum": 1 }
+          }
+        },
+        { "$match": { "n": { "$gt": 1 } } },
+        { "$unwind": "$documents" },
+        { "$replaceRoot": { "newRoot": "$documents" } }
+      ]
+    },
+    {
+      "name": "amount-owed-market-exists",
+      "description": "An amount owed belongs to a market that exists.",
+      "collection": "amounts_owed",
+      "pipeline": [
+        {
+          "$lookup": {
+            "from": "markets",
+            "localField": "market_id",
+            "foreignField": "id",
+            "as": "market"
+          }
+        },
+        { "$match": { "market": { "$size": 0 } } }
+      ]
+    },
+    {
+      "name": "amount-owed-email-normalized",
+      "description": "An amount owed's vendor address is stored lowercased and trimmed.",
+      "collection": "amounts_owed",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$cond": [
+                { "$eq": [{ "$type": "$vendor_email" }, "string"] },
+                {
+                  "$ne": [
+                    "$vendor_email",
+                    { "$toLower": { "$trim": { "input": "$vendor_email" } } }
+                  ]
+                },
+                false
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "amount-owed-state-holds-its-parts",
+      "description": "An owed day's state is set, freed or freed with the deduction, and holds the parts of its kind.",
+      "collection": "amounts_owed",
+      "pipeline": [
+        {
+          "$match": {
+            "state": { "$ne": null },
+            "$nor": [
+              { "state.kind": "set", "state.amount": { "$ne": null } },
+              {
+                "state.kind": "freed",
+                "state.seat": { "$ne": null },
+                "state.freed": { "$ne": null }
+              },
+              {
+                "state.kind": "freed_waived",
+                "state.seat": { "$ne": null },
+                "state.freed": { "$ne": null },
+                "state.waiver": { "$ne": null }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "attendance-unique",
+      "description": "A vendor has one attendance record for a day on a market.",
+      "collection": "attendance",
+      "pipeline": [
+        {
+          "$match": {
+            "market_id": { "$type": "string" },
+            "vendor_email": { "$type": "string" },
+            "date": { "$type": "string" }
+          }
+        },
+        {
+          "$group": {
+            "_id": { "market_id": "$market_id", "vendor_email": "$vendor_email", "date": "$date" },
+            "documents": { "$push": { "_id": "$_id", "id": "$id" } },
+            "n": { "$sum": 1 }
+          }
+        },
+        { "$match": { "n": { "$gt": 1 } } },
+        { "$unwind": "$documents" },
+        { "$replaceRoot": { "newRoot": "$documents" } }
+      ]
+    },
+    {
+      "name": "attendance-market-exists",
+      "description": "An attendance record belongs to a market that exists.",
+      "collection": "attendance",
+      "pipeline": [
+        {
+          "$lookup": {
+            "from": "markets",
+            "localField": "market_id",
+            "foreignField": "id",
+            "as": "market"
+          }
+        },
+        { "$match": { "market": { "$size": 0 } } }
+      ]
+    },
+    {
+      "name": "attendance-email-normalized",
+      "description": "An attendance record's vendor address is stored lowercased and trimmed.",
+      "collection": "attendance",
+      "pipeline": [
+        {
+          "$match": {
+            "$expr": {
+              "$cond": [
+                { "$eq": [{ "$type": "$vendor_email" }, "string"] },
+                {
+                  "$ne": [
+                    "$vendor_email",
+                    { "$toLower": { "$trim": { "input": "$vendor_email" } } }
+                  ]
+                },
+                false
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "attendance-check-out-follows-check-in",
+      "description": "A check-out has a time, and only a vendor who checked in checks out.",
+      "collection": "attendance",
+      "pipeline": [
+        {
+          "$match": {
+            "$or": [
+              { "checked_out_at": { "$ne": null }, "checked_in_at": null },
+              { "checked_out_at": null, "checked_out_by": { "$ne": null } },
+              { "checked_out_at": null, "checked_out_via": { "$ne": null } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "invitation-unique",
+      "description": "An address has one invitation to a market or an organization.",
+      "collection": "invitations",
+      "pipeline": [
+        {
+          "$match": {
+            "target_kind": { "$type": "string" },
+            "target_id": { "$type": "string" },
+            "email": { "$type": "string" }
+          }
+        },
+        {
+          "$group": {
+            "_id": { "target_kind": "$target_kind", "target_id": "$target_id", "email": "$email" },
+            "documents": { "$push": { "_id": "$_id", "id": "$id" } },
+            "n": { "$sum": 1 }
+          }
+        },
+        { "$match": { "n": { "$gt": 1 } } },
+        { "$unwind": "$documents" },
+        { "$replaceRoot": { "newRoot": "$documents" } }
+      ]
+    },
+    {
+      "name": "invitation-target-exists",
+      "description": "An invitation is to a market or an organization that exists.",
+      "collection": "invitations",
+      "pipeline": [
+        {
+          "$lookup": {
+            "from": "markets",
+            "localField": "target_id",
+            "foreignField": "id",
+            "as": "market"
+          }
+        },
+        {
+          "$lookup": {
+            "from": "organizations",
+            "localField": "target_id",
+            "foreignField": "id",
+            "as": "organization"
+          }
+        },
+        {
+          "$match": {
+            "$nor": [
+              { "target_kind": "market", "market.0": { "$exists": true } },
+              { "target_kind": "organization", "organization.0": { "$exists": true } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "invitation-role-can-be-given",
+      "description": "An invitation gives a role its market or organization has, and never the owner's.",
+      "collection": "invitations",
+      "pipeline": [
+        {
+          "$match": {
+            "$nor": [
+              { "target_kind": "market", "role": { "$in": ["admin", "editor", "viewer"] } },
+              { "target_kind": "organization", "role": { "$in": ["admin", "member"] } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "approval-link-token-unique",
+      "description": "No two approval links hold one token.",
+      "collection": "approval_links",
+      "pipeline": [
+        { "$match": { "token_hash": { "$type": "string" } } },
+        {
+          "$group": {
+            "_id": { "token_hash": "$token_hash" },
+            "documents": { "$push": { "_id": "$_id", "id": "$id" } },
+            "n": { "$sum": 1 }
+          }
+        },
+        { "$match": { "n": { "$gt": 1 } } },
+        { "$unwind": "$documents" },
+        { "$replaceRoot": { "newRoot": "$documents" } }
+      ]
+    },
+    {
+      "name": "history-subject-exists",
+      "description": "A history entry is about a market or an organization that exists.",
+      "collection": "history",
+      "pipeline": [
+        {
+          "$lookup": {
+            "from": "markets",
+            "localField": "market_id",
+            "foreignField": "id",
+            "as": "market"
+          }
+        },
+        {
+          "$lookup": {
+            "from": "organizations",
+            "localField": "organization_id",
+            "foreignField": "id",
+            "as": "organization"
+          }
+        },
+        {
+          "$match": {
+            "$nor": [
+              { "market_id": { "$ne": null }, "market.0": { "$exists": true } },
+              { "organization_id": { "$ne": null }, "organization.0": { "$exists": true } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
