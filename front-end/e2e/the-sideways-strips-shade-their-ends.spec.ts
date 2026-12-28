@@ -7,7 +7,7 @@ import { PHONE_AND_DESK } from './helpers/phoneWindow';
 /**
  * The market's sideways strips (T217): on a phone the bar's tabs, the phase rail and the market's
  * pages have no bar, so a shade at an edge says there is more that way, and goes at the end reached.
- * At a desk each fits and is no scroller at all, since a scroller would clip a tab's outer halo.
+ * At a desk each fits and is no scroller at all, since a scroller would clip a page link's halo.
  */
 const phone = PHONE_AND_DESK.find((size) => size.phone)!;
 
@@ -165,7 +165,7 @@ test.describe('on a phone', () => {
 test.describe('at a desk', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('no strip is a scroller, a stop or a landmark, and a tab keeps its outer halo', async ({
+  test('no strip is a scroller, a stop or a landmark, and a tab draws its ring inside', async ({
     authenticatedPage: page,
     request,
   }) => {
@@ -186,7 +186,7 @@ test.describe('at a desk', () => {
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(tab).toBeFocused();
-    expect(await tab.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain('inset');
+    expect(await tab.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('inset');
   });
 
   test('the strips keep their one row, and their list and navigation roles', async ({
