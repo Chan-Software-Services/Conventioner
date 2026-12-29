@@ -17,7 +17,7 @@ import invitations as Invitations
 import market_write as MarketWrite
 import public_map as PublicMap
 import utils.email as Email
-from client_errors import ForbiddenError
+from client_errors import ForbiddenError, NotFoundError
 from datatypes import MarketPerson, MarketPhase, MarketRole
 
 BACK_END = Path(__file__).resolve().parent.parent
@@ -239,6 +239,22 @@ def test_the_market_read_asks_the_read_row(monkeypatch):
         market=client_market(), document={}, organization=None, organization_dict=None))
 
     assert MarketsApi.get_market_for_user("u@x.test", "market-123") is None
+    assert asked == [Actions.READ]
+
+
+def test_the_markets_logo_asks_the_read_row(monkeypatch):
+    asked = []
+    monkeypatch.setattr(
+        Actions, "refusal",
+        lambda action, *_a: asked.append(action) or Actions.refusal_sentence(action))
+    monkeypatch.setattr(
+        MarketsApi, "markets_collection",
+        SimpleNamespace(find_one=lambda *_a, **_k: stored_market(MarketPhase.APPLICATIONS)))
+    monkeypatch.setattr(MarketsApi, "_load_organization", lambda _org_id: None)
+
+    with pytest.raises(NotFoundError):
+        MarketsApi.read_market_logo("market-123", "u@x.test", SimpleNamespace())
+
     assert asked == [Actions.READ]
 
 

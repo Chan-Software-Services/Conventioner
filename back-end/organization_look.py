@@ -28,6 +28,7 @@ MAX_LOGO_SIDE_PX = 5_000
 LOGO_FIT_PX = 256
 PNG_BIT_DEPTH_AT = 24
 DECODERS = ("PNG", "JPEG", "WEBP")
+PUBLIC_LOGO_CACHE_CONTROL = "public, max-age=300"
 
 NOT_A_COLOUR = "Write the colour as # and six digits or letters from a to f, such as #1d3557."
 NOT_A_LOOK = (
@@ -122,7 +123,9 @@ def _stored_look(organization: Mapping[str, Any]) -> Look:
                 _stored_logo(organization, stored.get("logo")))
 
 
-def _served(organization: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+def served_look(organization: Optional[Mapping[str, Any]]) -> Optional[Dict[str, Any]]:
+    if organization is None:
+        return None
     look = _stored_look(organization)
     if look == Look(None, None):
         return None
@@ -134,7 +137,7 @@ def _served(organization: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def serve_look_in(organization: MutableMapping[str, Any]) -> None:
-    organization["look"] = _served(organization)
+    organization["look"] = served_look(organization)
 
 
 def _colour_written(written: str) -> Optional[str]:
@@ -304,7 +307,7 @@ def write_look(organizations: Any, organization: Mapping[str, Any],
             parts["logo"] = added._asdict() if added else None
             after["logo"] = version
     if after == before:
-        return Written(before, after, _served(organization))
+        return Written(before, after, served_look(organization))
 
     try:
         written = organizations.update_one(
@@ -319,23 +322,37 @@ def write_look(organizations: Any, organization: Mapping[str, Any],
         return None
     if replaced:
         _discard(organization_id, replaced)
-    return Written(before, after, _served({**organization, "look": parts}))
+    return Written(before, after, served_look({**organization, "look": parts}))
 
 
-def logo_response(organization: Mapping[str, Any], request: Request) -> Response:
-    logo = _stored_look(organization).logo
+def _stored_png(organization_id: str, logo: Logo) -> Optional[bytes]:
+    found = logos_collection.find_one({"_id": logo.id, "organization_id": organization_id})
+    return bytes(found["png"]) if found else None
+
+
+def logo_response(organization: Optional[Mapping[str, Any]], request: Request) -> Response:
+    logo = _stored_look(organization or {}).logo
     if logo is None:
         raise NotFoundError(NO_LOGO)
     if request.if_none_match.contains_weak(logo.version):
         response = Response(status=304)
     else:
-        found = logos_collection.find_one(
-            {"_id": logo.id, "organization_id": organization["id"]})
-        if not found:
+        png = _stored_png(organization["id"], logo)
+        if png is None:
             raise NotFoundError(NO_LOGO)
-        response = Response(bytes(found["png"]), mimetype="image/png")
+        response = Response(png, mimetype="image/png")
     response.headers["Cache-Control"] = "private, no-cache"
     response.set_etag(logo.version)
+    return response
+
+
+def public_logo_response(organization: Optional[Mapping[str, Any]]) -> Optional[Response]:
+    logo = _stored_look(organization or {}).logo
+    png = _stored_png(organization["id"], logo) if logo else None
+    if png is None:
+        return None
+    response = Response(png, mimetype="image/png")
+    response.headers["Cache-Control"] = PUBLIC_LOGO_CACHE_CONTROL
     return response
 
 

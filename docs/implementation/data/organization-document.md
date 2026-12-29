@@ -2,11 +2,13 @@
 layer: implementation
 kind: data
 describes:
+  - back-end/api/applicants.py#public_logo
   - back-end/api/markets.py#create_market
   - back-end/api/markets.py#create_owned_market
   - back-end/api/markets.py#get_markets_for_user
   - back-end/api/markets.py#give_role_by_invitation
   - back-end/api/markets.py#organization_refusal
+  - back-end/api/markets.py#read_market_logo
   - back-end/api/markets.py#remove_market_role
   - back-end/api/markets.py#update_market_role
   - back-end/api/organizations.py#_refuse_a_name_you_already_hold
@@ -14,6 +16,7 @@ describes:
   - back-end/api/organizations.py#create_organization
   - back-end/api/organizations.py#get_default_permission_history
   - back-end/api/organizations.py#get_history
+  - back-end/api/organizations.py#get_market_organization
   - back-end/api/organizations.py#get_organizations_for_user
   - back-end/api/organizations.py#organization_documents_of
   - back-end/api/organizations.py#read_look_logo
@@ -164,7 +167,7 @@ The reset's confirmation is destructive, since it throws away every row the orga
 No `look`, or one with both null, is no look.
 [`back-end/organization_look.py`](../../../back-end/organization_look.py) is the one module that reads or writes `look` and `organization_logos`.
 A stored part it cannot read reads as absent for that part, and is logged with the organization's id and no value.
-Both organization reads serve `look` as `{organizationName, colour, logoVersion}`, or null, and never the logo's id.
+A look is served as `{organizationName, colour, logoVersion}`, or null, and never with the logo's id: both organization reads serve it as `look`, and its markets' reads [as below](#a-market-serves-it).
 
 **One request changes it**: `PUT /organizations/<org_id>/look` (`set_look`), a multipart form of `colour` (empty for none), a `logo` file and `remove_logo` (`true`), which answers the served `look`.
 A part the form leaves out stays as stored, so a logo sent alone keeps a colour another admin set since the page was opened.
@@ -180,6 +183,14 @@ The one it replaces is deleted once the write has landed, and a delete that fail
 Deleting the organization deletes every picture under its id, one it no longer names included.
 A logo does not count toward the [floorplan bytes](../modules/usage-limits.md).
 `GET /organizations/<org_id>/look/logo` (`read_look_logo`) answers its people the picture, `image/png`, under `private, no-cache` with the version as its tag ([ADR 0041](../../adr/0041-a-signed-in-floorplan-image-is-cached-by-the-browser-alone.md)), so a tag the browser already holds is answered 304 after the same check; anyone else signed in, and a person of an organization with no logo, is answered 404.
+
+### A market serves it
+
+**A market serves its organization's look, read from the organization at each read** (`served_look`), so a change shows in the next read of every market of the organization, an archived one's included, and writes nothing to a market.
+The market read serves it as `organizationLook` and the vendor page's public read ([applying online](../../business/flows/applying-online.md)) as `look`, null for no look, no organization and one that is deleted or being deleted; the organization's name reaches a stranger only inside a look.
+Each has the logo beside it, and neither route takes a logo's id.
+`GET /markets/<market_id>/organization-logo` (`read_market_logo`) asks the market's Read row, refuses as the market read does, and answers the picture as the organization's own logo route does.
+`GET /public/markets/<slug>/logo` (`public_logo` in [`back-end/api/applicants.py`](../../../back-end/api/applicants.py)) answers a stranger the PNG under `public, max-age=300` for exactly the markets the vendor page's read serves ([a gated market answers as absent](../../business/rules/a-gated-market-answers-as-absent.md)); a market it does not serve, and one with no organization or no logo, are answered one same 404 body.
 
 ## The organization's history
 

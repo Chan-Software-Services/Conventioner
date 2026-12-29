@@ -198,6 +198,12 @@ export interface PersonWithAccess {
   fromOrganization: boolean;
 }
 
+export interface OrganizationLook {
+  organizationName: string;
+  colour: string | null;
+  logoVersion: string | null;
+}
+
 export interface Market {
   id: string;
   name: string;
@@ -211,6 +217,7 @@ export interface Market {
   peopleOnMarket?: string[];
   organizationId?: string | null;
   organizationName?: string | null;
+  organizationLook?: OrganizationLook | null;
   setupObject: SetupObject | null;
   modificationList: ModificationObject[];
   assignmentObject: AssignmentObject;

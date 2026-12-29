@@ -97,6 +97,7 @@ function pageOf(overrides: Partial<VendorPageInfo> = {}): VendorPageRead {
       ended: false,
       rememberUntil: '2099-08-01',
       mapOpen: false,
+      look: null,
       ...overrides,
     },
     notFound: false,

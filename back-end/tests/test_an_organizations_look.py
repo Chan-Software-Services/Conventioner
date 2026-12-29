@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import io
 import logging
@@ -8,13 +9,18 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image, ImageCms, PngImagePlugin
 
+import api.applicants as ApplicantsApi
+import api.markets as MarketsApi
 import api.organizations as OrgsApi
+import api.permissions as PermissionsApi
+import db_config
 import history as History
 import organization_look as OrganizationLook
 from conftest import (
-    FakeApplicationsCollection, FakeOrganizations, install_organizations,
-    sessions_load_through_get_user, skip_without_real_dependencies,
+    FakeApplicationsCollection, FakeOrganizations, FakeSlugMarketsCollection, install_organizations,
+    sessions_load_through_get_user, skip_without_real_dependencies, stored_market,
 )
+from datatypes import MarketPhase
 
 ORG = "ember-markets"
 NAME = "Ember Markets"
@@ -731,3 +737,292 @@ class TestDeletingTheOrganization:
 
         assert response.status_code == 200
         assert [doc["_id"] for doc in logos.documents] == ["theirs"]
+
+
+@pytest.fixture
+def markets(monkeypatch, org):
+    monkeypatch.setattr(PermissionsApi, "organizations_collection", org)
+    collection = FakeSlugMarketsCollection([])
+    monkeypatch.setattr(MarketsApi, "markets_collection", collection)
+    monkeypatch.setattr(db_config, "get_database", lambda: {"markets": collection})
+
+    def stored(phase=MarketPhase.APPLICATIONS, intake_mode="form", **overrides):
+        fields = {"organizationId": ORG, "roles": {OWNER.id: "owner"}, **overrides}
+        collection.docs = [{**stored_market(phase, intakeMode=intake_mode, **fields), "_id": "m1"}]
+        return collection
+
+    return stored
+
+
+MARKET_URL = "/markets/market-123"
+
+
+def market_read(client):
+    response = client.get(MARKET_URL)
+    assert response.status_code == 200, response.get_json()
+    return response.get_json()["market"]
+
+
+class TestTheMarketRead:
+    def test_carries_the_organizations_look(self, signed_in, markets, logos):
+        put(signed_in(OWNER), colour="#1d3557", logo=picture())
+        [logo] = logos.documents
+        markets()
+
+        served = market_read(signed_in(OWNER))["organizationLook"]
+
+        assert served == {
+            "organizationName": NAME, "colour": "#1d3557", "logoVersion": logo["version"]}
+
+    @pytest.mark.parametrize("organization", [
+        {}, {"organizationId": None}, {"organizationId": "gone-markets"},
+    ], ids=["no look", "no organization", "no such organization"])
+    def test_reads_null_without_one_to_carry(self, signed_in, markets, organization):
+        markets(**organization)
+
+        assert market_read(signed_in(OWNER))["organizationLook"] is None
+
+    def test_reads_null_for_a_deleted_organization(self, signed_in, markets, org):
+        put(signed_in(OWNER), colour="#1d3557")
+        org.doc["deleting"] = {"at": "2026-12-01T00:00:00+00:00"}
+        markets()
+
+        assert market_read(signed_in(OWNER))["organizationLook"] is None
+
+    def test_a_change_is_in_the_next_read_of_every_market_and_writes_none(
+        self, signed_in, markets, monkeypatch,
+    ):
+        collection = markets()
+        archived = {
+            **collection.docs[0], "_id": "m2", "id": "market-456",
+            "phase": MarketPhase.ARCHIVED.value,
+        }
+        collection.docs.append(archived)
+        monkeypatch.setattr(OrgsApi, "markets_collection", collection)
+        before = copy.deepcopy(collection.docs)
+        owner = signed_in(OWNER)
+
+        for colour in ("#1d3557", "#c8102e"):
+            put(owner, colour=colour)
+
+            for market_id in ("market-123", "market-456"):
+                read = owner.get(f"/markets/{market_id}").get_json()["market"]
+                assert read["organizationLook"]["colour"] == colour
+
+        assert collection.docs == before
+
+
+SLUG = "test-market"
+PAGE_URL = f"/public/markets/{SLUG}/vendor-page"
+
+
+def public_read(signed_in):
+    response = signed_in().get(PAGE_URL)
+    assert response.status_code == 200, response.get_json()
+    return response
+
+
+class TestThePublicRead:
+    def test_carries_the_organizations_look(self, signed_in, markets, logos):
+        put(signed_in(OWNER), colour="#1d3557", logo=picture())
+        [logo] = logos.documents
+        markets()
+
+        response = public_read(signed_in)
+
+        assert response.get_json()["look"] == {
+            "organizationName": NAME, "colour": "#1d3557", "logoVersion": logo["version"]}
+        assert logo["_id"] not in response.get_data(as_text=True)
+
+    @pytest.mark.parametrize("organization", [
+        {}, {"organizationId": None}, {"organizationId": "gone-markets"},
+    ], ids=["no look", "no organization", "no such organization"])
+    def test_has_null_and_no_name_without_a_look(self, signed_in, markets, organization):
+        markets(**organization)
+
+        response = public_read(signed_in)
+
+        assert response.get_json()["look"] is None
+        assert NAME not in response.get_data(as_text=True)
+
+    def test_has_null_for_a_deleted_organization(self, signed_in, markets, org):
+        put(signed_in(OWNER), colour="#1d3557")
+        org.doc["deleting"] = {"at": "2026-12-01T00:00:00+00:00"}
+        markets()
+
+        assert public_read(signed_in).get_json()["look"] is None
+
+    @pytest.mark.parametrize("phase", [MarketPhase.APPLICATIONS, MarketPhase.ARCHIVED])
+    def test_a_change_is_in_the_next_read(self, signed_in, markets, phase):
+        markets(phase)
+
+        for colour in ("#1d3557", "#c8102e"):
+            put(signed_in(OWNER), colour=colour)
+
+            assert public_read(signed_in).get_json()["look"]["colour"] == colour
+
+
+MARKET_LOGO_URL = f"{MARKET_URL}/organization-logo"
+A_VIEWER_OUTSIDE_THE_ORGANIZATION = {OWNER.id: "owner", STRANGER.id: "viewer"}
+
+
+class TestTheMarketsLogo:
+    def test_serves_whoever_reads_the_market_as_the_organizations_route_does(
+        self, signed_in, owner, markets,
+    ):
+        put(owner, logo=picture())
+        markets(roles=A_VIEWER_OUTSIDE_THE_ORGANIZATION)
+        own = owner.get(f"{LOOK_URL}/logo")
+
+        response = signed_in(STRANGER).get(MARKET_LOGO_URL)
+
+        assert response.status_code == 200
+        assert response.data == own.data
+        for header in ("Content-Type", "Cache-Control", "ETag", "X-Content-Type-Options"):
+            assert response.headers[header] == own.headers[header]
+
+    def test_answers_the_version_the_reader_has_with_304(self, owner, markets):
+        put(owner, logo=picture())
+        markets()
+        tag = owner.get(MARKET_LOGO_URL).headers["ETag"]
+
+        response = owner.get(MARKET_LOGO_URL, headers={"If-None-Match": tag})
+
+        assert response.status_code == 304
+        assert response.data == b""
+
+    def test_refuses_a_person_with_no_role_as_the_market_read_does(
+        self, signed_in, owner, markets,
+    ):
+        put(owner, logo=picture())
+        markets()
+        stranger = signed_in(STRANGER)
+        read = stranger.get(MARKET_URL)
+
+        response = stranger.get(MARKET_LOGO_URL)
+
+        assert (response.status_code, response.get_json()) == (read.status_code, read.get_json())
+        assert response.status_code == 404
+
+    @pytest.mark.parametrize("overrides", [{}, {"organizationId": None},
+                                           {"organizationId": "no-such-organization"}],
+                             ids=["no logo", "no organization", "no such organization"])
+    def test_answers_that_there_is_no_logo(self, owner, markets, overrides):
+        put(owner, colour="#1d3557")
+        markets(**overrides)
+
+        response = owner.get(MARKET_LOGO_URL)
+
+        assert response.status_code == 404
+        assert response.get_json() == {"error": OrganizationLook.NO_LOGO}
+
+
+PUBLIC_LOGO_URL = f"/public/markets/{SLUG}/logo"
+NO_SUCH_MARKET = {"error": ApplicantsApi.MARKET_NOT_FOUND}
+EVERY_INTAKE = ("form", "google_form")
+
+
+@pytest.fixture
+def a_logo(owner):
+    assert put(owner, logo=picture()).status_code == 200
+
+
+@pytest.mark.usefixtures("a_logo")
+class TestThePublicLogo:
+    def test_serves_anyone_the_png_for_five_minutes(self, signed_in, logos, markets):
+        markets()
+        [stored] = logos.documents
+
+        response = signed_in().get(f"{PUBLIC_LOGO_URL}?v=whatever")
+
+        assert response.status_code == 200
+        assert response.data == bytes(stored["png"])
+        assert response.headers["Content-Type"] == "image/png"
+        assert response.headers["Cache-Control"] == "public, max-age=300"
+        assert response.headers["X-Content-Type-Options"] == "nosniff"
+
+    @pytest.mark.parametrize("intake_mode", EVERY_INTAKE)
+    @pytest.mark.parametrize("results_published", [False, True])
+    @pytest.mark.parametrize("phase", list(MarketPhase))
+    def test_serves_exactly_the_markets_the_vendor_page_read_serves(
+        self, signed_in, markets, phase, results_published, intake_mode,
+    ):
+        markets(phase=phase, intake_mode=intake_mode, resultsPublished=results_published)
+        anyone = signed_in()
+        page = anyone.get(PAGE_URL)
+
+        response = anyone.get(PUBLIC_LOGO_URL)
+
+        assert response.status_code == page.status_code
+        if response.status_code != 200:
+            assert response.get_json() == NO_SUCH_MARKET
+
+    @pytest.mark.parametrize("phase,intake_mode", [
+        (MarketPhase.DRAFT, "form"),
+        (MarketPhase.DRAFT, "google_form"),
+        (MarketPhase.APPLICATIONS, "google_form"),
+    ], ids=["draft", "Google Form draft", "Google Form before results"])
+    def test_keeps_the_logo_of_a_market_with_no_public_page(
+        self, signed_in, markets, phase, intake_mode,
+    ):
+        markets(phase=phase, intake_mode=intake_mode)
+
+        response = signed_in().get(PUBLIC_LOGO_URL)
+
+        assert (response.status_code, response.get_json()) == (404, NO_SUCH_MARKET)
+
+    @pytest.mark.parametrize("overrides", [{"organizationId": None},
+                                           {"organizationId": "no-such-organization"},
+                                           {"slug": "another-market"}],
+                             ids=["no organization", "no such organization", "no such address"])
+    def test_answers_as_no_market_when_there_is_no_logo_to_serve(
+        self, signed_in, markets, overrides,
+    ):
+        markets(**overrides)
+
+        response = signed_in().get(PUBLIC_LOGO_URL)
+
+        assert (response.status_code, response.get_json()) == (404, NO_SUCH_MARKET)
+
+    def test_answers_as_no_market_for_an_organization_with_no_logo(
+        self, signed_in, owner, markets,
+    ):
+        put(owner, remove="true", colour="#1d3557")
+        markets()
+
+        response = signed_in().get(PUBLIC_LOGO_URL)
+
+        assert (response.status_code, response.get_json()) == (404, NO_SUCH_MARKET)
+
+    def test_answers_as_no_market_when_the_logos_file_is_gone(self, signed_in, logos, markets):
+        markets()
+        logos.documents.clear()
+
+        response = signed_in().get(PUBLIC_LOGO_URL)
+
+        assert (response.status_code, response.get_json()) == (404, NO_SUCH_MARKET)
+
+
+class TestNoRouteTakesALogosId:
+    def test_every_logo_route_is_addressed_by_its_organization_or_market(self):
+        import app as app_module
+
+        rules = [rule for rule in app_module.app.url_map.iter_rules()
+                 if "logo" in rule.rule.replace("logout", "")]
+
+        assert {(rule.rule, tuple(sorted(rule.arguments))) for rule in rules} == {
+            ("/organizations/<org_id>/look/logo", ("org_id",)),
+            ("/markets/<market_id>/organization-logo", ("market_id",)),
+            ("/public/markets/<market_slug>/logo", ("market_slug",)),
+        }
+
+    def test_a_floorplan_route_given_one_finds_no_image(self, owner, logos):
+        put(owner, logo=picture())
+        [stored] = logos.documents
+
+        for ask in (owner.get, owner.delete):
+            response = ask(f"/floorplans/{stored['_id']}")
+
+            assert (response.status_code, response.get_json()) == (
+                404, {"error": "Image not found"})
+        assert logos.documents == [stored]

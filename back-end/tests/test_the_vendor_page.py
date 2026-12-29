@@ -115,6 +115,7 @@ class TestThePagesPublicRead:
             "ended": False,
             "rememberUntil": body["rememberUntil"],
             "mapOpen": False,
+            "look": None,
             "selfCheckIn": False,
         }
 

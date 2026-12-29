@@ -89,6 +89,7 @@ function onItsDays(overrides: Partial<VendorPageInfo> = {}): VendorPageRead {
       ended: false,
       rememberUntil: null,
       mapOpen: false,
+      look: null,
       selfCheckIn: true,
       ...overrides,
     },

@@ -82,6 +82,9 @@ PUBLIC = {
     ("DELETE", "/public/markets/<market_slug>/vendor/check-out"): APPLICANT_SURFACE,
     ("GET", "/public/markets/<market_slug>/map"): PUBLIC_MAP,
     ("GET", "/public/markets/<market_slug>/map/image/<location_id>"): PUBLIC_MAP,
+    ("GET", "/public/markets/<market_slug>/logo"): (
+        "the organization's logo on the vendor page, served to exactly whom that page's read serves"
+    ),
 }
 
 CALLERS_OWN = {

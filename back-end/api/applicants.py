@@ -4,10 +4,13 @@ import logging
 from datetime import datetime
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
+from flask import Response
 from client_errors import parse_failure_detail
 from application_write import (
     ANSWER_TRIES, ANSWERS_MOVED, record_application_answers, validate_application_answers,
 )
+import api.organizations as OrgsApi
+import organization_look as OrganizationLook
 import table_share as TableShare
 from market_write import write_market
 from market_documents import (
@@ -207,7 +210,17 @@ def get_vendor_page(market_slug: str) -> Tuple[Dict[str, Any], int]:
         "rememberUntil": RememberedSignIns.remembered_until_date(dates, RememberedSignIns.now()),
         "mapOpen": public_map_is_open(market_doc),
         "selfCheckIn": vendor_self_check_in_from_market_document(market_doc),
+        "look": OrganizationLook.served_look(OrgsApi.get_market_organization(market_doc)),
     }, 200
+
+
+def public_logo(market_slug: str) -> Optional[Response]:
+    from db_config import get_database
+    market_doc = vendor_page_market_by_slug(get_database()["markets"], market_slug)
+    if not market_doc:
+        return None
+    return OrganizationLook.public_logo_response(
+        OrgsApi.get_market_organization(market_doc))
 
 
 def get_public_application_form(

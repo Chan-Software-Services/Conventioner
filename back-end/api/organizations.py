@@ -106,6 +106,11 @@ def get_organization(org_id: str) -> Optional[Dict[str, Any]]:
     return org
 
 
+def get_market_organization(market_doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    organization_id = market_doc_field(market_doc, "organization_id")
+    return get_organization(organization_id) if organization_id else None
+
+
 def _what_removing_takes(org: Dict[str, Any]) -> Dict[str, Any]:
     documents = list(markets_collection.find(
         live(market_doc_filter("organization_id", org["id"])), {market_doc_key("roles"): 1}

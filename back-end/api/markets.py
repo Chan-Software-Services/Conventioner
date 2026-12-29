@@ -4,6 +4,7 @@ from typing import Any, Callable, Dict, Iterable, List, Mapping, NamedTuple, Opt
 from pymongo.errors import DuplicateKeyError
 from pymongo.results import DeleteResult
 from pydantic import ValidationError
+from flask import Request, Response
 from client_errors import (
     BadRequestError,
     ConflictError,
@@ -77,6 +78,7 @@ from market_write import (
 import api.market_actions as Actions
 import api.permissions as PermissionsApi
 import market_deletion as MarketDeletion
+import organization_look as OrganizationLook
 import organization_approval as OrganizationApproval
 import history as History
 import invitations as Invitations
@@ -182,6 +184,8 @@ def _read_market(market_id: str) -> LoadedMarket:
 
     return LoadedMarket(market, _load_organization(market.organization_id))
 
+
+MARKET_NOT_READABLE = "Market not found or access denied"
 
 ARCHIVED_REFUSAL = (
     "This market is archived. An archived market is the record of what happened, "
@@ -703,6 +707,15 @@ def leave_out_every_answer(market_document: Dict[str, Any]) -> None:
             for column in columns]
 
 
+def read_market_logo(market_id: str, requesting_user: str, request: Request) -> Response:
+    try:
+        market = _load_market_for(market_id, requesting_user, Actions.READ)
+    except (ForbiddenError, MarketNotFoundError):
+        raise NotFoundError(MARKET_NOT_READABLE)
+    organization = _load_organization_context(market.organization_id)[1]
+    return OrganizationLook.logo_response(organization, request)
+
+
 def get_market_for_user(user_email: str, market_id: str) -> Optional[Dict[str, Any]]:
     context = load_market_context(market_id)
     if context is None or context.market is None:
@@ -753,6 +766,7 @@ def get_market_for_user(user_email: str, market_id: str) -> Optional[Dict[str, A
     market_dict['actionRefusals'] = refusals
     market_dict['readOnlyReason'] = read_only_reason(market, refusals)
     market_dict['permissionTable'] = Actions.table(market)
+    market_dict['organizationLook'] = OrganizationLook.served_look(context.organization_dict)
     verdicts_settled = review_closed_reason(market)
     market_dict['verdictsSettledReason'] = verdicts_settled
     adding_vendors = adding_refusal(market.phase)

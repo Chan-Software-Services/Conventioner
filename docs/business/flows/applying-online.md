@@ -39,6 +39,7 @@ A vendor signs in before anything about them is known, and the first valid save 
 The rail offers the two addresses (`sharesVendorPage`) while the market has the pages, and once it is archived only for a market that ran, whose vendor page is then the record of where its vendors sat.
 The public map opens only once vendors have been told, so the organizer's map card asks `vendorsWereTold`, the server's `results_are_out`: results published, or the market has reached its market days, which covers a Google Form market that was live before it could publish.
 Before anyone signs in, the vendor page's read (`fetchVendorPage`) also says `ended`, archived after it ran; `rememberUntil`, the date "Remember me" would end, `null` once the market's last date has passed; and `mapOpen`, whether the public map's read would answer now.
+It says `look` too, the organization's colour and logo or null ([a market serves it](../../implementation/data/organization-document.md#a-market-serves-it)).
 What a signed-in vendor is shown in each state of the market is decided in `vendorPage.ts`: the application's section by `applicationSection` (apply, edit, read-only answers, closed, or none at a Google Form market) and the door's by `checkInSection` ([the door](market-day-door.md)).
 
 The market page ([`MarketPublicView.vue`](../../../front-end/src/views/MarketPublicView.vue)) makes the vendor page's read itself and keeps the answer in the view, not in the store, which it asks only whether this tab is signed in for the market.

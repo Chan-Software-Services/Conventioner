@@ -1,4 +1,9 @@
-import type { ApplicantApplication, ApplicantSeat, Market } from '@/assets/types/datatypes';
+import type {
+  ApplicantApplication,
+  ApplicantSeat,
+  Market,
+  OrganizationLook,
+} from '@/assets/types/datatypes';
 import { IntakeMode, MarketPhase } from '@/assets/types/datatypes';
 import { api } from '@/utils/api';
 import { APPLICANT_READ_TIMEOUT_MS } from '@/utils/applicantApi';
@@ -15,6 +20,7 @@ export interface VendorPageInfo {
   rememberUntil: string | null;
   mapOpen: boolean;
   selfCheckIn?: boolean;
+  look: OrganizationLook | null;
 }
 
 export interface VendorPageRead {

@@ -169,6 +169,7 @@ A connected app names itself by the address of its own document, and the request
 - **The kind is read from the first bytes**, never from the name or the declared type, and only the PNG, JPEG and WebP decoders are opened.
 - **The size in pixels is read from the header and held to the limit before the picture is decoded.**
 - **What is stored and served is a new PNG of its pixels**: no text chunk, profile, EXIF field or trailing byte of the upload, so a file that is also something else does not survive.
+- **A stranger reads it only through a market's address**, behind the vendor page's own gate, never by the picture's id ([a market serves it](../data/organization-document.md#a-market-serves-it)).
 
 ## A connected app's tool signs in only in process
 
