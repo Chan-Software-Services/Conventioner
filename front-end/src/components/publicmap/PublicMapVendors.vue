@@ -189,8 +189,9 @@ function onScroll(event: Event) {
 
 .public-map-vendors__vendor {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   width: 100%;
   min-height: var(--target-min);
   padding: var(--space-2);
@@ -217,23 +218,24 @@ function onScroll(event: Event) {
 
 .public-map-vendors__code {
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   min-width: calc(var(--space-8) + var(--space-3));
-  height: var(--space-6);
+  max-width: 100%;
+  min-height: var(--space-6);
   padding-inline: var(--space-2);
   border: 1.5px solid var(--mm-border-soft);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-bubble);
   background: var(--layout-floor);
   font-size: var(--text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-align: center;
 }
 
 .public-map-vendors__words {
   display: flex;
+  flex: 1 1 10rem;
   flex-direction: column;
   gap: var(--space-hairline);
   min-width: 0;

@@ -63,6 +63,7 @@ defineProps<{ items: readonly PublicMapLegendItem[] }>();
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
+  overflow-wrap: anywhere;
 }
 
 .public-map-legend__swatch {

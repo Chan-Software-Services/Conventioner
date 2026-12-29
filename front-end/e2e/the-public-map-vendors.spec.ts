@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect, BACKEND_URL, TEST_USER } from './fixtures';
 import { PublicMapPage } from './pages/PublicMapPage';
 import { inTheWindow, PHONE_AND_DESK } from './helpers/phoneWindow';
@@ -76,6 +76,37 @@ async function lengthenTheDay(page: Page, slug: string, today: string): Promise<
       await route.fulfill({ response, json: answer });
     },
   );
+}
+
+const LONG_SECTION = 'The Long Gallery by the North Windows';
+
+async function renameAisleA(page: Page, slug: string, name: string): Promise<void> {
+  await page.route(
+    (url) => isTheMapAnswer(url.href, slug),
+    async (route) => {
+      const response = await route.fetch();
+      const answer = await response.json();
+      for (const location of answer.locations) {
+        for (const section of location.sections) {
+          if (section.name === 'Aisle A') section.name = name;
+        }
+      }
+      await route.fulfill({ response, json: answer });
+    },
+  );
+}
+
+const linesOfText = (element: Element) => {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return new Set([...text.getClientRects()].map((rect) => Math.round(rect.top))).size;
+};
+
+async function expectInside(inner: Locator, outer: Locator): Promise<void> {
+  const part = (await inner.boundingBox())!;
+  const whole = (await outer.boundingBox())!;
+  expect(part.x, 'starts inside').toBeGreaterThanOrEqual(whole.x);
+  expect(part.x + part.width, 'ends inside').toBeLessThanOrEqual(whole.x + whole.width);
 }
 
 for (const size of PHONE_AND_DESK) {
@@ -179,6 +210,48 @@ for (const size of PHONE_AND_DESK) {
         'aria-current',
       );
       await expect(map.dayMap).toBeInViewport();
+    });
+
+    test("a long table code leaves the vendor's name its line, in the list and on the card", async ({
+      page,
+    }) => {
+      await renameAisleA(page, seeded.slug, LONG_SECTION);
+      const map = new PublicMapPage(page);
+      await map.goto(seeded.slug);
+      const row = map.vendors.filter({ hasText: 'Ember Ceramics' });
+      expect(
+        await row.getByText('Ember Ceramics', { exact: true }).evaluate(linesOfText),
+        "the name's lines",
+      ).toBe(1);
+      const code = row.getByTestId('public-map-vendor-code');
+      await expect(code).toHaveText(`${LONG_SECTION} 1`);
+      await expectInside(code, row);
+
+      await press(row);
+      await expect(map.cardCode).toHaveText(`${LONG_SECTION} 1`);
+      await expectInside(map.cardCode, map.card);
+      await expectInside(map.cardClose, map.card);
+      expect(
+        await map.card.getByText('North Wing', { exact: true }).evaluate(linesOfText),
+        "the hall's lines on the card",
+      ).toBe(1);
+    });
+
+    test('a section named in one long word leaves the zoom clear of the legend', async ({
+      page,
+    }) => {
+      await renameAisleA(page, seeded.slug, 'Northwindowgallery'.repeat(3));
+      const map = new PublicMapPage(page);
+      await map.goto(seeded.slug);
+      const legend = (await map.sectionLegend.boundingBox())!;
+      const zoom = (await map.zoomIn.boundingBox())!;
+      const overlaps =
+        legend.x < zoom.x + zoom.width &&
+        zoom.x < legend.x + legend.width &&
+        legend.y < zoom.y + zoom.height &&
+        zoom.y < legend.y + legend.height;
+      expect(overlaps, 'the legend over the zoom').toBe(false);
+      await expectInside(map.sectionLegend, map.dayMap);
     });
 
     test('the list fades under the field once scrolled, and covers nothing at the top', async ({

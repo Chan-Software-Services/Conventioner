@@ -74,6 +74,7 @@ It is a white pill named "Legend" over the hall's bottom-left corner, and in a b
 It stands as tall as the zoom, its items in the middle of it.
 Longer or more names wrap it upward, the zoom unmoved, so under 30rem its corners and the zoom's are the bubble's 18px, and each swatch, one line tall, stands beside its label's first line.
 A pill's ends would round a wrapped legend into a capsule.
+A word too long for the legend breaks inside it, so a section named in one word never takes the legend off the map or over the zoom.
 Each swatch is an `svg` rect, as `DayMap`'s legend swatches are, so a free one takes the map's own dash pattern (`FREE_DASHES`).
 `sectionLabel` leaves a longer name as it is, so a section never reads "Section Aisle A", and `hallLegend` judges a free table or half as `LayoutMap` draws them: a table with no whole seat and no half seat, or a half with no seat beside one that has.
 `tablePaints` gives every table in a section its `{ fill, edge }`, which the card's and the rows' code pills read.
@@ -89,6 +90,7 @@ The bubble of a table opened by the address places itself again once `pending` e
 ## The card of the table picked
 
 **The card** ([`PublicMapTableCard.vue`](../../../front-end/src/components/publicmap/PublicMapTableCard.vue), from `tableCard`) is a region named by its heading, "Table <code>" to a reader, the code alone shown in a pill of its section's colours, then the hall's name and a Close button.
+A code too long for that line wraps inside its pill and the hall takes a line under it, Close staying at the header's end.
 Each part, the whole table or a half under "Left half" or "Right half", reads the vendor's public name in Merge One, then their website, a pill link whose text is the address's host, and their Instagram, a pill link "@handle" to `https://www.instagram.com/<handle>/`, each left out when null, their kind ("Website", "Instagram") said to a reader alone; a seat with no name reads "A vendor is at this table. Their details are not listed." (D27), whatever else they answered; a free table "This table is free on <day>."; a free half "This half is free on <day>.".
 A seat of the whole table wins over its halves, and the first seat of a part wins, as the drawing reads them.
 No card shows before a pick.
@@ -142,6 +144,7 @@ This supersedes D35's "A half table's card lists both vendors, left then right" 
 **The panel** ([`PublicMapVendors.vue`](../../../front-end/src/components/publicmap/PublicMapVendors.vue)), an `aside` named "Vendors", holds "Find a vendor" pinned at its top over every named vendor of the day, at every location, by name (`mapListing`), in a `ScrollBox` that takes the rest; with none it says "No vendors are listed for this day yet.".
 The panel itself never scrolls (`overflow: hidden`): the vendors' part scrolls its own list in the box it is given, and keeps the panel's inset inside its scroller.
 Each row is a button: the table's code in a pill of its section's colours, hidden from a reader, then the name over the hall, "Table <code>, " before the hall for a reader alone; the picked vendor's row is ringed in mustard (`aria-current`), the row whose seat is picked, or every row at the picked table when no seat is.
+The name and hall keep at least 10rem beside the code, or take the line under it, and a code wider than the row wraps inside its pill, since a section's name leads every table's code and a floorplan lets it run to 200 characters (`MAX_TEXT_LENGTH`).
 A press opens the vendor's location and picks their table, or their half; the page never scrolls, so the map is always in view, and when their table is zoomed out of view the map is fitted first.
 At rest the first row stands 12px into the list, the room scrolling away with the rows.
 Once the list has scrolled, a band under the field fades the rows passing under it; at the top it is not drawn, so nothing covers the first vendor.
@@ -184,7 +187,7 @@ The E2E specs open the page signed out on [the seeded market day](../testing/e2e
 - [`the-public-map-half.spec.ts`](../../../front-end/e2e/the-public-map-half.spec.ts): a half pressed, outlined and kept through a reload and a fresh link.
   What the card reads for each half, a vendor opened from the list opening their half, a stale half and `half=middle` showing the whole table, the legend's items on each day and hall, and a deep link and its fallback are `thePublicMapPage.test.ts`'s, above.
 - [`the-public-map-draws-its-floorplan-in-step.spec.ts`](../../../front-end/e2e/the-public-map-draws-its-floorplan-in-step.spec.ts): every frame of a switch between the halls with one image held, never one hall's tables over the other's image, each hall's tables first drawn with its image, the other hall's image asked for with no click and neither asked for again, the image with no `opacity` and no filter, a held image drawing its tables on the floor after two seconds and a failed one drawing them at once, with nothing said, and a link to a table whose bubble stands beside it once drawn.
-- [`the-public-map-vendors.spec.ts`](../../../front-end/e2e/the-public-map-vendors.spec.ts): the answer as received holding no private detail, the search finding by each public field and never by a private one, a pick, the whole list, the first row's room under the field and its fade.
+- [`the-public-map-vendors.spec.ts`](../../../front-end/e2e/the-public-map-vendors.spec.ts): the answer as received holding no private detail, the search finding by each public field and never by a private one, a pick, the whole list, the first row's room under the field and its fade, a long table code leaving the vendor's name and the card's hall their lines, and a section named in one long word leaving the zoom clear of the legend.
 
 [`PublicMapPage.ts`](../../../front-end/e2e/pages/PublicMapPage.ts) is their page object; the map's tables are found by their accessible names, as a layout's are ([E2E patterns](../testing/e2e-patterns.md)).
 The three public map screens of the screen sweeps walk the page before a pick, with the shared table picked whole, and with its right half picked (`SCREENS` in `e2e/helpers/screens.ts`).
