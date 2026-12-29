@@ -1,40 +1,22 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/**
- * Page object for the Organizations view (OrganizationsView) and the
- * ManageOrgOverlay. Covers org CRUD: create, rename, inviting an admin or a member and withdrawing
- * the invitation, removing someone, delete, the organization's History, and its default permissions
- * for new markets.
- *
- * The manage dialog is built on `AppDialog` (E20/F01/S02), so its window, scrim and close ids
- * come from the shell's `manage-org` prefix. **It no longer closes when something saves**: an
- * invitation and a removal leave it open showing what changed, and the helpers here no longer reopen
- * it. "Invite admin" and "Invite member" keep the testids of the adds they replaced (T538).
- */
 export class OrganizationsPage {
   readonly page: Page;
 
-  // ── Organizations list view ──
   readonly createButton: Locator;
   readonly orgCards: Locator;
   readonly manageButtons: Locator;
-  /** "Find an organization", drawn past 12 (T223). */
   readonly findInput: Locator;
-  /** The list's count line, drawn once the list has been read. */
   readonly listCount: Locator;
 
-  // ── Create org overlay ──
   readonly createOverlayBackground: Locator;
   readonly createNameInput: Locator;
   readonly createSubmitButton: Locator;
-  /** What the New organization dialog says of a create the server refused. */
   readonly createError: Locator;
 
-  // ── Manage org overlay ──
   readonly manageOverlayBackground: Locator;
   readonly renameInput: Locator;
   readonly renameSaveButton: Locator;
-  /** What the rename row says of a rename the server refused. */
   readonly renameError: Locator;
   readonly addAdminButton: Locator;
   readonly addAdminInput: Locator;
@@ -48,7 +30,6 @@ export class OrganizationsPage {
   readonly addMemberCancel: Locator;
   readonly addMemberError: Locator;
   readonly addMemberSent: Locator;
-  /** "Invited": the invitations waiting, for the owner and the admins (T538). */
   readonly invited: Locator;
   readonly invitedRows: Locator;
   readonly invitedWithdrawButtons: Locator;
@@ -79,7 +60,6 @@ export class OrganizationsPage {
   readonly doomedMarkets: Locator;
   readonly blockingMarkets: Locator;
   readonly manageWindow: Locator;
-  /** What Manage organization says of a request that failed, under its title. */
   readonly manageError: Locator;
   readonly manageCloseButton: Locator;
   readonly peopleLoading: Locator;
@@ -89,7 +69,6 @@ export class OrganizationsPage {
   readonly membersCount: Locator;
   readonly membersMore: Locator;
 
-  // ── Manage org's History (E40/F02/S01) ──
   readonly history: Locator;
   readonly historyToggle: Locator;
   readonly historyEntries: Locator;
@@ -98,7 +77,6 @@ export class OrganizationsPage {
   readonly historyBoxShadeBottom: Locator;
   readonly historySentinel: Locator;
 
-  // ── Manage org's default permissions for new markets (E39/F02/S01) ──
   readonly defaultsOpen: Locator;
   readonly defaultsWindow: Locator;
   readonly defaultsBody: Locator;
@@ -115,20 +93,17 @@ export class OrganizationsPage {
   constructor(page: Page) {
     this.page = page;
 
-    // OrganizationsView
     this.createButton = page.getByTestId('organizations-create-button');
     this.orgCards = page.getByTestId('organization-card');
     this.manageButtons = page.getByTestId('organizations-manage-button');
     this.findInput = page.getByTestId('organizations-list-find');
     this.listCount = page.getByTestId('organizations-list-count');
 
-    // Create org overlay
     this.createOverlayBackground = page.getByTestId('organizations-overlay-background');
     this.createNameInput = page.getByTestId('organizations-create-name-input');
     this.createSubmitButton = page.getByTestId('organizations-create-submit-button');
     this.createError = page.getByTestId('organizations-create-error');
 
-    // ManageOrgOverlay
     this.manageOverlayBackground = page.getByTestId('manage-org-background');
     this.manageWindow = page.getByTestId('manage-org-window');
     this.manageError = page.getByTestId('manage-org-error');
@@ -151,7 +126,6 @@ export class OrganizationsPage {
     this.invited = page.getByTestId('manage-org-invited');
     this.invitedRows = page.getByTestId('manage-org-invited-row');
     this.invitedWithdrawButtons = page.getByTestId('manage-org-invited-withdraw');
-    // Withdraw asks first: its own destructive dialog, a sibling of Manage organization.
     this.withdrawConfirm = page.getByTestId('manage-org-withdraw-window');
     this.withdrawConsequence = page.getByTestId('manage-org-withdraw-consequence');
     this.withdrawError = page.getByTestId('manage-org-withdraw-error');
@@ -161,7 +135,6 @@ export class OrganizationsPage {
     this.removeMemberButtons = page.getByTestId('manage-org-remove-member-button');
     this.admins = page.getByTestId('manage-org-admins');
     this.members = page.getByTestId('manage-org-members');
-    // Remove asks first (E38/F15/S01): its own destructive dialog, a sibling of Manage organization.
     this.removeConfirm = page.getByTestId('manage-org-remove-window');
     this.removeConsequence = page.getByTestId('manage-org-remove-consequence');
     this.removeConfirmButton = page.getByTestId('manage-org-remove-submit-button');
@@ -194,7 +167,6 @@ export class OrganizationsPage {
     this.historyBoxShadeBottom = page.getByTestId('org-history-box-shade-bottom');
     this.historySentinel = page.getByTestId('org-history-sentinel');
 
-    // The section's button, and the rows' own dialog it opens (T217).
     this.defaultsOpen = page.getByTestId('manage-org-permissions-open');
     this.defaultsWindow = page.getByTestId('manage-org-permissions-window');
     this.defaultsBody = page.getByTestId('manage-org-permissions-body');
@@ -217,12 +189,6 @@ export class OrganizationsPage {
     await this.page.waitForSelector('.organizations-view', { timeout: 10000 });
   }
 
-  /**
-   * One organization's card, found as a person finds it: by "Find an organization" when the page
-   * offers it, and by nothing at 12 or fewer. The list shows 50 at a time in the order the
-   * organizations were made (T223), so a new one on an account that has gathered many is past the
-   * first page. The words stay in the address as `search`, the find field filled, until changed.
-   */
   async findCard(name: string): Promise<Locator> {
     await expect(this.createNameInput).toBeHidden();
     await expect(this.listCount).toBeVisible({ timeout: 10000 });
@@ -231,8 +197,6 @@ export class OrganizationsPage {
     await expect(card.first()).toBeVisible({ timeout: 10000 });
     return card;
   }
-
-  // ── Create org ──
 
   async clickCreate(): Promise<void> {
     await this.createButton.click();
@@ -252,8 +216,6 @@ export class OrganizationsPage {
     await this.submitCreate();
   }
 
-  // ── Manage org ──
-
   async clickManage(): Promise<void> {
     await this.manageButtons.first().click();
   }
@@ -263,15 +225,9 @@ export class OrganizationsPage {
     await this.waitForPeopleRead();
   }
 
-  /**
-   * Manage organization reads the organization as it opens, and until it answers Admins and Members
-   * say they are loading and list nobody.
-   */
   async waitForPeopleRead(): Promise<void> {
     await expect(this.peopleLoading).toHaveCount(0);
   }
-
-  // ── Rename ──
 
   async renameOrg(newName: string): Promise<void> {
     await this.renameInput.clear();
@@ -279,71 +235,49 @@ export class OrganizationsPage {
     await this.renameSaveButton.click();
   }
 
-  // ── Invite admin, Invite member ──
-
-  /**
-   * Invites `email` as an admin from "Invite admin", opening its row only when it is closed, so two
-   * invitations in a row type into the row the first left open. It waits for nothing: the caller
-   * reads the sent line or the error.
-   */
   async inviteAdmin(email: string): Promise<void> {
     await this.inviteFrom(this.addAdminButton, this.addAdminInput, this.addAdminSubmit, email);
   }
 
-  /** As `inviteAdmin`, from "Invite member". */
   async inviteMember(email: string): Promise<void> {
     await this.inviteFrom(this.addMemberButton, this.addMemberInput, this.addMemberSubmit, email);
   }
 
   private async inviteFrom(opener: Locator, input: Locator, submit: Locator, email: string) {
-    // Whichever is drawn once the dialog has the organization: the button, or the row it opened.
     await opener.or(input).first().waitFor();
     if (await opener.isVisible()) await opener.click();
     await input.fill(email);
     await submit.click();
   }
 
-  /** The row under "Invited" of the invitation to `email`. */
   invitation(email: string): Locator {
     return this.invitedRows.filter({ hasText: email });
   }
 
-  /** The Withdraw of the invitation to `email`: the owner's on every row, an admin's on a member's. */
   withdrawButton(email: string): Locator {
     return this.invitation(email).getByTestId('manage-org-invited-withdraw');
   }
 
-  /** Withdraws the invitation to `email`, through the confirmation its Withdraw opens. */
   async withdraw(email: string): Promise<void> {
     await this.withdrawButton(email).click();
     await this.withdrawConfirmButton.click();
     await this.withdrawConfirm.waitFor({ state: 'detached' });
   }
 
-  // ── Remove users ──
-
-  /** Confirms the confirmation a row's Remove opened; nothing is removed until then. */
   async confirmRemove(): Promise<void> {
     await this.removeConfirmButton.click();
   }
 
-  // ── A person's place ──
-
-  /** The owner's "Make member" on this admin's row, or "Make admin" on this member's. */
   placeChangeButton(email: string, to: 'admin' | 'member'): Locator {
     const buttons = to === 'member' ? this.makeMemberButtons : this.makeAdminButtons;
     return buttons.filter({ hasText: email });
   }
 
-  // ── History ──
-
-  /** Open the History section, closed until its heading opens it, and wait for its first page. */
   async openHistory(): Promise<void> {
     await this.historyToggle.click();
     await this.page.getByTestId('org-history').waitFor();
   }
 
-  /** Brings the History's box into sight and scrolls it to its end, as a reader's wheel does. */
   async scrollHistoryToEnd(): Promise<void> {
     await this.historyBox.evaluate((box) => {
       box.scrollIntoView({ block: 'nearest' });
@@ -351,22 +285,17 @@ export class OrganizationsPage {
     });
   }
 
-  /** Open one entry's before and after, and return them. */
   async openHistoryEntry(index: number): Promise<Locator> {
     const entry = this.historyEntries.nth(index);
     await entry.getByTestId('org-history-toggle').click();
     return entry.getByTestId('org-history-changes');
   }
 
-  // ── Default permissions for new markets ──
-
-  /** Opens the default's dialog, over Manage organization. */
   async showDefaults(): Promise<void> {
     await this.defaultsOpen.click();
     await this.defaultsWindow.waitFor();
   }
 
-  /** One row of the default, by its action id: `check-in`. */
   defaultRow(actionId: string): Locator {
     return this.page.getByTestId(`manage-org-permission-row-${actionId}`);
   }
@@ -383,7 +312,6 @@ export class OrganizationsPage {
     return this.defaultRow(actionId).getByTestId('manage-org-permission-source');
   }
 
-  /** Chooses a role for a row, from the focused select as a person does, which opens its confirmation. */
   async chooseDefault(actionId: string, role: string): Promise<void> {
     await this.defaultSelect(actionId).focus();
     await this.defaultSelect(actionId).selectOption(role);
@@ -392,8 +320,6 @@ export class OrganizationsPage {
   async confirmDefault(): Promise<void> {
     await this.page.getByTestId('manage-org-permission-confirm-submit-button').click();
   }
-
-  // ── Delete ──
 
   async clickDelete(): Promise<void> {
     await this.deleteButton.click();
@@ -407,12 +333,6 @@ export class OrganizationsPage {
     await this.deleteCancelButton.click();
   }
 
-  /**
-   * Delete the organization through its confirmation dialog (E20/F04/S01).
-   *
-   * The confirm waits to be enabled: the dialog reads what the deletion would destroy before it
-   * offers to do it, so clicking straight through would race the preview.
-   */
   async deleteOrg(): Promise<void> {
     await this.clickDelete();
     await this.deleteWindow.waitFor({ state: 'visible', timeout: 5000 });

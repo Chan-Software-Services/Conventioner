@@ -1,23 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
 import { marketScreenPath } from '../helpers/marketScreens';
 
-/**
- * Page object for the Payments page (`/markets/:marketId/payments`): its toolbar, the market's
- * figures, and the vendors' table in its list frame.
- */
 export class PaymentsPage {
   readonly page: Page;
 
   readonly search: Locator;
   readonly summary: Locator;
   readonly noneShown: Locator;
-  /** "Loading vendors…", where the list stands until the vendors' names are read. */
   readonly vendorsLoading: Locator;
   readonly rows: Locator;
-  /** "Showing 50 of 120": there only while the cap leaves rows off. */
   readonly listCount: Locator;
   readonly showMore: Locator;
-  /** The table's four headings, each a sort. */
   readonly sortButtons: Locator;
 
   constructor(page: Page) {
@@ -38,12 +31,10 @@ export class PaymentsPage {
     await this.rows.first().waitFor();
   }
 
-  /** One of the four figures that head the page: `owedCents`, `paidCents` and so on. */
   total(figure: string): Locator {
     return this.page.getByTestId(`payments-total-${figure}`);
   }
 
-  /** The "Show only" filter for `owes`, `paid` or `over`. */
   filter(state: 'owes' | 'paid' | 'over'): Locator {
     return this.page.getByTestId(`payments-show-${state}`);
   }
@@ -52,12 +43,10 @@ export class PaymentsPage {
     return this.page.getByTestId(`payments-sort-${column}`);
   }
 
-  /** The heading the table is sorted by, which says which way. */
   columnSortedBy(order: 'ascending' | 'descending'): Locator {
     return this.page.getByTestId('payments-list').locator(`th[aria-sort="${order}"]`);
   }
 
-  /** On the open drawer's Payment tab: records a payment, the rest of its form as it opens. */
   async recordPayment(amount: string): Promise<void> {
     await this.page.getByTestId('payment-record').click();
     const dialog = this.page.getByTestId('record-payment-window');
