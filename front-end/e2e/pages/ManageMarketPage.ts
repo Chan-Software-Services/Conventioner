@@ -1,17 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { PersonChooser } from './PersonChooser';
 
-/**
- * Page object for the ManageMarketOverlay reached from MarketsView.
- * Covers inviting someone and withdrawing an invitation, removing and changing user roles, org
- * management, market rename, deletion, who may do what, and the market's history.
- */
 export class ManageMarketPage {
   readonly page: Page;
 
   readonly overlayBackground: Locator;
   readonly window: Locator;
-  /** What Manage market says of a request that failed, under its title. */
   readonly error: Locator;
   readonly roleSelects: Locator;
   readonly removeUserButtons: Locator;
@@ -38,10 +32,8 @@ export class ManageMarketPage {
   readonly addUserSelect: Locator;
   readonly addUserSubmit: Locator;
   readonly addUserCancel: Locator;
-  /** What the invite row says: its error, or the sent line. */
   readonly addUserError: Locator;
   readonly addUserSent: Locator;
-  /** "Invited" (T538): its list, its rows, and the confirmation a row's Withdraw opens. */
   readonly invited: Locator;
   readonly invitedRows: Locator;
   readonly withdrawConfirm: Locator;
@@ -51,8 +43,6 @@ export class ManageMarketPage {
   readonly renameInput: Locator;
   readonly renameSaveButton: Locator;
   readonly deleteButton: Locator;
-  /** "Transfer ownership" (T283): the section, its line or the line saying nobody else has access,
-   *  its button, and the dialog it opens with its picker. */
   readonly handOnSection: Locator;
   readonly handOnLine: Locator;
   readonly handOnNobody: Locator;
@@ -89,7 +79,6 @@ export class ManageMarketPage {
   readonly historyWho: PersonChooser;
   readonly historyKind: Locator;
   readonly historyVendor: PersonChooser;
-  /** The box the History's entries scroll in (T224). */
   readonly historyBox: Locator;
   readonly historyBoxShadeBottom: Locator;
   readonly historyBoxShadeTop: Locator;
@@ -97,7 +86,6 @@ export class ManageMarketPage {
   readonly historyLoading: Locator;
   readonly historyPageFailed: Locator;
   readonly historyRetry: Locator;
-  /** The dialog's own scrolling body, around the History's box. */
   readonly body: Locator;
 
   constructor(page: Page) {
@@ -113,7 +101,6 @@ export class ManageMarketPage {
     this.peopleCount = page.getByTestId('manage-market-access-count');
     this.peopleRows = page.getByTestId('manage-market-person');
     this.peopleMore = page.getByTestId('manage-market-access-more');
-    // Remove asks first (E38/F15/S01): its own destructive dialog, a sibling of Manage market.
     this.removeConfirm = page.getByTestId('manage-market-remove-window');
     this.removeConsequence = page.getByTestId('manage-market-remove-consequence');
     this.removeKeeps = page.getByTestId('manage-market-remove-keeps');
@@ -136,7 +123,6 @@ export class ManageMarketPage {
     this.addUserSent = page.getByTestId('manage-market-add-user-sent');
     this.invited = page.getByTestId('manage-market-invited');
     this.invitedRows = page.getByTestId('manage-market-invited-row');
-    // Its own destructive dialog, a sibling of Manage market.
     this.withdrawConfirm = page.getByTestId('manage-market-withdraw-window');
     this.withdrawConsequence = page.getByTestId('manage-market-withdraw-consequence');
     this.withdrawConfirmButton = page.getByTestId('manage-market-withdraw-submit-button');
@@ -148,16 +134,13 @@ export class ManageMarketPage {
     this.handOnLine = page.getByTestId('manage-market-hand-on-line');
     this.handOnNobody = page.getByTestId('manage-market-hand-on-nobody');
     this.handOnButton = page.getByTestId('manage-market-hand-on-button');
-    // Its own destructive dialog, a sibling of Manage market.
     this.handOn = page.getByTestId('hand-on-market-window');
     this.handOnPicker = new PersonChooser(page, 'hand-on-market-picker');
     this.handOnConsequence = page.getByTestId('hand-on-market-consequence');
     this.handOnConfirmButton = page.getByTestId('hand-on-market-submit-button');
     this.handOnCancelButton = page.getByTestId('hand-on-market-cancel-button');
-    // Its own destructive dialog (bug 43), so its buttons are that dialog's.
     this.deleteConfirmButton = page.getByTestId('manage-market-delete-submit-button');
     this.deleteCancelButton = page.getByTestId('manage-market-delete-cancel-button');
-    // Who may do what (E39/F01/S04): the section's button, and the rows' own dialog it opens.
     this.permissionsOpen = page.getByTestId('manage-market-permissions-open');
     this.permissionsWindow = page.getByTestId('manage-market-permissions-window');
     this.permissionsBody = page.getByTestId('manage-market-permissions-body');
@@ -171,7 +154,6 @@ export class ManageMarketPage {
     this.permissionChanges = page.getByTestId('manage-market-permission-change');
     this.permissionChangesBox = page.getByTestId('manage-market-permission-changes-box');
     this.permissionsReset = page.getByTestId('manage-market-permissions-reset');
-    // Each its own dialog, a sibling of Manage market.
     this.permissionConfirm = page.getByTestId('manage-market-permission-confirm-window');
     this.resetConfirm = page.getByTestId('manage-market-permissions-reset-confirm-window');
     this.permissionsCopy = page.getByTestId('manage-market-permissions-copy');
@@ -194,21 +176,15 @@ export class ManageMarketPage {
     this.body = page.getByTestId('manage-market-body');
   }
 
-  /** Opens the History section, closed until opened, and waits for its first page. */
   async openHistory(): Promise<void> {
     await this.historyToggle.click();
     await this.page.getByTestId('market-history').waitFor();
   }
 
-  /** Scrolls the dialog until the History's box is whole in sight. */
   async showHistoryBox(): Promise<void> {
     await this.historyBox.evaluate((box) => box.scrollIntoView({ block: 'nearest' }));
   }
 
-  /**
-   * Scrolls the dialog until the History's box is whole in sight, and the box to its end, as far as it
-   * has read: a list's end inside a box still below the dialog's fold is not in view, and asks nothing.
-   */
   async scrollHistoryToEnd(): Promise<void> {
     await this.historyBox.evaluate((box) => {
       box.scrollIntoView({ block: 'nearest' });
@@ -216,7 +192,6 @@ export class ManageMarketPage {
     });
   }
 
-  /** Narrows the History section by typing "Who"'s words ("Anyone", or part of an address). */
   async narrowHistoryTo(words: string): Promise<void> {
     const { field, options, list } = this.historyWho;
     await field.fill(words);
@@ -225,7 +200,6 @@ export class ManageMarketPage {
     await list.waitFor({ state: 'detached' });
   }
 
-  /** Opens one change of the History section to its before and after, and answers that table. */
   async openHistoryEntry(index: number): Promise<Locator> {
     const entry = this.historyEntries.nth(index);
     await entry.getByTestId('market-history-toggle').click();
@@ -236,27 +210,21 @@ export class ManageMarketPage {
     await this.window.waitFor({ state: 'visible', timeout: 5000 });
   }
 
-  /** The row of the person whose address holds `email`. */
   person(email: string): Locator {
     return this.peopleRows.filter({ hasText: email });
   }
 
-  /** The address in that person's row. */
   personEmail(email: string): Locator {
     return this.person(email).getByTestId('manage-market-person-email');
   }
 
-  /** The "Invited" row of the invitation to `email`. */
   invitation(email: string): Locator {
     return this.invitedRows.filter({ hasText: email });
   }
 
-  /** The Withdraw of the invitation to `email`, drawn only where the reader may give its role. */
   withdrawButton(email: string): Locator {
     return this.invitation(email).getByTestId('manage-market-invited-withdraw');
   }
-
-  // ── Invite someone ──
 
   async clickAddUser(): Promise<void> {
     await this.addUserButton.click();
@@ -274,12 +242,7 @@ export class ManageMarketPage {
     await this.addUserSubmit.click();
   }
 
-  /**
-   * Invites `email` to `role` through "Invite someone", opening its row when it is closed. Waits for
-   * nothing: the caller reads the sent line or the error.
-   */
   async invite(email: string, role: string): Promise<void> {
-    // Whichever is drawn once the dialog's market has loaded: the button, or the row it opened.
     await this.addUserButton.or(this.addUserInput).first().waitFor();
     if (await this.addUserButton.isVisible()) await this.clickAddUser();
     await this.fillAddUserEmail(email);
@@ -287,21 +250,16 @@ export class ManageMarketPage {
     await this.submitAddUser();
   }
 
-  /** Withdraws the invitation to `email`, through the confirmation its Withdraw opens. */
   async withdraw(email: string): Promise<void> {
     await this.withdrawButton(email).click();
     await this.withdrawConfirmButton.click();
     await this.withdrawConfirm.waitFor({ state: 'detached' });
   }
 
-  // ── Remove user ──
-
-  /** Confirms the confirmation a row's Remove opened; nothing is removed until then. */
   async confirmRemove(): Promise<void> {
     await this.removeConfirmButton.click();
   }
 
-  /** Removes the person whose row holds `email`, through the confirmation Remove opens. */
   async removeUser(email: string): Promise<void> {
     await this.page
       .getByTestId('manage-market-person')
@@ -311,15 +269,11 @@ export class ManageMarketPage {
     await this.removeConfirmButton.click();
   }
 
-  // ── Permissions ──
-
-  /** Opens the Permissions dialog, over Manage market. */
   async showPermissions(): Promise<void> {
     await this.permissionsOpen.click();
     await this.permissionsWindow.waitFor();
   }
 
-  /** Where each group's title and rows stand: the title, its first label, its last row's content. */
   permissionGroupEdges(): Promise<
     Array<{ titleTop: number; titleBottom: number; firstLabelTop: number; lastRowBottom: number }>
   > {
@@ -341,7 +295,6 @@ export class ManageMarketPage {
     );
   }
 
-  /** One row of the table, by its action id: `check-in`. */
   permissionRow(actionId: string): Locator {
     return this.page.getByTestId(`manage-market-permission-row-${actionId}`);
   }
@@ -362,7 +315,6 @@ export class ManageMarketPage {
     return this.permissionRow(actionId).getByTestId('manage-market-permission-label');
   }
 
-  /** Chooses a role for a row, from the focused select as a person does, which opens its confirmation. */
   async choosePermission(actionId: string, role: string): Promise<void> {
     await this.permissionSelect(actionId).focus();
     await this.permissionSelect(actionId).selectOption(role);
@@ -384,7 +336,6 @@ export class ManageMarketPage {
     await this.page.getByTestId('manage-market-permissions-reset-confirm-submit-button').click();
   }
 
-  /** "Copy the organization's defaults again", which opens its confirmation (E39/F02/S01). */
   async copyOrganizationDefaults(): Promise<void> {
     await this.permissionsCopy.click();
   }
@@ -392,8 +343,6 @@ export class ManageMarketPage {
   async confirmCopy(): Promise<void> {
     await this.page.getByTestId('manage-market-permissions-copy-confirm-submit-button').click();
   }
-
-  // ── Change role ──
 
   async selectRoleForFirstUser(role: string): Promise<void> {
     await this.roleSelects.first().selectOption(role);

@@ -1,12 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/**
- * Page object for the Invitations page (InvitationsView, T538): every invitation waiting for the
- * signed-in address, each a row with Accept and Decline, then what came of it in that row.
- *
- * A row is found by the name of what it invites to, since the inviter and the role sit beside it in
- * one sentence; the Markets list's line pointing here is `waitingLine` on Markets.
- */
 export class InvitationsPage {
   readonly page: Page;
   readonly heading: Locator;
@@ -15,7 +8,6 @@ export class InvitationsPage {
   readonly readFailed: Locator;
   readonly retryButton: Locator;
   readonly rows: Locator;
-  /** The Markets list's "You have an invitation waiting." line, and its "See invitations". */
   readonly waitingLine: Locator;
 
   constructor(page: Page) {
@@ -29,7 +21,6 @@ export class InvitationsPage {
     this.waitingLine = page.getByTestId('markets-invitations-waiting');
   }
 
-  /** Open the page and wait for its first read to answer. */
   async goto(): Promise<void> {
     await this.page.goto('/invitations');
     await this.waitForRead();
@@ -40,7 +31,6 @@ export class InvitationsPage {
     await expect(this.loading).toBeHidden();
   }
 
-  /** The row of the invitation to `targetName`. */
   row(targetName: string): Locator {
     return this.rows.filter({
       has: this.page.getByTestId('invitation-sentence').filter({ hasText: targetName }),
@@ -63,12 +53,10 @@ export class InvitationsPage {
     return this.row(targetName).getByTestId('invitation-decline');
   }
 
-  /** What came of the row's answer: what they are now, a decline, or why it has ended. */
   outcome(targetName: string): Locator {
     return this.row(targetName).getByTestId('invitation-outcome');
   }
 
-  /** An accepted invitation's link to the market, or to Organizations. */
   openLink(targetName: string): Locator {
     return this.row(targetName).getByTestId('invitation-open');
   }
