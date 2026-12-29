@@ -4,16 +4,6 @@ import { APP_API, TEST_USER } from './fixtures';
 import { SEED_MARKET_DATE, ensureTestOrg, loginViaApi } from './helpers/seeds';
 import { seedApprovedVendor } from './helpers/seedApplication';
 
-/**
- * A vendor's ranked section preference decides which table they reach.
- *
- * Honoured as a placement preference, never a filter: a ranking is a permutation of the whole
- * offering, so it excludes nothing, and nobody goes unplaced for wanting something. Contrast
- * tier, which IS a filter, because the tier decides what the applicant pays.
- *
- * Driven through the assignment API rather than the UI: the wizard has no screen that shows a
- * vendor's own ranking, so the placement is the only observable the preference produces.
- */
 const GARDEN = 'Garden';
 const HALL = 'Main Hall';
 
@@ -37,7 +27,6 @@ test.describe('Section preference', () => {
     expect(createRes.ok(), await createRes.text()).toBeTruthy();
     const { market_id: marketId } = (await createRes.json()) as { market_id: string };
 
-    // Two sections at the same tier, so tier rules nothing out and only preference can decide.
     const tier = { id: 1, name: 'Gold' };
     const setupObject = {
       priority: [],
@@ -52,8 +41,6 @@ test.describe('Section preference', () => {
       floorplans: null,
     };
 
-    // One vendor ranks each section first. Both accept the same tier and the same day, so the
-    // only thing separating them is what they asked for.
     seedApprovedVendor(marketId, 'prefers-garden@example.com', {
       dates: [SEED_MARKET_DATE],
       tiers: [tier.name],

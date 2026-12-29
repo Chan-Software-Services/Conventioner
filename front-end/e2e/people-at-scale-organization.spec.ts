@@ -15,17 +15,6 @@ import {
 import { PHONE_AND_DESK } from './helpers/phoneWindow';
 import { seedPeopleAtScale, type PeopleAtScaleSeed } from './helpers/seedPeopleAtScale';
 
-/**
- * Manage organization's people at 100+ (T204).
- *
- * The organizations read, which the Organizations page and Manage organization make, read every
- * admin and member of every organization the reader is in, one database read at a time, and now
- * names them all in one read.
- *
- * Manage organization's Members, all 150 of them, is a list frame: a find field, a count line, 50
- * rows and "Show N more"; Admins is too.
- */
-
 test.describe('Manage organization at 150 people', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test.setTimeout(120_000);
@@ -39,8 +28,6 @@ test.describe('Manage organization at 150 people', () => {
     authenticatedPage: page,
   }) => {
     const seededIds = new Set(seed.people.map((person) => person.id));
-    // Markets makes the same organizations read; the profiler starts once its reads have answered
-    // and the API is quiet, so it counts the opening's reads alone.
     await requestsWhile(page, {}, () => new MarketsPage(page).goto());
 
     let requests: string[] = [];
@@ -53,20 +40,13 @@ test.describe('Manage organization at 150 people', () => {
     const alone = reads.map((read) => idsNamed(read).alone).filter((id) => id && seededIds.has(id));
     expect(alone, 'a seeded person read alone').toEqual([]);
     const batches = reads.filter((read) => idsNamed(read).batch.some((id) => seededIds.has(id)));
-    // Opened from its address, the organizations are read twice, the page's list and the dialog's own
-    // read of its organization, and each read names them in one batch.
     const organizationReads = requests.filter((made) => made === 'GET /api/organizations');
     expect(organizationReads).toHaveLength(2);
     expect(batches).toHaveLength(organizationReads.length);
-    // The seed owner is in other organizations too, whose people the same read names.
     for (const read of batches) {
       const batch = new Set(idsNamed(read).batch);
       expect([...seededIds].filter((id) => !batch.has(id))).toEqual([]);
     }
-    // A one-person organization's opening reads every organization the seed owner is in as well,
-    // so it is no measure here: the opening's reads are the session's account and a batch for each
-    // request, a handful, where a read per person, whatever its filter, makes one per admin and
-    // member.
     expect(readsMade(reads).length, 'the reads the opening made').toBeLessThan(10);
   });
 
@@ -115,7 +95,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(orgs.membersCount).toHaveText(`${whole} members`);
       await expect(orgs.membersMore).toHaveCount(0);
 
-      // A passing search: it never reaches the address, which would outlive the dialog.
       await orgs.membersFind.fill('person');
       await expect(page).not.toHaveURL(/[?&]q=/);
 

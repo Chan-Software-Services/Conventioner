@@ -1,45 +1,31 @@
-/**
- * The spec files that need the stack to themselves: each holds a test that needs state every test
- * shares to stay as it left it between two of its steps, or changes such state under the others, so
- * no second worker may run beside it. `playwright.config.ts` runs them in the `chromium-serial`
- * project, and CI's shards (`scripts/e2e-shards.ts`) run that project first, at one worker, before
- * the rest at the config's workers. When a new spec joins the list is in
- * docs/implementation/testing/e2e-patterns.md, "Specs that need the stack to themselves".
- *
- * Each entry is a spec file's name in `e2e/` without `.spec.ts`, and its comment names the kind of
- * shared state that puts it here.
- */
-export const SERIAL_SPECS: readonly string[] = [
-  // The sign-in counters: it fills an address's count, then asserts the limit past it.
-  'a-vendor-signs-in-past-others-wrong-codes',
-  // The sign-in counters: it fills an address's count, then asserts the limit past it.
-  'an-organizer-signs-in-past-others-wrong-tries',
-  // The fixture organizer's whole market list.
-  'finding-a-market',
-  // The host's network, which its browser container's start and removal change.
-  'key-screens',
-  // The fixture organizer's whole market list.
-  'markets-opening-words',
-  // The profiler's database-wide read counts.
-  'people-at-scale-market',
-  // The profiler's database-wide read counts.
-  'people-at-scale-organization',
-  // The sign-in counters: it needs the counters it cleared.
-  'remember-me-on-the-vendor-page',
-  // The sign-in counters: it asks for five codes and expects the sixth refused.
-  'sign-in-is-bounded',
-  // The fixture organizer's whole market list.
-  'sign-in-fits-a-phone',
-  // The fixture organizer's whole market list.
-  'the-app-bar',
-  // The sign-in counters: it asserts a limit is reached.
-  'the-sign-in-says-what-to-do-next',
+type SharedState =
+  | "the profiler's read counts"
+  | 'the sign-in counters'
+  | "the fixture organizer's whole market list"
+  | "the host's network";
+
+interface SerialSpec {
+  spec: string;
+  shares: SharedState;
+}
+
+export const SERIAL_SPECS: readonly SerialSpec[] = [
+  { spec: 'a-vendor-signs-in-past-others-wrong-codes', shares: 'the sign-in counters' },
+  { spec: 'an-organizer-signs-in-past-others-wrong-tries', shares: 'the sign-in counters' },
+  { spec: 'finding-a-market', shares: "the fixture organizer's whole market list" },
+  { spec: 'key-screens', shares: "the host's network" },
+  { spec: 'markets-opening-words', shares: "the fixture organizer's whole market list" },
+  { spec: 'people-at-scale-market', shares: "the profiler's read counts" },
+  { spec: 'people-at-scale-organization', shares: "the profiler's read counts" },
+  { spec: 'remember-me-on-the-vendor-page', shares: 'the sign-in counters' },
+  { spec: 'sign-in-is-bounded', shares: 'the sign-in counters' },
+  { spec: 'sign-in-fits-a-phone', shares: "the fixture organizer's whole market list" },
+  { spec: 'the-app-bar', shares: "the fixture organizer's whole market list" },
+  { spec: 'the-sign-in-says-what-to-do-next', shares: 'the sign-in counters' },
 ];
 
-/** The paths of the named spec files in `e2e/`, each whole, as a Playwright project's `testMatch`
- * reads them. */
 export function specPattern(names: readonly string[]): RegExp {
   return new RegExp(`/e2e/(${names.join('|')})\\.spec\\.ts$`);
 }
 
-export const serialSpecs = specPattern(SERIAL_SPECS);
+export const serialSpecs = specPattern(SERIAL_SPECS.map(({ spec }) => spec));

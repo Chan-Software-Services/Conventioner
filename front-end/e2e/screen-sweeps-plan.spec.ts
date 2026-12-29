@@ -5,38 +5,22 @@ import { test, expect } from './fixtures';
 import { CHECKS, visits, type CheckName } from './helpers/screenSweeps';
 import { PHONE, SCREEN_GROUPS, SCREENS, type Screen, type Size } from './helpers/screens';
 
-/**
- * The screen sweeps' one walk runs each check where the four sweeps it replaced ran it (T349).
- *
- * Until T349 each check was a spec file of its own that walked the screens itself, by
- * `walkTheScreens(test, { everySize, alsoAt })`: accessibility and contrast at a screen's first
- * size, focus there and at a phone unless the screen is `deskOnly`, and layout at every size it
- * ships at. `walked` is that rule, kept as it was, so the walk that serves all four can be held to
- * it.
- */
-
 const FRONT_END = dirname(dirname(fileURLToPath(import.meta.url)));
 
 type ListedSuite = { title: string; file: string; suites?: ListedSuite[] };
 
-/**
- * The environment the listing runs in: this run's, less the JSON reporter's output settings. A run
- * that sends its JSON report to a file through `PLAYWRIGHT_JSON_OUTPUT_FILE` would pass that on,
- * and the listing would then print its list as text, not JSON, to stdout.
- */
-function listingEnv(): NodeJS.ProcessEnv {
+function envThatPrintsTheListingToStdout(): NodeJS.ProcessEnv {
   return Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !name.startsWith('PLAYWRIGHT_JSON_OUTPUT_')),
   );
 }
 
-/** Each describe Playwright registers, with the spec file it comes from, by `--list`. */
 function registeredDescribes(): { title: string; file: string }[] {
   const listed = JSON.parse(
     execFileSync('npx', ['playwright', 'test', '--list', '--reporter=json'], {
       cwd: FRONT_END,
       encoding: 'utf8',
-      env: listingEnv(),
+      env: envThatPrintsTheListingToStdout(),
       maxBuffer: 64 * 1024 * 1024,
     }),
   ) as { suites: ListedSuite[] };
@@ -45,7 +29,6 @@ function registeredDescribes(): { title: string; file: string }[] {
   return listed.suites.flatMap((specFile) => describes(specFile, specFile.file));
 }
 
-/** The sizes the old sweep with these options walked a screen at. */
 function walked(s: Screen, { everySize, alsoAt }: { everySize: boolean; alsoAt?: Size }): Size[] {
   const sizes = everySize ? [...s.sizes] : s.sizes.slice(0, 1);
   if (alsoAt && !s.deskOnly && !sizes.some((size) => size.width === alsoAt.width)) {

@@ -10,22 +10,23 @@ const specNames = readdirSync(e2eDir)
   .filter((file) => file.endsWith('.spec.ts'))
   .map((file) => file.slice(0, -'.spec.ts'.length));
 const path = (name: string) => join(e2eDir, `${name}.spec.ts`);
+const serialNames = SERIAL_SPECS.map(({ spec }) => spec);
 
 describe('the serial list', () => {
   it('names a spec file in e2e/ with every entry', () => {
-    expect(SERIAL_SPECS.filter((name) => !specNames.includes(name))).toEqual([]);
+    expect(serialNames.filter((name) => !specNames.includes(name))).toEqual([]);
   });
 
   it('names each file once', () => {
-    expect(SERIAL_SPECS.filter((name, at) => SERIAL_SPECS.indexOf(name) !== at)).toEqual([]);
+    expect(serialNames.filter((name, at) => serialNames.indexOf(name) !== at)).toEqual([]);
   });
 
   it("matches every entry's path", () => {
-    expect(SERIAL_SPECS.filter((name) => !serialSpecs.test(path(name)))).toEqual([]);
+    expect(serialNames.filter((name) => !serialSpecs.test(path(name)))).toEqual([]);
   });
 
   it("matches no other spec file's path", () => {
-    const others = specNames.filter((name) => !SERIAL_SPECS.includes(name));
+    const others = specNames.filter((name) => !serialNames.includes(name));
     expect(others.length).toBeGreaterThan(0);
     expect(others.filter((name) => serialSpecs.test(path(name)))).toEqual([]);
   });

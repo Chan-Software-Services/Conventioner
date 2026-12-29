@@ -3,18 +3,6 @@ import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { marketSetupPath } from './helpers/marketScreens';
 
-/**
- * One edit to the plan is one save (E26/F04/S01, bug 25).
- *
- * After any edit the page used to send `PUT /plan` about every 625 ms until the organizer left
- * it: each save re-read the market, the re-read replaced the plan's working copy, and the cards,
- * which deep-watch that copy, reported the replacement as a new edit. Besides the traffic, the
- * looping tab re-sent its own copy every cycle and overwrote whatever another editor saved.
- *
- * The quiet after the save runs on `page.clock`, not in real time: the pause before a save and
- * the two seconds "Plan saved" shows are the page's own timers, so the fake clock runs them at once.
- */
-
 function countPlanSaves(page: Page): { count: () => number } {
   let saves = 0;
   page.on('request', (req: Request) => {
@@ -23,10 +11,8 @@ function countPlanSaves(page: Page): { count: () => number } {
   return { count: () => saves };
 }
 
-/** Five seconds is eight debounce cycles of the old loop; one save must stay one save. */
-const QUIET = 5_000;
+const QUIET_PAST_EIGHT_SAVE_PAUSES_MS = 5_000;
 
-/** The market's own read, which follows every save of the plan. */
 function theReRead(page: Page, marketId: string): Promise<Response> {
   return page.waitForResponse(
     (response) =>
@@ -35,20 +21,12 @@ function theReRead(page: Page, marketId: string): Promise<Response> {
   );
 }
 
-/**
- * Runs the quiet on the page's clock, stopped, so the page's own timers alone move it: the pause
- * before a save, and the two seconds "Plan saved" shows. The old loop's save was the edit the
- * re-read reported, so the quiet starts once that read has answered. A save the page meant to
- * make in the quiet goes as it runs, and with the clock stopped its line then holds, "Saving…"
- * and then "Plan saved", never clearing; with none, the line has cleared.
- */
 async function runTheQuiet(page: Page, reRead: Promise<Response>): Promise<void> {
   await (await reRead).finished();
   await page.clock.pauseAt(Date.now() + 1_000);
-  await page.clock.runFor(QUIET);
+  await page.clock.runFor(QUIET_PAST_EIGHT_SAVE_PAUSES_MS);
 }
 
-/** Market Setup's save line says nothing: no save is out, and none landed in the quiet. */
 async function expectNoSaveInTheQuiet(page: Page): Promise<void> {
   await expect(page.getByTestId(/^market-setup-plan-sav(ing|ed)$/)).toHaveCount(0);
 }
@@ -70,8 +48,6 @@ test.describe('The plan saves once per edit', () => {
     await page.getByTestId('setup-location-name-input-0').fill('Pier Hall');
     await expect.poll(saves.count).toBe(1);
 
-    // Said under the plan's cards, in their gutter: it sat in the card's corner, touching both
-    // edges (E26 re-walk).
     const saved = await page.getByTestId('market-setup-plan-saved').boundingBox();
     const plan = await page.getByTestId('plan-card-form').boundingBox();
     const card = await page.getByTestId('market-frame-card').boundingBox();
@@ -103,8 +79,6 @@ test.describe('The plan saves once per edit', () => {
     await proportion.fill('40');
     await expect.poll(saves.count).toBe(1);
     await runTheQuiet(page, reRead);
-    // Settings shows the save line only for a save that did not land, so the line is read on the
-    // plan's tab, the same page at another address, with the clock still stopped.
     await page.getByTestId('market-bar-tab-setup').click();
     await expect(page.getByTestId('setup-location-add-button')).toBeVisible();
     await expectNoSaveInTheQuiet(page);
@@ -128,7 +102,6 @@ test.describe('The plan saves once per edit', () => {
     await first.getByTestId('setup-location-name-input-0').fill('Pier Hall');
     await expect(first.getByTestId('market-setup-plan-saved')).toBeVisible();
 
-    // The same organizer in a second tab, as two people sharing a market would be.
     const second = await first.context().newPage();
     await second.goto(marketSetupPath(marketId));
     await expect(second.getByTestId('setup-location-name-input-0')).toHaveValue('Pier Hall');

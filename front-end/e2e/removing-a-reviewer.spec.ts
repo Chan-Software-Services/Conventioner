@@ -12,13 +12,6 @@ import { ReviewersPanel } from './pages/ReviewersPanel';
 import { VendorsPage } from './pages/VendorsPage';
 import { putVerdict } from './helpers/putVerdict';
 
-/**
- * Removing a reviewer deals their share and their follow-ups again (E38/F07/S02).
- *
- * Ana holds a follow-up when she falls ill; the owner takes her off in the Reviewers panel, and the
- * follow-up is handed to the reviewer it is dealt to, whose name the All view shows as its owner,
- * and its vendor's History tab says who held it before.
- */
 const PASSWORD = 'e2epassword123';
 const ANA = 'e2e-reviewers-ana@example.com';
 const BEN = 'e2e-reviewers-ben@example.com';
@@ -47,7 +40,6 @@ test('a removed reviewer’s follow-up is handed to the reviewer it is dealt to'
   }
   const chosen = await request.put(`${api}/reviewers`, { data: { reviewers: [ANA, BEN, CAT] } });
   expect(chosen.ok(), await chosen.text()).toBeTruthy();
-  // Dealt to Cat, the third in turn, and marked for a follow-up Ana owns.
   const marked = await putVerdict(request, BACKEND_URL, marketId, followUp, {
     status: 'needs_follow_up',
     ownerEmail: ANA,
@@ -62,7 +54,6 @@ test('a removed reviewer’s follow-up is handed to the reviewer it is dealt to'
   await reviewers.takeOff(ANA);
   await reviewers.submit();
 
-  // The pool is v1, v2 and the follow-up, in arrival order, dealt to Ben and Cat in turn.
   await expect(reviewers.line).toHaveText(`2 reviewers: ${BEN} and ${CAT}`);
   await expect(all.ownerOf(FOLLOW_UP)).toHaveText(`Followed up by ${BEN}`);
 

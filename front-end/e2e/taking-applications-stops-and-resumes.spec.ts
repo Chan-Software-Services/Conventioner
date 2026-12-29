@@ -8,19 +8,10 @@ import {
 } from './helpers/seedApplicantMarket';
 import { hideDevToolsPanel } from './helpers/hideDevToolsPanel';
 
-/**
- * An organizer stops taking applications, and takes them again, inside the Applications phase
- * (E38/F04/S02).
- *
- * Stopping is a fact about the market's application page, not a phase: from the rail's More…, the
- * page then refuses a new application with the words a closed market used, and reviewing goes on;
- * "Take applications again" opens it, and the market never left Applications.
- */
 const DATE = '2099-08-01';
 const VENDOR = 'late-vendor@example.com';
 const CODE = '135790';
 
-/** The vendor, in a browser of their own, signed in on the market's vendor page. */
 async function vendorSignedIn(browser: Browser, marketId: string, slug: string) {
   const context = await browser.newContext();
   await hideDevToolsPanel(context);
@@ -57,7 +48,6 @@ test('an organizer stops taking applications, a vendor is refused, and taking th
     timeout: 15000,
   });
 
-  // Stopped from the rail's menu: the market stays in Applications, and says what is so.
   await chooseFromTheMenu(page, 'stop-applications');
   await expect(page.getByTestId('phase-rail-next')).toContainText(
     'Your vendor page is not taking applications.',
@@ -67,7 +57,6 @@ test('an organizer stops taking applications, a vendor is refused, and taking th
     'This market is not taking applications.',
   );
 
-  // The vendor's page offers no Apply and no form, and says why.
   const vendor = await vendorSignedIn(browser, market.marketId, market.marketSlug);
   const apply = vendor.vendorPage;
   await expect(apply.info).toHaveText(
@@ -76,7 +65,6 @@ test('an organizer stops taking applications, a vendor is refused, and taking th
   await expect(apply.applyButton).toHaveCount(0);
   await expect(apply.form).toHaveCount(0);
 
-  // Taken again, and the page takes them.
   await chooseFromTheMenu(page, 'take-applications');
   await expect(page.getByTestId('phase-rail-next')).toContainText(
     'Applications are open on your vendor page',
@@ -99,7 +87,6 @@ test('an organizer stops taking applications, a vendor is refused, and taking th
   await expect(vendor.page.getByTestId('vendor-page-status')).toContainText('Submitted');
   await vendor.context.close();
 
-  // And it is reviewed where the market stands, which never moved: One by one, its card up.
   await page.goto(oneByOnePath(market.marketId));
   await expect(page.getByTestId('app-monitor-email')).toHaveText(VENDOR, { timeout: 15000 });
 });
