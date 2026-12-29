@@ -322,6 +322,10 @@ The spec calls `page.clock.install()` before the page loads and `runFor` the tim
 To prove that nothing happens in a quiet, it stops the clock with `pauseAt` once the action's answers have landed, runs the quiet with `runFor`, and reads a state the page would still hold had it acted: [`plan-saves-once.spec.ts`](../../../front-end/e2e/plan-saves-once.spec.ts) reads the save line, which a save made in the quiet leaves lit ("Saving…" or "Plan saved"), since the timer that clears "Plan saved" never fires on the stopped clock.
 A request's own timeout, an axios `timeout`, is the XHR's and runs on no clock a test moves, so a spec meets a failed read through a route instead, and the bound itself is a unit test's ([`applicantReads.test.ts`](../../../front-end/src/__tests__/applicantReads.test.ts)).
 
+**A jump of the clock runs every timer that came due, the screen's own re-read among them.**
+A spec that jumps a minute to age the words for when a screen last read its list also sends that screen's re-read, whose answer stamps the list read just now, sometimes before the spec has read the aged words.
+[`the-review-tools-hold-still.spec.ts`](../../../front-end/e2e/the-review-tools-hold-still.spec.ts) keeps that re-read out, never continuing its route, and waits until it was sent before it reads them.
+
 **A spec of an emailed link stubs no `/check-session`.**
 The signed-out link tests of [`account-links.spec.ts`](../../../front-end/e2e/account-links.spec.ts) and the password-reset test of [`auth.spec.ts`](../../../front-end/e2e/auth.spec.ts) open the link's page as a reader with no session does, and the page is public, so the shell asks nothing there.
 A stub answering that the reader is signed in would hide a page that asked again and sent them to sign-in, as such a stub once hid [bug 22](../../records/MVP_BUGS.md#bug-22).
