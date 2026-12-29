@@ -17,6 +17,7 @@ describes:
   - front-end/e2e/the-long-dialogs-scroll-their-body.spec.ts
   - front-end/e2e/the-page-behind-a-dialog-holds-still.spec.ts
   - front-end/e2e/the-vendor-drawer-gives-focus-back.spec.ts
+  - front-end/e2e/vendors.spec.ts
   - front-end/src/__tests__/aDialogGivesFocusBack.test.ts
   - front-end/src/__tests__/aDialogsWriteBelongsToItsOpening.test.ts
   - front-end/src/__tests__/aSignInSendsOnce.test.ts
@@ -297,6 +298,7 @@ Its question "How will vendors apply?" is a `fieldset`'s `legend` with the brows
   The other is the app bar's sheet, whose scrim and panel are siblings, so naming only the scrim would mark the sheet itself out of play.
   The vendor drawer's shape is [`vendors.spec.ts`](../../../front-end/e2e/vendors.spec.ts)'s.
   It waits two animation frames before it asks whether a control can take focus, since Chromium acts on `inert` only once the frame carrying it is committed, and a `focus()` sooner still succeeds, a forced reflow before it included.
+  It also tabs on from the drawer's close and takes `<body>` as well as the drawer's own controls: `inert` takes the rest of the page out of the tab order and traps no focus, so a Tab past the drawer's last control leaves the document for the browser's own controls until a later one comes back in.
 - [`the-page-behind-a-dialog-holds-still.spec.ts`](../../../front-end/e2e/the-page-behind-a-dialog-holds-still.spec.ts) opens Manage market over a Markets page taller than the window, then its Permissions over it, at 390 and 1440, and finds a wheel and a drag each way over each scrim leave the page where it stood, each dialog's body still scrolling, the card behind where it was, and the page where it was and scrolling again once the last has closed; `useInertBehind.test.ts` holds the count: once however often a modal walks, until the last of two closes in either order, given back on unmount and when an open modal walks again and finds no part, and not held by a modal with no part on the page.
   Its drag is the browser's synthesized scroll gesture with its default source, which moves a page where a touch source did not.
   It waits for the dialog's read before it measures the window: at a desk the window opens on "Loading…" and grows round the market once the read lands, over a point of scrim taken before, and at either width the loading body has nothing to scroll.

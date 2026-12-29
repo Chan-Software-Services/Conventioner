@@ -12,19 +12,6 @@ import { withUser } from './helpers/withUser';
 import { ManageMarketPage } from './pages/ManageMarketPage';
 import { putVerdict } from './helpers/putVerdict';
 
-/**
- * A vendor's own history, in their drawer's History tab (E40/F01/S04).
- *
- * It was the placement trail alone; it is now everything the market's history holds about that
- * vendor, newest first, in the words of Manage market's History section. Two vendors are given a
- * verdict, a note and a table each through the API the screens call, on a fixture market, and each
- * drawer reads its own vendor's entries and never the other's. A verdict given to a selection of
- * three reads in one vendor's drawer as their own line, naming none of the other two, which the
- * server's answer to the drawer holds nothing of either, and whole in Manage market's History, which
- * opens to each vendor's verdict by their address. Raised above a
- * Viewer, the history's row takes the tab from their drawer and the changes from their Permissions
- * dialog.
- */
 const VENDOR = { email: 'e2e-drawer-history-vera@example.com', name: 'Vera Vendor' };
 const OTHER = { email: 'e2e-drawer-history-otto@example.com', name: 'Otto Other' };
 const THIRD = { email: 'e2e-drawer-history-tess@example.com', name: 'Tess Third' };
@@ -48,7 +35,6 @@ async function seedTwoVendors(
       tiers: ['Gold'],
       fullName: vendor.name,
     }),
-    // As an import leaves it, so the verdict is the organizer's to give.
     status: 'open',
   }));
   insertApplications(applications);
@@ -71,7 +57,6 @@ async function seedTwoVendors(
   }
 
   await transitionMarket(request, BACKEND_URL, TEST_USER.email, seed.marketId, 'assignment');
-  // Vera is given a table and then moved to another; Otto takes the one she left.
   for (const [vendor, table] of [
     [VENDOR, 'Hall A 1'],
     [VENDOR, 'Hall A 3'],
@@ -97,7 +82,6 @@ test("a vendor's History tab reads their verdict, note and tables, newest first,
   const { marketId } = await seedTwoVendors(request);
   const vendors = new VendorsPage(page);
   const me = TEST_USER.email;
-  // In their own drawer a vendor reads by name alone: its head already shows the address.
   const vera = VENDOR.name;
   const otto = OTHER.name;
 
@@ -108,7 +92,6 @@ test("a vendor's History tab reads their verdict, note and tables, newest first,
     `${me} changed the note on ${vera}`,
     `${me} set ${vera} to Approved`,
   ]);
-  // No filters in the drawer: it is already one vendor's.
   await expect(vendors.detailPanel.getByTestId('market-history-vendor')).toHaveCount(0);
 
   await page.goto(drawerPath(marketId, OTHER.email));
@@ -138,7 +121,6 @@ test("a verdict on a selection reads in a vendor's History tab as their own line
   }));
   insertApplications(applications);
   await transitionMarket(request, BACKEND_URL, TEST_USER.email, seed.marketId, 'applications');
-  // Approved all at once, as ticking the three and Approve does.
   await ok(
     await request.post(`${BACKEND_URL}/markets/${seed.marketId}/applications/verdicts`, {
       data: {
@@ -153,12 +135,9 @@ test("a verdict on a selection reads in a vendor's History tab as their own line
   const me = TEST_USER.email;
 
   const drawer = new VendorsPage(page);
-  // The drawer asks for the vendor's own part, matched by what it asks so no other read is taken.
   const own = `/history?own=${encodeURIComponent(VENDOR.email)}`;
   const answered = page.waitForResponse((response) => response.url().includes(own));
   await page.goto(drawerPath(seed.marketId, VENDOR.email));
-  // The server sends no more than the drawer shows: the selection holds Vera's application alone,
-  // and the names only of the vendors its entries still hold.
   const sent = await (await answered).text();
   expect(sent).toContain(VENDOR.email);
   for (const other of [OTHER, THIRD]) {
@@ -173,7 +152,6 @@ test("a verdict on a selection reads in a vendor's History tab as their own line
   ]);
   const entry = page.getByTestId('vendor-drawer-panel-history').getByTestId('market-history-entry');
   await entry.getByTestId('market-history-toggle').click();
-  // Before and after is their own verdict alone, as a verdict on their one application opens to.
   await expect(entry.getByTestId('market-history-changes')).toContainText(
     /Status\s*Open\s*Approved/,
   );
@@ -186,7 +164,6 @@ test("a verdict on a selection reads in a vendor's History tab as their own line
     await expect(history).not.toContainText(application.id);
   }
 
-  // The market's own History still names the whole selection.
   await page.goto(`/markets?q=${encodeURIComponent(seed.marketName)}`);
   await page.getByTestId('market-card-manage-button').click();
   const manage = new ManageMarketPage(page);
@@ -195,7 +172,6 @@ test("a verdict on a selection reads in a vendor's History tab as their own line
   await expect(manage.historySentences.first()).toHaveText(
     `${me} set 3 applications to Approved: ${vendors.map((vendor) => `${vendor.name} ${vendor.email}`).join(', ')}`,
   );
-  // It opens to each vendor's verdict by their address, never an application's id.
   const changes = await manage.openHistoryEntry(0);
   const rows = changes.locator('tbody tr');
   await expect(rows).toHaveCount(vendors.length);
@@ -209,7 +185,6 @@ test("a vendor's long History scrolls with the drawer's body and fetches at its 
   request,
 }) => {
   const { marketId } = await seedTwoVendors(request);
-  // Past one page, on top of the verdict, the note and the tables.
   let storedNote = `A note on ${VENDOR.name}`;
   for (let n = 1; n <= PAGE; n++) {
     const note = `Note ${n} on ${VENDOR.name}`;
@@ -226,7 +201,6 @@ test("a vendor's long History scrolls with the drawer's body and fetches at its 
   await expect(vendors.detailHistorySentences).toHaveCount(PAGE);
   await expect(vendors.detailPanel).not.toContainText('Load more');
 
-  // The list has no scroller of its own: it stands in the flow of the drawer's body, which scrolls.
   const list = page.getByTestId('market-history-box');
   await expect(list.evaluate((box) => getComputedStyle(box).overflowY)).resolves.toBe('visible');
   await expect(list.evaluate((box) => box.scrollHeight === box.clientHeight)).resolves.toBe(true);
@@ -250,11 +224,9 @@ test("a Viewer the history's row is raised above has no History tab and no Permi
   const { marketId, marketName } = await seedTwoVendors(request);
   const market = `${BACKEND_URL}/markets/${marketId}`;
   await grantMarketRole(request, marketId, VIEWER, 'viewer');
-  // As the owner raises it from the Permissions dialog.
   await ok(await request.put(`${market}/permissions/read-history`, { data: { role: 'editor' } }));
 
   await withUser(browser, VIEWER.email, VIEWER.password, async (page) => {
-    // A link to the History tab opens on the Application tab rather than on a refusal.
     await page.goto(drawerPath(marketId, VENDOR.email));
     const tabs = page.getByRole('tablist', { name: 'Vendor details', exact: true });
     await expect(tabs.getByRole('tab')).toHaveText(['Application', 'Assignments', 'Payment']);

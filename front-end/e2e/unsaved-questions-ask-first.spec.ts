@@ -3,19 +3,9 @@ import { test, expect, TEST_USER, BACKEND_URL, MarketSetupPage } from './fixture
 import { APPLICATION_FIELDS, seedApplicantMarket } from './helpers/seedApplicantMarket';
 import { marketSetupPath } from './helpers/marketScreens';
 
-/**
- * The form builder asks before unsaved questions are dropped (T271).
- *
- * The questions an organizer writes live in the open tab until Save form, and opening Plan, a link
- * or Back dropped them with no word. "Open applications" over them opened the form as last saved,
- * so applicants got a form without its last questions, and ticking an essential's "Ask this" saved
- * whatever questions were in hand, without Save form's checks.
- */
-
 const LABEL = 'Booth theme';
 const SENTENCE = "Your changes to the form's questions are not saved. Leaving drops them.";
 
-/** A draft whose vendors apply on its page, its form and review setup ready to open applications. */
 async function seedReadyDraft(request: APIRequestContext): Promise<string> {
   const { marketId } = await seedApplicantMarket(
     request,
@@ -27,7 +17,6 @@ async function seedReadyDraft(request: APIRequestContext): Promise<string> {
   return marketId;
 }
 
-/** The labels of the questions the server holds. */
 async function storedLabels(request: APIRequestContext, marketId: string): Promise<string[]> {
   const res = await request.get(`${BACKEND_URL}/markets/${marketId}/application-form`);
   const { application_form: form } = (await res.json()) as {
@@ -36,7 +25,6 @@ async function storedLabels(request: APIRequestContext, marketId: string): Promi
   return (form?.fields ?? []).map((field) => field.label);
 }
 
-/** Open the form's questions and write one more, leaving it unsaved. */
 async function addAQuestion(page: Page): Promise<void> {
   await page.getByTestId('form-step-questions').click();
   await page.getByTestId('form-builder-add-field-button').click();
@@ -61,11 +49,9 @@ test.describe('Unsaved questions ask before they are dropped', () => {
     await expect(question(page)).toBeVisible();
     await expect(question(page)).toHaveAccessibleName('Leave without saving?');
     await expect(page.getByTestId('unsaved-work-sentence')).toHaveText(SENTENCE);
-    // Leave drops the work, so the question opens on Stay.
     await expect(page.getByTestId('unsaved-work-cancel-button')).toBeFocused();
     await expectAccessible('the leave question over the form');
 
-    // Every way of closing the question but Leave is Stay.
     const stays = async (how: string, close: () => Promise<void>) => {
       await close();
       await expect(question(page), `${how} closes the question`).toBeHidden();
@@ -89,7 +75,6 @@ test.describe('Unsaved questions ask before they are dropped', () => {
     await expect(question(page)).toBeHidden();
     expect(await storedLabels(request, marketId)).not.toContain(LABEL);
 
-    // Back on the form, the dropped question is gone and nothing is unsaved, so nothing asks.
     await page.getByTestId('market-bar-tab-form').click();
     await page.getByTestId('form-step-questions').click();
     await expect(page.getByTestId('form-field-label-input')).toHaveCount(APPLICATION_FIELDS.length);
@@ -107,7 +92,6 @@ test.describe('Unsaved questions ask before they are dropped', () => {
     await page.getByTestId('market-bar-tab-form').click();
     await addAQuestion(page);
 
-    // The steps are one working copy: moving between them changes only the address's `?step=`.
     await page.getByTestId('form-step-preview').click();
     await page.getByTestId('form-step-essentials').click();
     await page.getByTestId('form-step-review').click();
@@ -115,14 +99,12 @@ test.describe('Unsaved questions ask before they are dropped', () => {
     await expect(question(page)).toBeHidden();
     await expect(page.getByTestId('form-field-label-input').last()).toHaveValue(LABEL);
 
-    // Back asks as a tab does.
     await page.goBack({ waitUntil: 'commit' });
     await expect(question(page)).toBeVisible();
     await page.getByTestId('unsaved-work-cancel-button').click();
     await expect(page).toHaveURL(/\/form\?step=questions$/);
     await expect(page.getByTestId('form-field-label-input').last()).toHaveValue(LABEL);
 
-    // Saved, the form holds nothing to lose.
     await page.getByTestId('form-builder-save-button').click();
     await expect(page.getByTestId('form-builder-save-success')).toBeVisible();
     expect(await storedLabels(request, marketId)).toContain(LABEL);
@@ -149,7 +131,6 @@ test.describe('Unsaved questions ask before they are dropped', () => {
     expect(asked).toEqual(['beforeunload']);
     expect(await storedLabels(request, marketId)).not.toContain(LABEL);
 
-    // Nothing unsaved: the browser does not ask.
     await page.reload();
     await expect(page.getByTestId('form-step-questions')).toBeVisible();
     expect(asked).toEqual(['beforeunload']);
@@ -184,7 +165,6 @@ test.describe('Unsaved questions ask before they are dropped', () => {
     await setup.clickTransition('applications');
     const error = page.getByTestId('phase-rail-error');
 
-    // Refused as it is pressed: the move's own dialog never opens for it.
     await expect(error).toHaveText(
       'The market did not move: the form has changes that are not saved. Save form first.',
     );
@@ -217,7 +197,6 @@ test.describe('Unsaved questions ask before they are dropped', () => {
       APPLICATION_FIELDS.map((field) => field.label),
     );
 
-    // The question is still the organizer's, unsaved, and still asks before it is dropped.
     await page.getByTestId('form-step-questions').click();
     await expect(page.getByTestId('form-field-label-input').last()).toHaveValue(LABEL);
     await page.getByTestId('market-bar-tab-setup').click();

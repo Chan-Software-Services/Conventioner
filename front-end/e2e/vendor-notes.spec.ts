@@ -4,13 +4,6 @@ import { marketScreenPath } from './helpers/marketScreens';
 import { AttendanceStatusPage } from './pages/AttendanceStatusPage';
 import { mongoEval } from './helpers/mongo';
 
-/**
- * Vendor notes (E31/F04; map `what-to-show-and-when` ticket 03).
- *
- * A vendor may need something beyond their table, and the organizer needs somewhere to record what
- * they know and did about it. Two kinds, never one field with two authors: the vendor's request,
- * and the organizer's note. Both are in front of whoever looks at that vendor, the door included.
- */
 function askFor(marketId: string, email: string, request: string): void {
   mongoEval(
     `db.applications.updateOne({market_id:${JSON.stringify(marketId)}, applicant_email:${JSON.stringify(email)}}, {$set:{"form_data.essential_request": ${JSON.stringify(request)}}})`,
@@ -29,7 +22,6 @@ test('a request and a note follow the vendor from Vendors to the door, where it 
   );
   askFor(seed.marketId, 'alice@example.com', 'An extra chair, please');
 
-  // On Vendors, the panel opens on both kinds, each under its own label.
   await page.goto(`${marketScreenPath(seed.marketId, 'vendors')}?vendor=alice%40example.com`);
   const notes = page.getByTestId('vendors-detail-notes');
   await expect(notes.getByTestId('vendors-detail-notes-request')).toContainText(
@@ -39,7 +31,6 @@ test('a request and a note follow the vendor from Vendors to the door, where it 
   await notes.getByTestId('vendors-detail-notes-note-save').click();
   await expect(notes).toContainText(TEST_USER.email);
 
-  // At the door, only the vendor with something noted carries the marker.
   const attendance = new AttendanceStatusPage(page);
   await attendance.goto(seed.marketId);
   const alice = page.getByTestId('attendance-notes-alice@example.com');

@@ -26,6 +26,7 @@ describes:
   - front-end/e2e/the-component-library-export-vendors.spec.ts
   - front-end/e2e/the-component-library-primitives.spec.ts
   - front-end/e2e/the-door-on-a-phone.spec.ts
+  - front-end/e2e/typography.spec.ts
   - front-end/index.html
   - front-end/public/manifest.webmanifest
   - front-end/scripts/brand-icons.ts
@@ -182,6 +183,10 @@ The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css)
 [`everyControlRendersInOutfit.test.ts`](../front-end/src/__tests__/everyControlRendersInOutfit.test.ts) parses `base.css` and `main.css` as they ship, and holds that `body` names `--font-ui`, whose first family is Outfit, and that a rule of those two sheets gives each of the four controls `font: inherit`.
 It asks for the shorthand, which brings the size and the weight with the family, since a control left at the browser's own 13.3333px is as wrong as one left in Arial.
 It checks that the inheriting rule exists, not that nothing later overrides it, and for the controls it does not read a component's `<style>`: [`e2e/typography.spec.ts`](../front-end/e2e/typography.spec.ts) walks what the browser draws.
+A computed `font-family` is what the page declared, not what the browser painted, so the walk also asks `document.fonts` that the faces a screen's elements name have loaded.
+It asks only for those, since a browser loads a webfont when something uses it, and a declared face that nothing on a screen uses is never loaded there.
+It fails on a user-agent default rather than holding a list of allowed faces, which whoever added a face would have to update: what it catches is a face nobody chose.
+It reads a control with no text of its own too, since an empty `<input>` still draws its placeholder and its typed value in the face it inherited.
 It also fails on the word `Inter` in any `.css`, `.vue` or `.ts` file under `src` but itself, outside `/* */` and whole-line `//` comments, which may name it to say why it went.
 
 Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the three `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.

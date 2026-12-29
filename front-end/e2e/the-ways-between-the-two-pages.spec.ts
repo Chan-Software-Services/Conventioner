@@ -6,17 +6,9 @@ import { signInOnThePage } from './helpers/vendorSignIn';
 import { MarketPage } from './pages/MarketPage';
 import { PublicMapPage } from './pages/PublicMapPage';
 
-/**
- * The ways between a market's two pages (T469, K1): the vendor page at `/<market>/vendor` lists the
- * market's dates under its name, signed out or in, and while the public map is open links "See the
- * market map" to the market page at `/<market>`; the market page's app bar carries "Vendor
- * sign-in", or "Your vendor page" for a vendor signed in in this tab, back to the vendor page.
- */
-
 let mapped: SeededMarketDayMap;
 let unmapped: SeededMarketDayMap;
 
-/** A calendar day in the product's one long format: "Saturday, August 1, 2099". */
 const inWords = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
     weekday: 'long',
@@ -33,10 +25,6 @@ test.beforeAll(async ({ request }) => {
   unmapped = await seedMarketDayMap(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
 });
 
-/**
- * Its vendor page, signed out or signed in as its `vendor`th vendor, waiting for what it shows. The
- * sign-in limits count per address, so each test signs in as a vendor of its own.
- */
 async function openTheVendorPage(
   page: Page,
   market: SeededMarketDayMap,

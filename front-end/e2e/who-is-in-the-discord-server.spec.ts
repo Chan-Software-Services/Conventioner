@@ -6,20 +6,11 @@ import { mongoEval } from './helpers/mongo';
 import { connectToFakeDiscord, fakeDiscordId, seedFakeDiscordServer } from './helpers/fakeDiscord';
 import { VendorsPage } from './pages/VendorsPage';
 
-/**
- * Who is in the server (E46/F01/S03): "Check Discord" on the Vendors page shows each vendor's
- * Discord state, and the "Not found" filter lists exactly the vendors no member's username matched.
- *
- * The check is the back end's own, run against a fake Discord server the stack answers for
- * (`DISCORD_FAKE`, `back-end/discord_fake.py`): its members read through the bot client's real
- * requests, matched to each vendor's answer by username alone.
- */
 test('Check Discord shows each vendor’s state, and “Not found” lists exactly those vendors', async ({
   authenticatedPage: page,
   request,
 }) => {
   const seed = await seedAssignedMarket(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
-  // Two more vendors, so the filter leaves someone out on each side of it.
   for (const email of ['e2e-discord-cy@example.com', 'e2e-discord-dee@example.com']) {
     seedApprovedVendor(seed.marketId, email, { dates: [SEED_MARKET_DATE], tiers: ['Gold'] });
   }
@@ -30,8 +21,6 @@ test('Check Discord shows each vendor’s state, and “Not found” lists exact
     ),
   ) as { id: string; applicant_email: string }[];
   expect(applications).toHaveLength(4);
-  // Each vendor's username as they wrote it: one holds the role, one is in the server without it,
-  // and two no member has.
   const usernames = ['Maple.Crafts#1234', 'nobody.here', 'oak.and.co', 'ghost.vendor'];
   applications.forEach(({ id }, n) => {
     mongoEval(
@@ -93,7 +82,6 @@ test('Check Discord shows each vendor’s state, and “Not found” lists exact
   await expect(vendors.discordStates).toHaveText(['Discord: Not found', 'Discord: Not found']);
   await expect(vendors.summary).toContainText(/2\s+of\s+4\s+vendors shown/);
 
-  // A link to the filter is a link: it holds through a reload.
   await page.reload();
   await expect(vendors.vendorListItems).toHaveCount(2, { timeout: 15000 });
   await expect(vendors.discordFilter).toHaveValue('not_found');

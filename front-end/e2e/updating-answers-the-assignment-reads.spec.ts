@@ -7,13 +7,6 @@ import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { UpdateInfoDialog } from './pages/UpdateInfoDialog';
 import { putVerdict } from './helpers/putVerdict';
 
-/**
- * An Admin updates an answer the assignment reads (E41/F01/S02).
- *
- * The essential questions are in the same Update info dialog, asked as the form asks them. A vendor
- * who accepted Gold on the first day is updated to Silver there; the result then says the approved
- * applications changed since tables were allocated, and the run that follows seats them at Silver.
- */
 const VENDOR = 'nadia@ember.test';
 const FIRST_DAY = '2099-08-01';
 
@@ -43,7 +36,6 @@ const MAPPING = {
   essential_section_ranking: 7,
 };
 
-/** The vendor, imported as Gold on both their days, approved, and allocated a table. */
 async function allocated(request: APIRequestContext): Promise<string> {
   const seed = await seedApplicantMarket(
     request,
@@ -108,13 +100,11 @@ test('an Admin updates a day’s tiers, and the next run seats the vendor by the
   await expectAccessible('the Update info dialog, a day’s tiers changed');
   await dialog.save();
 
-  // The vendor's own History tab says who updated their info, newest first (E40/F01/S04).
   await page.getByTestId('vendor-drawer-tab-history').click();
   await expect(
     page.getByTestId('vendor-drawer-panel-history').getByTestId('market-history-sentence').first(),
   ).toHaveText(`${TEST_USER.email} updated the info of Nadia Okonkwo`);
 
-  // The Assignments page says what changed, until tables are allocated again.
   await page.goto(marketScreenPath(marketId, 'assignments'));
   const line = page.getByTestId('assignment-out-of-date');
   await expect(line).toContainText('approved applications changed since tables were allocated', {
@@ -142,7 +132,6 @@ test('an answer the form would refuse is refused in the form’s words', async (
   await all.goto(marketId);
   await all.open(VENDOR);
   await dialog.open();
-  // The browser holds the number of dates to the form's range itself; the name is the server's.
   await dialog.essential('full-name-input').fill('');
   await dialog.saveButton.click();
 
