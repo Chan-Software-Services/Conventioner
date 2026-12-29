@@ -356,7 +356,7 @@ CI's layout can read a 36px box as 36.00003, which is a flake and no difference 
 **A spec whose subject is a whole list signs in as a user of its own**, so the list holds only the markets it seeded and not what the shared test user gathers from every other spec.
 [`finding-a-market.spec.ts`](../../../front-end/e2e/finding-a-market.spec.ts) gives its nine spare markets an organization of their own and no dates, so they come last in the date order and stay out of every list it narrows.
 
-**A section of the Assignments page draws only its first 20 tables** until unfolded, so a page object reading or pressing a table past them unfolds the page first.
+**A section of the Assignments page draws only its first 20 tables** until unfolded, and a page object's locator reaches only the tables drawn.
 `ResultPage.placementsFor` reads it unfolded, since a seat that is not drawn would read as no placement, and `TablesPage.unfoldTo` presses "Show all" for a row that is not drawn: a started plan's sections are 200 tables long (`finishStartedPlan`).
 
 **A wait for the read a save sets off is set before the act**, so a read that answers quickly is not missed.
