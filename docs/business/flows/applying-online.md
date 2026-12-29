@@ -45,6 +45,14 @@ What a signed-in vendor is shown in each state of the market is decided in `vend
 The market page ([`MarketPublicView.vue`](../../../front-end/src/views/MarketPublicView.vue)) makes the vendor page's read itself and keeps the answer in the view, not in the store, which it asks only whether this tab is signed in for the market.
 The app's one `RouterView` is unkeyed (ADR 0036 rejected keying it), so a move in the app from one market's page to another's keeps the market page: it takes back what it told the bar, forgets the first market and reads the second afresh, dropping a read that answers for the first, and a move off the page reads nothing.
 
+Both pages draw their head through [`BandedPage`](../../../front-end/src/components/BandedPage.vue), so that a vendor meets the organizer's look before anything else ([an organization's colour](../../design-system.md#an-organizations-colour)).
+With a colour or a logo, a band holds the logo where there is one, the market's name, the organization's name and, on the market page, the dates.
+The vendor page's band is lower, and its dates, its link to the map and who is signed in stand under it.
+With a colour the page under the band takes the pale ground and its content stands on one white card; a logo alone brings neither.
+With neither colour nor logo both pages name no organization, and a page that is loading, failed or not found has no band.
+The market page draws the public map with no band and no colour.
+The main buttons take the colour, and ticks, chosen edges and focus stay grey.
+
 ## H3. Vendors apply online
 
 **Status:** Works (re-walked live on 2026-10-03; the sign-in and what a vendor reads read from the code as of T202: `front-end/src/views/VendorPage.vue`, `front-end/src/utils/vendorPage.ts`, `front-end/src/utils/applicantOutcome.ts`).

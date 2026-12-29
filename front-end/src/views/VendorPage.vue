@@ -4,8 +4,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { useApplicationStore } from '@/stores/application';
 import { vendorPageAnswered } from '@/utils/currentPlace';
 import { marketPagePath } from '@/utils/market';
+import { useOrganizationLook } from '@/utils/useOrganizationLook';
 import { getFormattedDate } from '@/utils/utils';
-import { onlyOrganizersCheckIn, SELF_CHECK_IN_OFF } from '@/utils/vendorPage';
+import { onlyOrganizersCheckIn, publicLogoPath, SELF_CHECK_IN_OFF } from '@/utils/vendorPage';
+import BandedPage from '@/components/BandedPage.vue';
 import PageNotFound from '@/components/PageNotFound.vue';
 import VendorSignIn from '@/components/vendorPage/VendorSignIn.vue';
 import VendorStatus from '@/components/vendorPage/VendorStatus.vue';
@@ -32,10 +34,26 @@ const signedIn = computed(() => store.isAuthenticatedFor(marketSlug.value));
 const vendorName = computed(() => store.application?.vendorName || '');
 const marketPage = computed(() => marketPagePath(marketSlug.value));
 
+const bandStaysWhileSigningIn = ref(false);
+const shown = computed(() =>
+  state.value === 'ready' || (bandStaysWhileSigningIn.value && state.value === 'loading')
+    ? store.page
+    : null,
+);
+const look = computed(() => shown.value?.look ?? null);
+const logo = computed(() => publicLogoPath(marketSlug.value, look.value));
+useOrganizationLook(() => look.value);
+
+let reads = 0;
+
 async function load() {
+  const mine = ++reads;
+  signedInReadOut = null;
+  bandStaysWhileSigningIn.value = false;
   state.value = 'loading';
   scannedWhileOff.value = false;
   const read = await store.loadPage(marketSlug.value);
+  if (mine !== reads) return;
   if (read.notFound) {
     state.value = 'not-found';
     return;
@@ -46,6 +64,7 @@ async function load() {
   }
   dropDoorCodeWhileOff();
   if (!signedIn.value) await store.resume(marketSlug.value);
+  if (mine !== reads) return;
   if (signedIn.value) {
     await loadSignedIn();
     return;
@@ -57,6 +76,7 @@ let signedInReadOut: object | null = null;
 
 async function loadSignedIn() {
   const mine = (signedInReadOut = {});
+  if (state.value === 'ready') bandStaysWhileSigningIn.value = true;
   state.value = 'loading';
   const read = await store.loadVendorRead();
   if (signedInReadOut !== mine) return;
@@ -68,6 +88,10 @@ const signedInVendor = computed(() => (signedIn.value ? store.applicantEmail : n
 
 watch(signedInVendor, (vendor) => {
   if (vendor && (state.value === 'ready' || signedInReadOut)) void loadSignedIn();
+});
+
+watch(marketSlug, () => {
+  if (route.name === 'vendor-page') void load();
 });
 
 const signingOut = ref(false);
@@ -118,7 +142,45 @@ onMounted(() => {
   <div v-if="state === 'not-found'" data-testid="vendor-page-not-found">
     <PageNotFound />
   </div>
-  <div v-else class="vendor-page" data-testid="vendor-page">
+  <BandedPage
+    v-else
+    data-testid="vendor-page"
+    lower
+    :look="look"
+    :market-name="shown?.marketName ?? null"
+    :logo="logo"
+    name-testid="vendor-page-market-name"
+  >
+    <template #facts>
+      <ul
+        v-if="shown?.marketDates.length"
+        class="vendor-page-dates"
+        aria-label="Market dates"
+        data-testid="vendor-page-dates"
+      >
+        <li v-for="date in shown.marketDates" :key="date">
+          {{ getFormattedDate(date) ?? date }}
+        </li>
+      </ul>
+      <RouterLink
+        v-if="shown?.mapOpen"
+        :to="marketPage"
+        class="link-alone"
+        data-testid="vendor-page-map-link"
+      >
+        See the market map
+      </RouterLink>
+      <p
+        v-if="state === 'ready' && signedIn"
+        class="vendor-page-who"
+        data-testid="vendor-page-signed-in-as"
+      >
+        Signed in as
+        <strong>{{ vendorName || store.applicantEmail }}</strong>
+        <template v-if="vendorName">{{ ` (${store.applicantEmail})` }}</template>
+      </p>
+    </template>
+
     <div v-if="state === 'loading'" class="vendor-page-loading" data-testid="vendor-page-loading">
       Loading…
     </div>
@@ -141,33 +203,6 @@ onMounted(() => {
     </div>
 
     <template v-else>
-      <header class="vendor-page-header">
-        <h1 data-testid="vendor-page-market-name">{{ store.page?.marketName }}</h1>
-        <ul
-          v-if="store.page?.marketDates.length"
-          class="vendor-page-dates"
-          aria-label="Market dates"
-          data-testid="vendor-page-dates"
-        >
-          <li v-for="date in store.page.marketDates" :key="date">
-            {{ getFormattedDate(date) ?? date }}
-          </li>
-        </ul>
-        <RouterLink
-          v-if="store.page?.mapOpen"
-          :to="marketPage"
-          class="link-alone"
-          data-testid="vendor-page-map-link"
-        >
-          See the market map
-        </RouterLink>
-        <p v-if="signedIn" class="vendor-page-who" data-testid="vendor-page-signed-in-as">
-          Signed in as
-          <strong>{{ vendorName || store.applicantEmail }}</strong>
-          <template v-if="vendorName">{{ ` (${store.applicantEmail})` }}</template>
-        </p>
-      </header>
-
       <p
         v-if="scannedWhileOff"
         class="vendor-page-notice"
@@ -209,29 +244,10 @@ onMounted(() => {
         </div>
       </template>
     </template>
-  </div>
+  </BandedPage>
 </template>
 
 <style scoped>
-.vendor-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  width: 100%;
-  max-width: var(--applicant-max);
-  margin: var(--space-8) auto;
-  padding: 0 var(--space-4);
-}
-
-.vendor-page-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  text-align: center;
-}
-
-.vendor-page-header h1,
 .vendor-page-failed h1 {
   font-family: var(--font-display);
   font-size: var(--text-xl);
@@ -245,13 +261,11 @@ onMounted(() => {
   padding: 0;
   list-style: none;
   font-size: var(--text-sm);
-  color: var(--mm-black);
 }
 
 .vendor-page-who {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--mm-black);
   overflow-wrap: anywhere;
 }
 

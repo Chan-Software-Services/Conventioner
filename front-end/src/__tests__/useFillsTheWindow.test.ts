@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { useFillsTheWindow } from '@/utils/useFillsTheWindow';
 
@@ -43,6 +43,30 @@ describe('a page that fills the window', () => {
     close(first);
     expect(holds()).toBe(true);
     close(second);
+    expect(holds()).toBe(false);
+  });
+
+  it('takes the class only while its condition holds', async () => {
+    const banded = ref(false);
+    const page = mount(
+      defineComponent({
+        setup() {
+          useFillsTheWindow(() => banded.value);
+          return () => h('div');
+        },
+      }),
+    );
+    mounted.push(page);
+    expect(holds()).toBe(false);
+    banded.value = true;
+    await nextTick();
+    expect(holds()).toBe(true);
+    banded.value = false;
+    await nextTick();
+    expect(holds()).toBe(false);
+    banded.value = true;
+    await nextTick();
+    close(page);
     expect(holds()).toBe(false);
   });
 });

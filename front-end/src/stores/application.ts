@@ -201,9 +201,12 @@ export const useApplicationStore = defineStore('application', () => {
     return token.value !== null && marketSlug.value === slug;
   }
 
+  let pageReads = 0;
+
   async function loadPage(slug: string): Promise<VendorPageRead> {
+    const mine = ++pageReads;
     const read = await fetchVendorPage(slug);
-    page.value = read.page;
+    if (mine === pageReads) page.value = read.page;
     return read;
   }
 

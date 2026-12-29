@@ -35,21 +35,23 @@ export async function seedMarketWithALook(
   const { organization_id: organizationId } = (await created.json()) as { organization_id: string };
   await approveOrganization(organizationId);
 
-  const saved = await request.put(`${BACKEND_URL}/organizations/${organizationId}/look`, {
-    multipart: {
-      ...(look.colour ? { colour: look.colour } : {}),
-      ...(look.logoPath
-        ? {
-            logo: {
-              name: 'logo.png',
-              mimeType: 'image/png',
-              buffer: readFileSync(look.logoPath),
-            },
-          }
-        : {}),
-    },
-  });
-  expect(saved.ok(), await saved.text()).toBe(true);
+  if (look.colour || look.logoPath) {
+    const saved = await request.put(`${BACKEND_URL}/organizations/${organizationId}/look`, {
+      multipart: {
+        ...(look.colour ? { colour: look.colour } : {}),
+        ...(look.logoPath
+          ? {
+              logo: {
+                name: 'logo.png',
+                mimeType: 'image/png',
+                buffer: readFileSync(look.logoPath),
+              },
+            }
+          : {}),
+      },
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+  }
 
   const { marketId } = await seedDraftMarket(request, BACKEND_URL, ownerEmail, password, {
     name: marketName,

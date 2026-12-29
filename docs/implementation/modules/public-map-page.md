@@ -55,6 +55,7 @@ A change of day keeps the location, the table and the half, so a table's card th
 The page's column is `calc(100dvh - var(--banner-h))` tall, `overflow: hidden`, no wider than `--workspace-max`, while it loads, after a failed read and once the map is drawn.
 It is `flex: none`, since the shell's `flex: 1` on the routed view would grow it with the list.
 While it is mounted `useFillsTheWindow` ([`useFillsTheWindow.ts`](../../../front-end/src/utils/useFillsTheWindow.ts)) puts `fills-the-window` on `<html>`, counting the pages that hold it, and `base.css` then gives the window no scroll bar gutter and `body` a `min-height` of `100dvh` in place of every other page's `100vh`, which a phone's browser measures with its bars hidden, so the document would scroll by the bars' height; `App.vue` gives its `.app-container` the same, in its own rule, since a global rule never outranks a component's.
+A vendor's page under an organization's band takes the same class, only while it draws the band ([`BandedPage`](../../../front-end/src/components/BandedPage.vue)), so that no white strip stands beside the band.
 The pages holding the class are counted so that one leaving while another is still mounted, as in a move between two such pages, leaves the class on.
 The page stands on the app's white, with no ground of its own.
 The sheet is a grid on a white ground with `--radius-sheet` corners and `--shadow-float`: at 1,000px and wider the map side left of a 21rem vendor panel, narrower the map over the panel, three to two.
@@ -177,7 +178,7 @@ The unit tests share the answer they mount on, [`support/publicMapAnswer.ts`](..
   The first gives the bubble a size the case turns on: 500 px tall under a table near the top, to reach down over the zoom, and 260 px, taller than the room over a table that has less room over it than under it, to turn it downward.
 - [`thePublicMapVendors.test.ts`](../../../front-end/src/__tests__/thePublicMapVendors.test.ts) and [`publicMapSearch.test.ts`](../../../front-end/src/__tests__/publicMapSearch.test.ts): every row, the pill, the ring, no count, the fade's rule, a pick and a row press; the entries' nine keys, no private key copied or found, and each public field finding its vendor.
   happy-dom moves no focus for an event alone, so `thePublicMapVendors.test.ts` focuses the search field before it types.
-- [`publicMapPaint.test.ts`](../../../front-end/src/__tests__/publicMapPaint.test.ts) and [`useFillsTheWindow.test.ts`](../../../front-end/src/__tests__/useFillsTheWindow.test.ts): the legend's items and labels, and the window's class counted.
+- [`publicMapPaint.test.ts`](../../../front-end/src/__tests__/publicMapPaint.test.ts) and [`useFillsTheWindow.test.ts`](../../../front-end/src/__tests__/useFillsTheWindow.test.ts): the legend's items and labels, and the window's class counted and held only while its page asks.
 
 The E2E specs open the page signed out on [the seeded market day](../testing/e2e-seeds.md), on a phone and at a desk:
 

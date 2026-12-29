@@ -1,7 +1,16 @@
 import { test, expect } from './fixtures';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
 
-const DRAWN = ['red', 'navy', 'yellow', 'white', 'logo-alone', 'none'];
+const DRAWN = [
+  'red',
+  'navy',
+  'yellow',
+  'white',
+  'logo-alone',
+  'none',
+  'page-red',
+  'page-logo-alone',
+];
 
 eachWindow('the organization look entry', (size) => {
   test('draws a band for each look, and its logo, inside the window', async ({ page }) => {

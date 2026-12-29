@@ -1,3 +1,12 @@
+import type { OrganizationLook } from '@/assets/types/datatypes';
+
+export type BandKind = 'coloured' | 'white' | 'plain';
+
+export function bandKind(look: OrganizationLook | null, logo: string | Blob | null): BandKind {
+  if (look?.colour) return 'coloured';
+  return look && logo ? 'white' : 'plain';
+}
+
 type Rgb = readonly [number, number, number];
 
 const WHITE: Rgb = [255, 255, 255];

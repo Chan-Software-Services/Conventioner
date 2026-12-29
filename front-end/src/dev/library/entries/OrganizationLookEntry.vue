@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { OrganizationLook } from '@/assets/types/datatypes';
+import BandedPage from '@/components/BandedPage.vue';
 import OrganizationBand from '@/components/OrganizationBand.vue';
 import OrganizationLogo from '@/components/OrganizationLogo.vue';
 import { lookTokens } from '@/utils/organizationLook';
@@ -42,6 +43,7 @@ const LOOKS = [
 }));
 
 const RED = LOOKS[0];
+const PAGES = LOOKS.filter(({ id }) => id === 'red' || id === 'logo-alone');
 </script>
 
 <template>
@@ -68,6 +70,35 @@ const RED = LOOKS[0];
           lower
         />
         <button type="button" class="btn btn--primary">Apply</button>
+      </div>
+    </LibraryPanel>
+  </LibrarySection>
+
+  <LibrarySection
+    title="The vendor’s page"
+    about="The band over the page’s column: with a colour, on its pale shade with everything under the band on one white card; with a logo alone, on white"
+  >
+    <LibraryPanel v-for="shown in PAGES" :key="shown.id" :label="shown.label">
+      <div
+        class="organization-look"
+        :style="shown.tokens"
+        :data-testid="`library-organization-look-page-${shown.id}`"
+      >
+        <BandedPage
+          :look="shown.look"
+          :market-name="MARKET"
+          :logo="shown.logo"
+          name-tag="p"
+          :name-testid="`library-banded-page-name-${shown.id}`"
+          lower
+        >
+          <template #facts>
+            <ul class="organization-look__dates">
+              <li v-for="date in DATES" :key="date">{{ date }}</li>
+            </ul>
+          </template>
+          <button type="button" class="btn btn--primary">Apply</button>
+        </BandedPage>
       </div>
     </LibraryPanel>
   </LibrarySection>

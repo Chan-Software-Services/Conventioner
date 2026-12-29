@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import type { OrganizationLook } from '@/assets/types/datatypes';
 import OrganizationLogo from '@/components/OrganizationLogo.vue';
+import { bandKind } from '@/utils/organizationLook';
 
 const props = withDefaults(
   defineProps<{
@@ -10,26 +11,25 @@ const props = withDefaults(
     logo: string | Blob | null;
     lower?: boolean;
     nameTag?: 'h1' | 'p';
+    nameTestid?: string;
   }>(),
   { nameTag: 'h1' },
 );
 
-const coloured = computed(() => Boolean(props.look?.colour));
-const white = computed(() => !coloured.value && Boolean(props.look && props.logo));
-const branded = computed(() => coloured.value || white.value);
+const kind = computed(() => bandKind(props.look, props.logo));
+const branded = computed(() => kind.value !== 'plain');
 </script>
 
 <template>
   <header
     class="organization-band"
-    :class="{
-      'organization-band--coloured': coloured,
-      'organization-band--white': white,
-      'organization-band--lower': lower,
-    }"
+    :class="{ [`organization-band--${kind}`]: branded, 'organization-band--lower': lower }"
+    data-testid="organization-band"
   >
     <OrganizationLogo v-if="branded && logo" :source="logo" alt="" tile />
-    <component :is="nameTag" class="organization-band__name">{{ marketName }}</component>
+    <component :is="nameTag" class="organization-band__name" :data-testid="nameTestid">{{
+      marketName
+    }}</component>
     <p v-if="branded" class="organization-band__organization">{{ look?.organizationName }}</p>
     <slot />
   </header>
@@ -71,8 +71,12 @@ const branded = computed(() => coloured.value || white.value);
   max-width: 100%;
   font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: bold;
   overflow-wrap: anywhere;
+}
+
+.organization-band--coloured .organization-band__name,
+.organization-band--white .organization-band__name {
+  font-weight: bold;
 }
 
 .organization-band--coloured.organization-band--lower .organization-band__name,
