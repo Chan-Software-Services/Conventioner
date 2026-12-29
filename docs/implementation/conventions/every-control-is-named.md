@@ -4,6 +4,7 @@ kind: convention
 describes:
   - front-end/e2e/every-control-is-named.spec.ts
   - front-end/e2e/helpers/accessibleNames.ts
+  - front-end/eslint.config.ts
   - front-end/src/components/AnswerValue.vue
   - front-end/src/utils/answerLinks.ts
 sources:
@@ -48,6 +49,7 @@ Each link wraps anywhere (`overflow-wrap: anywhere`), since an address has no sp
 
 The walk is part of the Playwright suite; the visual side of the same idea (the focus border and halo, the one disabled state) is owned by the primitives in [the design language](../../design-system.md#the-primitive-layer).
 The front end's lint refuses `v-html` anywhere (`vue/no-v-html` as an error in [`eslint.config.ts`](../../../front-end/eslint.config.ts)), so no template can use `v-html` to render an answer, or any other text, as raw HTML.
+That rule is set on top of `flat/essential` rather than taken from `flat/recommended`, which would only warn of `v-html` and would bring other rules with it.
 
 ## What breaks it
 

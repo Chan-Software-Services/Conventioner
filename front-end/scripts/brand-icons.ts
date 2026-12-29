@@ -1,12 +1,3 @@
-/**
- * The favicon set (T212): writes every icon in `public/` from `src/assets/brand/conventioner-mark.svg`.
- *
- * Run it by hand when the mark changes, and commit what it writes: `npm run brand-icons`. Neither CI
- * nor the build runs it, so a deploy's build needs no browser. It renders with the Chromium that
- * `@playwright/test` installs and writes the ICO itself, so it adds no dependency.
- *
- * `public/manifest.webmanifest` is written by hand; the sizes here are the ones it names.
- */
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser } from '@playwright/test';
@@ -14,23 +5,18 @@ import { chromium, type Browser } from '@playwright/test';
 const MARK = fileURLToPath(new URL('../src/assets/brand/conventioner-mark.svg', import.meta.url));
 const PUBLIC = new URL('../public/', import.meta.url);
 
-/** A picture of the mark: `size` square, the mark `markSize` square at its centre. */
 interface Picture {
   size: number;
   markSize: number;
-  /** A white tile, for what fills transparency with its own colour; else transparent. */
   opaque: boolean;
 }
 
-/** A transparent picture with the mark filling it. */
 const fullMark = (size: number): Picture => ({ size, markSize: size, opaque: false });
 
 const PNGS: Record<string, Picture> = {
-  // iOS fills transparency with black, so this must be opaque and padded.
   'apple-touch-icon.png': { size: 180, markSize: 140, opaque: true },
   'icon-192.png': fullMark(192),
   'icon-512.png': fullMark(512),
-  // A launcher crops this to its own shape; the safe zone is the central 409px circle.
   'icon-maskable-512.png': { size: 512, markSize: 384, opaque: true },
 };
 
@@ -56,10 +42,6 @@ async function renderPng(browser: Browser, mark: string, picture: Picture): Prom
   }
 }
 
-/**
- * An ICO of PNGs: a six-byte header, a sixteen-byte directory entry per picture, then each picture's
- * bytes, which every current browser reads.
- */
 function ico(pictures: { size: number; png: Buffer }[]): Buffer {
   const header = Buffer.alloc(6);
   header.writeUInt16LE(1, 2);

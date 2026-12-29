@@ -741,10 +741,10 @@ The favicon set in [`front-end/public/`](../front-end/public/) is generated from
 | `icon-maskable-512.png`        | 512        | white, the mark at 384 | The manifest's `maskable` icon: a launcher crops it to its own shape, and the mark stays inside the central 409px circle. |
 
 When the mark changes, run `npm run brand-icons` in `front-end/` and commit what it writes.
-[`scripts/brand-icons.ts`](../front-end/scripts/brand-icons.ts) renders with the Chromium `@playwright/test` installs and writes the ICO itself, so it adds no dependency, and neither CI nor the build runs it.
+[`scripts/brand-icons.ts`](../front-end/scripts/brand-icons.ts) renders with the Chromium `@playwright/test` installs and writes the ICO itself, so it adds no dependency, and neither CI nor the build runs it, so a deploy's build needs no browser.
 `theBrandHasOneFolder.test.ts` asserts what the committed icon files hold and compares no PNG with a fresh render, since a render's bytes depend on the Chromium that draws it.
 `index.html`'s ICO link says `sizes="32x32"` on purpose: without it Chrome may choose the ICO over the SVG, and `sizes="any"` makes it download both.
-[`manifest.webmanifest`](../front-end/public/manifest.webmanifest) is written by hand, and its `display` asks for `browser`, since an organizer copies a market's link from the address bar.
+[`manifest.webmanifest`](../front-end/public/manifest.webmanifest) is written by hand, the icon sizes it names are the ones the script writes, and its `display` asks for `browser`, since an organizer copies a market's link from the address bar.
 What an icon on a home screen then opens is the phone's to decide: on iOS 26 the "Open as Web App" toggle in the Add to Home Screen dialog decides it, and no phone has tried this yet.
 [`the-brand-reaches-the-browser.spec.ts`](../front-end/e2e/the-brand-reaches-the-browser.spec.ts) fetches every icon as a browser would and holds its content type, since a missing file falls through to `index.html` with a 200.
 
@@ -1259,7 +1259,7 @@ A figure is in `tabular-nums`, so a column of them lines up.
 ## The contract agents read: DESIGN.md
 
 [`DESIGN.md`](../DESIGN.md), at the repository's root, is the design contract: the tokens and primitives of this file in [Google's DESIGN.md format](https://github.com/google-labs-code/design.md), short enough for an agent to read before it builds or reviews a screen (T582).
-Its YAML front matter holds every colour, radius and spacing token of `base.css`, each named as its custom property without the `--` and carrying the note written beside it in the CSS, three typography levels for each `--text-*` step, `primary`, the format's name for `--mm-green`, and every primitive of `primitives.css` with each of its states as one of the format's components.
+Its YAML front matter holds every colour, radius and spacing token of `base.css`, each named as its custom property without the `--` and carrying the note written beside it in the CSS (the comment starting on the line its declaration ends on, which holds the token's figures, never its history), three typography levels for each `--text-*` step, `primary`, the format's name for `--mm-green`, and every primitive of `primitives.css` with each of its states as one of the format's components.
 Its body holds a few hand-kept lines for each of the format's sections, the tables of the tokens the format has no group for (the phone's values, the shadows, the focus halos), each primitive's selectors and the declarations the format has no sub-token for, every rule of `primitives.css` no entry ends on and every `@media` rule under its query, each written whole, the Do's and Don'ts, and a link from each other section to the section of this file that says why.
 It keeps a reason to a clause: this file stays the long source, and `DESIGN.md` states the rules.
 
@@ -1268,6 +1268,7 @@ It keeps a reason to a clause: this file stays the long source, and `DESIGN.md` 
 A family a rule asks for through `var(--font-ui)`, `var(--font-display)` or `var(--font-code)` is read as the first family its token holds, so the typography levels still say "Outfit" and "Merge One".
 Its words, the sections' lines, the Do's and Don'ts, the component groups and their entries' selectors, live in [`front-end/scripts/design-md-content.ts`](../front-end/scripts/design-md-content.ts), and the generator writes only the headings, the table heads, the line that opens each query's rows and the two comments that are its own; the test holds the counts and ranges they state of the radii, shadows, type sizes, section colours, spacing scale and phone tokens to `base.css`.
 `npm run design-md` in `front-end/` rewrites the file; run it after changing either sheet or the words, and commit the file with them.
+What it writes is a pure function of those sheets and words, with no date and every list in source order, so the byte-for-byte check below holds.
 `npm run design-md:check` renders it again and fails when the committed file differs by a byte, naming the first line that differs and the command to run, and lints the committed file with the linter of `@google/design.md`, pinned exactly in `front-end/package.json`, since the format is alpha and its rules change between versions.
 CI's required `frontend-lint-and-types` job runs the check right after Stylelint ([CI and the gate](implementation/testing/ci-and-the-gate.md#ci)), and `scripts/nm-test.sh` runs it in the same place.
 Prettier leaves the file alone (`front-end/.prettierignore`), so the formatter and the check never disagree over it.
@@ -1278,13 +1279,14 @@ That rule takes every colour to be a component's fill or ink, while most of Conv
 A colour counts as used when a component references it, or when it is an alias of a used colour or a used colour is its alias, since the linter resolves an alias to the colour it names.
 
 **The generator refuses, and writes nothing, rather than write a contract that is wrong.**
-It refuses a token declared twice, a token whose value holds a backslash, which a table cell cannot show as written, a family `main.css` does not load, a component's font size that is not a `--text-*` token, a component selector no rule of `primitives.css` has, a component whose group `design-md-content.ts` does not list, a rule of `primitives.css` that nests a rule or an at-rule, whose declarations no line would write, and words that name a token or class the CSS no longer has; each refusal says what is wrong.
+It refuses a token declared twice, a token whose value holds a backslash, which a table cell cannot show as written (a GFM table undoes a backslash escape inside a code span only before `|`), a family `main.css` does not load, a component's font size that is not a `--text-*` token, a component selector no rule of `primitives.css` has, a component whose group `design-md-content.ts` does not list, a rule of `primitives.css` that nests a rule or an at-rule, whose declarations no line would write, and words that name a token or class the CSS no longer has; each refusal says what is wrong.
 The same test proves each refusal, and that every token of `base.css`, and every class, declaration and selector of `primitives.css`, reaches the file.
 For that it looks for each declaration on its own rule's line, not anywhere in the file: on the line, or in a sub-token, as written or as a reference, of every entry that ends on the rule, else on the rule's line under "Rules no entry ends on".
 It also has the linter's own parser read every colour and holds it to the hex the CSS value means.
 Its smallest fixture (`FIXTURE`) declares only a few tokens and one primitive, so the words it gives the generator for it (`PLAIN`) name no token and no class, and their one component entry names that primitive, or the generator would refuse them.
 An entry merges its selectors' rules as a state merges with its base, except that a selector inside an earlier one (`.note a` after `.note`) takes from it only what CSS inherits, its ink and type, never its box or fill.
-An element inside takes no weight either, since `base.css`'s reset gives every element its own `font-weight: 400`.
+A state's entry lists its base's selectors first, so the linter checks the state's ink on its own fill.
+An element inside takes no weight either, and nothing from a `font` shorthand, which sets one, since `base.css`'s reset gives every element its own `font-weight: 400`.
 The generator compares each selector with the one before it in the entry's list (`isInside`), so only the selectors before the last step inside are limited to what is inherited: a later selector on the same element, such as `.data-table tbody :is(th, td)` after `.data-table :is(th, td)`, is not inside it, so the cell's `padding` stays on the entry.
 An entry's line shows only its last selector's own declarations, so a rule that an entry names earlier is listed whole unless some entry ends on it, and changing it is drift.
 An entry with a font size whose rules ask for Merge One takes a `heading-*` level, which carries the family, so `font-family` is not on its line.
@@ -1298,6 +1300,7 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
 
 1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens and refuses a `var(--x)` that names no custom property, in every file but `base.css` and `primitives.css`.
    It ignores those two whole, so no rule below reaches them, and review reads them.
+   Its configuration, [`stylelint.config.js`](../front-end/stylelint.config.js), is a JavaScript module rather than JSON so the spacing patterns are built once from named parts, not one 300-character regular expression written four times.
    `declaration-property-value-allowed-list` holds each property to the values it may take, and a raw one is an error:
    - A colour (`color`, `background`, `fill`, `stroke`, a `border` or `outline` shorthand, each side's `*-color`, `text-decoration`) is a `var(--*)` token, `currentColor`, `transparent`, `color-mix(in srgb, ...)` of those, or in a `background` or a `mask-image` a `linear-gradient(to <side>, ...)` between two of them; `none` where it names no paint.
      `white` is `--mm-white`, a dialog's shade is `--mm-scrim` and the vendor drawer's is `--mm-scrim-soft`, and a tint of a hue over what lies under it is `color-mix(in srgb, var(--mm-green) 16%, transparent)`.

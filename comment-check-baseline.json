@@ -1,18 +1,7 @@
 {
   "files": {
-    "front-end/env.d.ts": 1,
-    "front-end/eslint.config.ts": 14,
-    "front-end/playwright.config.ts": 5,
-    "front-end/scripts/brand-icons.ts": 18,
-    "front-end/scripts/bundle-budget.ts": 32,
-    "front-end/scripts/design-md-content.ts": 27,
-    "front-end/scripts/design-md.ts": 84,
-    "front-end/scripts/e2e-shards.ts": 237,
-    "front-end/scripts/no-eval.ts": 20,
     "front-end/src/assets/base.css": 70,
     "front-end/src/components/icons/IconCheck.vue": 5,
-    "front-end/src/components/icons/IconKeyboard.vue": 5,
-    "front-end/stylelint.config.js": 22,
-    "front-end/vite.config.ts": 115
+    "front-end/src/components/icons/IconKeyboard.vue": 5
   }
 }

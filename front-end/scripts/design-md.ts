@@ -1,23 +1,3 @@
-/**
- * The design contract (T582): writes `DESIGN.md` at the repository's root, in Google's DESIGN.md
- * format, from `src/assets/base.css` (the tokens) and `primitives.css` (the primitives).
- *
- * Agents building or reviewing a screen read it first: its YAML front matter holds every token the
- * format has a group for, and its body the rules, the other tokens' tables and every rule of
- * primitives.css no entry ends on, each section but the Do's and Don'ts linking into
- * `docs/design-system.md` for the reasons. It is generated rather than kept by hand so it cannot
- * drift from the CSS; the words the CSS cannot give live in `design-md-content.ts`. The output is
- * a pure function of those files: no date, and every list in source order.
- *
- * Run it after changing either CSS file: `npm run design-md`, then commit `DESIGN.md`.
- * `npm run design-md:check` (`--check`), which CI's frontend-lint-and-types job and
- * scripts/nm-test.sh run, fails when the committed file is not what this script writes, and when the
- * pinned `@google/design.md` linter finds an error or any warning but `orphaned-tokens`.
- * When a guard refuses (a token declared twice or holding a backslash, a family no face loads,
- * words naming a token or a class the CSS no longer has, a component selector no rule lists, a rule
- * of primitives.css nested in another, a component font size off the type scale) it says why and
- * writes nothing.
- */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,24 +13,19 @@ import postcss, {
 
 import { CONTENT, type Component, type Content } from './design-md-content.ts';
 
-/** The three files the contract is read from, as text. */
 export interface Sources {
   base: string;
   primitives: string;
   main: string;
 }
 
-/** Why the contract cannot be generated; its message is the reason, said to the developer. */
 export class Refusal extends Error {}
 
 type Group = 'colors' | 'rounded' | 'typography' | 'spacing' | 'none';
 
 interface Token {
-  /** The custom property, `--` included. */
   name: string;
-  /** Its value, whitespace collapsed. */
   value: string;
-  /** A comment starting on the line the declaration ends on. */
   note: string | undefined;
 }
 
@@ -67,7 +42,6 @@ export interface Rendered {
   counts: Counts;
 }
 
-/** The format's sections, as `##` headings in its order, and the words each takes. */
 const SECTIONS = [
   ['Overview', 'overview'],
   ['Colors', 'colors'],
@@ -97,10 +71,6 @@ const CLASSES_SPAN = /^(?:\.[a-z][\w-]*)+$/;
 const collapse = (text: string) => text.replace(/\s+/g, ' ').trim();
 const unquote = (family: string) => family.trim().replace(/^(['"])(.*)\1$/, '$2');
 
-/**
- * Refuses a token value with a backslash: a GFM table undoes a backslash escape inside a code span
- * only before `|`, so no cell could show such a value as `base.css` writes it.
- */
 function refuseBackslash(decl: Declaration): void {
   if (decl.value.includes('\\')) {
     throw new Refusal(
@@ -109,7 +79,6 @@ function refuseBackslash(decl: Declaration): void {
   }
 }
 
-/** Every custom property of the top-level `:root` rules, in source order. */
 function readTokens(base: Root): Token[] {
   const tokens: Token[] = [];
   const seen = new Set<string>();
@@ -135,7 +104,6 @@ function topLevelRules(root: Root | ChildNode, selector: string): Rule[] {
   return rules;
 }
 
-/** The comment that starts on the line `decl` ends on: a token's figures, never its history. */
 function sameLineNote(decl: Declaration): string | undefined {
   const next = decl.next();
   if (next?.type !== 'comment') return undefined;
@@ -143,7 +111,6 @@ function sameLineNote(decl: Declaration): string | undefined {
   return collapse(next.text);
 }
 
-/** Each token's group, decided by its value, the first rule that matches winning. */
 function groupTokens(tokens: Token[]): Map<string, Group> {
   const byName = new Map(tokens.map((token) => [token.name, token]));
   const groups = new Map<string, Group>();
@@ -154,7 +121,7 @@ function groupTokens(tokens: Token[]): Map<string, Group> {
   function groupOf(token: Token): Group {
     const known = groups.get(token.name);
     if (known) return known;
-    groups.set(token.name, 'none'); // a reference cycle ends here rather than recursing forever
+    groups.set(token.name, 'none');
     const { name, value } = token;
     let group: Group;
     if (HEX.test(value) || COLOUR_FUNCTION.test(value) || COLOUR_KEYWORDS.has(value)) {
@@ -176,7 +143,6 @@ function familyList(value: string, values: Map<string, string>): string {
   return ref?.startsWith('--font-') && values.has(ref) ? values.get(ref)! : value;
 }
 
-/** The first family of `body`'s `font-family` in base.css. */
 function bodyFamily(base: Root, values: Map<string, string>): string {
   for (const rule of topLevelRules(base, 'body')) {
     let family: string | undefined;
@@ -188,7 +154,6 @@ function bodyFamily(base: Root, values: Map<string, string>): string {
   throw new Refusal('base.css sets no font-family on body');
 }
 
-/** The families main.css loads an `@font-face` of, anywhere in it. */
 function loadedFaces(main: Root): Set<string> {
   const faces = new Set<string>();
   main.walkAtRules('font-face', (face) => {
@@ -199,7 +164,6 @@ function loadedFaces(main: Root): Set<string> {
   return faces;
 }
 
-/** Every class named anywhere in a selector of primitives.css, `@media` included. */
 function primitiveClasses(primitives: Root): Set<string> {
   const classes = new Set<string>();
   primitives.walkRules((rule) => {
@@ -208,10 +172,6 @@ function primitiveClasses(primitives: Root): Set<string> {
   return classes;
 }
 
-/**
- * Refuses a rule of primitives.css that nests a rule or an at-rule: the file writes a rule's own
- * declarations, and an at-rule's rules under its query, so what is nested would never reach it.
- */
 function refuseNesting(primitives: Root): void {
   primitives.walkRules((rule) => {
     rule.each((node) => {
@@ -225,7 +185,6 @@ function refuseNesting(primitives: Root): void {
   });
 }
 
-/** Refuses when a section's words name a token base.css or a class primitives.css lacks. */
 function guardWords(content: Content, tokens: Set<string>, classes: Set<string>): void {
   const words: [Section, readonly string[]][] = [
     ...SECTIONS.map(([section, key]): [Section, readonly string[]] => [section, content[key]]),
@@ -256,15 +215,11 @@ function guardWords(content: Content, tokens: Set<string>, classes: Set<string>)
   }
 }
 
-// ── Writing the file ─────────────────────────────────────────────────────────
-
 const yamlKey = (key: string) => (/^[a-z0-9-]+$/.test(key) ? key : JSON.stringify(key));
 const yamlString = (value: string) => JSON.stringify(value);
 const comment = (note: string | undefined) => (note ? ` # ${note}` : '');
-/** A table cell, as a code span, each backslash and pipe escaped; a backslash value is refused first. */
 const cell = (text: string) => `\`${text}\``.replace(/[\\|]/g, '\\$&');
 
-/** Each `@media` rule of base.css holding a `:root` rule: its query, and what it sets there. */
 function overrides(base: Root): { params: string; decls: Declaration[] }[] {
   const found: { params: string; decls: Declaration[] }[] = [];
   base.each((node) => {
@@ -282,7 +237,6 @@ function overrides(base: Root): { params: string; decls: Declaration[] }[] {
   return found;
 }
 
-/** Each top-level rule of primitives.css under every selector its list names, in source order. */
 function rulesBySelector(primitives: Root): Map<string, Rule[]> {
   const found = new Map<string, Rule[]>();
   primitives.each((node) => {
@@ -294,12 +248,6 @@ function rulesBySelector(primitives: Root): Map<string, Rule[]> {
   return found;
 }
 
-/**
- * The properties CSS inherits, which alone pass from an element to one inside it: an entry such as
- * `(.note, .note a)` takes the note's ink and type, never its padding, width, corners or fill.
- * `font-weight`, and the `font` shorthand that sets one, are left out: base.css's reset gives every
- * element its own 400, so here a weight never reaches an element inside.
- */
 const INHERITED = new Set([
   'color',
   'cursor',
@@ -322,21 +270,16 @@ const inherits = (prop: string) =>
   (prop.startsWith('font-') && prop !== 'font-weight') ||
   prop.startsWith('list-style');
 
-/** Whether `inner` matches an element inside what `outer` matches: `outer`, a space or `>`, more. */
 const isInside = (inner: string, outer: string) =>
   inner.startsWith(outer) && /^(?:\s+|\s*>\s*)[^\s>+~]/.test(inner.slice(outer.length));
 
-/** A declaration's value as an entry's line writes it: whitespace collapsed, none inside brackets. */
 const tidy = (value: string) => collapse(value).replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
 
 interface Entry {
-  /** The format's sub-tokens, in the format's order, each as the YAML writes its value. */
   subTokens: [string, string][];
-  /** The last selector's own declarations no sub-token carries. */
   rest: Declaration[];
 }
 
-/** Renders the whole file, or refuses with the reason; nothing is written here. */
 export function render(sources: Sources, content: Content = CONTENT): Rendered {
   const base = postcss.parse(sources.base, { from: 'base.css' });
   const primitives = postcss.parse(sources.primitives, { from: 'primitives.css' });
@@ -356,7 +299,6 @@ export function render(sources: Sources, content: Content = CONTENT): Rendered {
   refuseNesting(primitives);
   guardWords(content, new Set(values.keys()), primitiveClasses(primitives));
 
-  /** A lone `var()` of a grouped token is the format's reference; anything else as the CSS wrote it. */
   const valueOf = (value: string) => {
     const ref = LONE_VAR.exec(value)?.[1];
     const group = ref ? groups.get(ref) : undefined;
@@ -377,7 +319,6 @@ export function render(sources: Sources, content: Content = CONTENT): Rendered {
     isColour(collapse(decl.value));
   const rules = rulesBySelector(primitives);
 
-  /** A component's merged declarations as the format's sub-tokens, and what they leave out. */
   function entryOf(component: Component): Entry {
     const merged = new Map<string, string>();
     let fill: string | undefined;
@@ -390,7 +331,6 @@ export function render(sources: Sources, content: Content = CONTENT): Rendered {
       }
       return found;
     });
-    // The selectors before the last step into an element inside are that element's ancestors.
     const own = component.selectors.findLastIndex(
       (selector, index) => index > 0 && isInside(selector, component.selectors[index - 1]!),
     );
@@ -402,7 +342,6 @@ export function render(sources: Sources, content: Content = CONTENT): Rendered {
         if (index < own && !inherits(node.prop)) return;
         const value = collapse(node.value);
         merged.set(node.prop, value);
-        // `background: none` takes the fill away; a `background-color` that is no colour leaves it.
         if (isFill(node)) fill = value;
         else if (node.prop === 'background') fill = undefined;
       });
@@ -433,8 +372,6 @@ export function render(sources: Sources, content: Content = CONTENT): Rendered {
       subTokens.push(['typography', `{typography.${level}}`]);
       carried.add('font-size');
       if (heading) carried.add('font-family');
-      // Only `-strong` writes a weight of its own, so a 400 stays on the entry's line and removing
-      // it is drift; a heading level carries a family, never a declared weight.
       if (!heading && weight === '600') carried.add('font-weight');
     }
     for (const [prop, subToken] of [
@@ -527,8 +464,6 @@ export function render(sources: Sources, content: Content = CONTENT): Rendered {
   }
   yaml.push('---');
 
-  // Every rule no entry ends on, and every at-rule's rules under its query, written whole, so each
-  // declaration of primitives.css reaches the file and a change to any of them is drift.
   const ends = new Set(content.componentEntries.map((component) => component.selectors.at(-1)!));
   const declarationsOf = (container: Container) => {
     const shown: string[] = [];
@@ -630,7 +565,6 @@ export function render(sources: Sources, content: Content = CONTENT): Rendered {
   return { text: [...yaml, ...body].join('\n') + '\n', counts };
 }
 
-/** What `npm run design-md` prints once it has written the file. */
 export function countsLine(counts: Counts): string {
   return (
     `Wrote DESIGN.md: ${counts.colors} colours, ${counts.typography} typography levels, ` +
@@ -638,13 +572,11 @@ export function countsLine(counts: Counts): string {
   );
 }
 
-/** The three files under `frontEnd`'s `src/assets/`. */
 export function readSources(frontEnd: string): Sources {
   const read = (file: string) => readFileSync(join(frontEnd, 'src/assets', file), 'utf8');
   return { base: read('base.css'), primitives: read('primitives.css'), main: read('main.css') };
 }
 
-/** Renders the whole file, then writes it to `target`; a refusal throws before anything is written. */
 export function writeDesignMd(
   frontEnd: string,
   target: string,
@@ -655,13 +587,8 @@ export function writeDesignMd(
   return countsLine(counts);
 }
 
-/**
- * What is wrong with the committed file against the generated one: nothing (`[]`) when they are
- * equal byte for byte, else what to run and the first line that differs.
- */
 export function drift(committed: string | undefined, generated: string): string[] {
   if (committed === generated) return [];
-  // Each line keeps its newline, so a missing or an extra last newline is a difference too.
   const lines = (text: string) => text.split(/(?<=\n)/);
   const want = lines(generated);
   const have = committed === undefined ? [] : lines(committed);
@@ -681,14 +608,8 @@ export function drift(committed: string | undefined, generated: string): string[
   ];
 }
 
-/** The lint rule whose warnings the check lets by: most colours draw no primitive (ADR, T582). */
 const ALLOWED_WARNING = 'orphaned-tokens';
 
-/**
- * Which of the linter's findings fail the check: every error, and every warning but an
- * `orphaned-tokens` one (a warning with no rule is the parser's, and fails); info never fails.
- * The summary line always says how many warnings it let by.
- */
 export function lintPolicy(findings: Finding[]): { failing: string[]; summary: string } {
   const failing: Finding[] = [];
   let allowed = 0;
@@ -709,11 +630,6 @@ export function lintPolicy(findings: Finding[]): { failing: string[]; summary: s
   };
 }
 
-/**
- * `npm run design-md:check`: compares the file at `target` with what the generator writes from
- * `frontEnd`'s CSS, then lints it with the pinned linter, running both halves whenever the file
- * exists.
- */
 export function checkDesignMd(
   frontEnd: string,
   target: string,
