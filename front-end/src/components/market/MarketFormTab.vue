@@ -78,14 +78,20 @@ const essentialOptions = computed<EssentialFormOptions>(() => {
   return unasked.length ? { ...base, unasked } : base;
 });
 
+function writtenQuestion({ key, label, type, required, options, helpText, order }: FormField) {
+  return JSON.stringify([key, label, type, required, options, helpText ?? null, order]);
+}
+
+const writtenQuestions = (fields: FormField[]) => JSON.stringify(fields.map(writtenQuestion));
+
 function adoptApplicationForm(form: ApplicationForm | null) {
   applicationForm.value = form;
   storedForm.value = form ? (JSON.parse(JSON.stringify(form)) as ApplicationForm) : null;
-  storedFields.value = JSON.stringify(form?.fields ?? []);
+  storedFields.value = writtenQuestions(form?.fields ?? []);
 }
 
 const unsaved = computed(
-  () => JSON.stringify(applicationForm.value?.fields ?? []) !== storedFields.value,
+  () => writtenQuestions(applicationForm.value?.fields ?? []) !== storedFields.value,
 );
 
 useUnsavedWork({
@@ -177,7 +183,7 @@ function savedForm(form: ApplicationForm) {
   return { ...form, formRevision: formRevision.value };
 }
 
-const asWritten = (field: FormField) => JSON.stringify({ ...field, order: 0 });
+const asWritten = (field: FormField) => writtenQuestion({ ...field, order: 0 });
 
 function questionsChangedSince(
   sent: string[],
@@ -265,6 +271,7 @@ function handleToggleUnasked(key: string, unasked: boolean) {
   }
   applicationForm.value = { ...working, unaskedEssentials: [...next] };
   ticks += 1;
+  saveLeftQuestionsUnsaved.value = false;
   formAutosave.edited();
 }
 
