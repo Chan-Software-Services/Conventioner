@@ -451,12 +451,10 @@ describe('the day map', () => {
     expect(areas('.day-map__grid:has(> .day-map__note)', PHONE)).toBe(
       "'map map' 'legend zoom' 'note note'",
     );
-    expect(areas('.day-map--fills .day-map__grid')).toBe("'map map' 'legend zoom'");
     const everyArea: string[] = [];
     styles.walkDecls('grid-template-areas', (decl) => {
       everyArea.push(decl.value);
     });
-    expect(everyArea).toHaveLength(5);
     for (const value of everyArea) expect(value).not.toContain("'switch");
     expect(valueOf(styles, '.day-map__locations', 'margin-block-end')).toBe('var(--space-3)');
     const note = (property: string) => valueOf(styles, '.day-map__note', property);

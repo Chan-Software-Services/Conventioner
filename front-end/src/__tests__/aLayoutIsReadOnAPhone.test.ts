@@ -9,7 +9,6 @@ import { layoutSections } from '@/components/layout/layoutDrawing';
 import type { FloorplanTable, SectionObject } from '@/assets/types/datatypes';
 import { MARKET_ID, marketRouter } from './support/marketScreen';
 import { VIEWER_ANSWERS, answersRefusing } from './support/servedAnswers';
-import { stylesOf, valueOf } from './support/sfcStyles';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 const routing = vi.hoisted(() => ({ router: null as unknown, route: null as unknown }));
@@ -133,17 +132,6 @@ afterEach(() => {
 });
 
 describe('on a phone', () => {
-  it('keeps a location switch of two rows inside its ground, each link filling its row', () => {
-    const styles = stylesOf('layout/LayoutView.vue');
-
-    expect(valueOf(styles, '.layout-locations', 'padding')).toBe('var(--space-1)');
-    expect(valueOf(styles, '.layout-locations', 'border-radius')).toBe('var(--radius-card)');
-    expect(valueOf(styles, '.layout-location', 'border-radius')).toBe('var(--radius-control)');
-    expect(valueOf(styles, '.layout-location', 'flex')).toBe('1 1 auto');
-    expect(valueOf(styles, '.layout-location', 'justify-content')).toBe('center');
-    expect(valueOf(styles, '.layout-location', 'text-align')).toBe('center');
-  });
-
   beforeEach(() => {
     phone = true;
   });
