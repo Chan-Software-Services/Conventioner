@@ -197,7 +197,7 @@
     "front-end/e2e/the-organizations-default.spec.ts": 18,
     "front-end/e2e/the-organizations-history.spec.ts": 20,
     "front-end/e2e/the-page-behind-a-dialog-holds-still.spec.ts": 35,
-    "front-end/e2e/the-payment-tab.spec.ts": 44,
+    "front-end/e2e/the-payment-tab.spec.ts": 40,
     "front-end/e2e/the-payments-page.spec.ts": 54,
     "front-end/e2e/the-permissions-section.spec.ts": 31,
     "front-end/e2e/the-plan-saves-one-at-a-time.spec.ts": 27,
