@@ -7,6 +7,7 @@ import { MARKET_ID, marketRouter } from './support/marketScreen';
 import { answersRefusing } from './support/servedAnswers';
 import type { FloorplanObject, SectionObject } from '@/assets/types/datatypes';
 import LayoutEditor from '@/components/layout/LayoutEditor.vue';
+import LayoutPanelTypes from '@/components/layout/LayoutPanelTypes.vue';
 import LayoutToolCard from '@/components/layout/LayoutToolCard.vue';
 import { ROW_CHOICES_AT_FIRST, rowChoices } from '@/components/layout/layoutRow';
 import type { SavedLayout } from '@/components/layout/layoutSave';
@@ -465,5 +466,36 @@ describe("the layout page's panel", () => {
     await settings.get('[data-testid="layout-recalibrate"]').trigger('click');
     expect(w.find('[data-testid="layout-settings"]').exists()).toBe(false);
     expect(w.findComponent({ name: 'LayoutCalibration' }).exists()).toBe(true);
+  });
+
+  it('tells the table types of a write still out, however often the page opens them', async () => {
+    let land!: () => void;
+    api.put.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          land = () => resolve({ data: { tableTypes: [SQUARE] } });
+        }),
+    );
+    async function openSettings(page: VueWrapper) {
+      await page.get('[data-testid="layout-settings-open"]').trigger('click');
+      return page.findComponent(LayoutPanelTypes);
+    }
+    const first = await aPage();
+    const types = await openSettings(first);
+    void types.props('save')!([SQUARE]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(types.props('writeOut')).toBe(true);
+
+    first.findComponent({ name: 'AppDialog' }).vm.$emit('close');
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await openSettings(first)).props('writeOut')).toBe(true);
+
+    first.unmount();
+    const again = await openSettings(await aPage());
+    expect(again.props('writeOut')).toBe(true);
+
+    land();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(again.props('writeOut')).toBe(false);
   });
 });
