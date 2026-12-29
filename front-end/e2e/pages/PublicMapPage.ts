@@ -99,6 +99,10 @@ export class PublicMapPage {
     return this.card.getByTestId('public-map-card-code');
   }
 
+  get cardHall(): Locator {
+    return this.card.getByTestId('public-map-card-hall');
+  }
+
   get cardClose(): Locator {
     return this.card.getByTestId('public-map-card-close');
   }
@@ -157,6 +161,14 @@ export class PublicMapPage {
 
   get vendors(): Locator {
     return this.page.getByTestId('public-map-vendor');
+  }
+
+  vendorName(row: Locator): Locator {
+    return row.getByTestId('public-map-vendor-name');
+  }
+
+  vendorCode(row: Locator): Locator {
+    return row.getByTestId('public-map-vendor-code');
   }
 
   async view(): Promise<{ x: number; y: number; width: number; height: number }> {

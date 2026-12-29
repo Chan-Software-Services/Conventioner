@@ -690,14 +690,14 @@ describe('where each vendor stands (T318)', () => {
     const wrapper = await open();
 
     expect(chip(wrapper, ANA).text()).toMatch(/^Scanned in at \d{1,2}:\d{2}\s[AP]M$/);
-    expect(chipLine(wrapper, ANA).text()).toBe('at\u00a0table\u00a0A7');
+    expect(chipLine(wrapper, ANA).text()).toBe('at table A7');
     expect(chip(wrapper, ANA).classes()).toContain('chip--attention');
     expect(table(wrapper, ANA)).toBe('Table A1, a whole table');
     expect(chip(wrapper, BEN).classes()).toContain('chip--positive');
     expect(wrapper.get('[data-testid="attendance-summary"]').text()).toBe('2 of 2 checked in');
   });
 
-  it('the table they checked in at is never broken across lines, on screen or on paper', async () => {
+  it('the table they checked in at wraps at its spaces on screen and nowhere on paper', async () => {
     serveRoster(() =>
       Promise.resolve({
         data: {
@@ -716,9 +716,7 @@ describe('where each vendor stands (T318)', () => {
     const wrapper = await open();
 
     expect(chip(wrapper, ANA).text()).toMatch(/^Checked in \d{1,2}:\d{2}\s[AP]M$/);
-    expect(chipLine(wrapper, ANA).text()).toBe(
-      'by pat@example.com, at\u00a0table\u00a0Hall\u00a0B\u00a012',
-    );
+    expect(chipLine(wrapper, ANA).text()).toBe('by pat@example.com, at table Hall B 12');
     expect(document.querySelector('[data-testid="attendance-print-here"]')?.textContent).toMatch(
       /, at\u00a0table\u00a0Hall\u00a0B\u00a012$/,
     );

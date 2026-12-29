@@ -462,8 +462,11 @@ export async function seedLayout(
     zones?: SeedZone[];
     intakeMode?: 'csv' | 'form';
     marketDate?: string;
+    hallNames?: { upper: string; lower: string };
   } = {},
 ): Promise<SeededLayout> {
+  const upper = { ...UPPER_HALL, name: options.hallNames?.upper ?? UPPER_HALL.name };
+  const lower = { ...LOWER_HALL, name: options.hallNames?.lower ?? LOWER_HALL.name };
   await loginViaApi(request, baseURL, email, password);
   const orgId = await ensureTestOrgAuthenticated(request, baseURL);
   const marketName = options.name ?? uniqueMarketName('Layout Market');
@@ -482,11 +485,11 @@ export async function seedLayout(
       setupObject: {
         ...completePlan(options.marketDate),
         tiers: [gold, silver],
-        locations: [UPPER_HALL, LOWER_HALL, { id: 'loc-unnamed', name: '' }],
+        locations: [upper, lower, { id: 'loc-unnamed', name: '' }],
         sections: [
-          { id: 'sec-gold', name: 'Gold row', location: UPPER_HALL, tier: gold, count: 13 },
-          { id: 'sec-silver', name: 'Silver aisle', location: UPPER_HALL, tier: silver, count: 6 },
-          { id: 'sec-bronze', name: 'Bronze corner', location: LOWER_HALL, tier: silver, count: 4 },
+          { id: 'sec-gold', name: 'Gold row', location: upper, tier: gold, count: 13 },
+          { id: 'sec-silver', name: 'Silver aisle', location: upper, tier: silver, count: 6 },
+          { id: 'sec-bronze', name: 'Bronze corner', location: lower, tier: silver, count: 4 },
         ],
       },
     },
@@ -499,13 +502,13 @@ export async function seedLayout(
     options.layout || options.metresAcross
       ? await startLayout(request, baseURL, marketId, {
           id: `fp-${marketId}`,
-          locationId: UPPER_HALL.id,
+          locationId: upper.id,
           metresAcross: options.metresAcross,
           tables: options.tables,
           zones: options.zones,
         })
       : null;
-  return { marketId, marketName, upper: UPPER_HALL, lower: LOWER_HALL, layout };
+  return { marketId, marketName, upper, lower, layout };
 }
 
 export async function seedSettledLayout(

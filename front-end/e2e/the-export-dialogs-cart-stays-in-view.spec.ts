@@ -304,6 +304,27 @@ test.describe('on a phone', () => {
     await expect(dialog.orderRows.first()).toBeHidden();
   });
 
+  test("the file's first rows are read as soon as it is shown", async ({
+    authenticatedPage: page,
+  }) => {
+    const dialog = await openExport(page);
+
+    await dialog.cartToggle.tap();
+
+    await expect(dialog.previewRows).toHaveCount(3);
+    await settle(page);
+    const bar = (await page.getByTestId('vendor-export-cart-bar').boundingBox())!;
+    for (const at of [0, 1, 2]) {
+      const row = dialog.previewRows.nth(at);
+      await expectWithin(row, dialog.tray, `preview row ${at}`);
+      const box = (await row.boundingBox())!;
+      expect(box.y + box.height, `preview row ${at}: above the toggle's bar`).toBeLessThanOrEqual(
+        bar.y,
+      );
+    }
+    await expectInTheWindow(page, dialog.downloadButton, 'Download CSV');
+  });
+
   test("a failed preview's words stay in view with the cart folded", async ({
     authenticatedPage: page,
   }) => {

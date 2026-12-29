@@ -268,12 +268,20 @@ for (const size of PHONE_AND_DESK) {
         );
       }
       await expectAcross(card, 'the card');
+      const verdictWidths: number[] = [];
       for (const verdict of await card.getByTestId(/^app-monitor-.*-button$/).all()) {
         const v = (await verdict.boundingBox())!;
         expect(v.x, 'a verdict starts inside the card').toBeGreaterThanOrEqual(box.x);
         expect(v.x + v.width, 'a verdict ends inside the card').toBeLessThanOrEqual(
           box.x + box.width,
         );
+        verdictWidths.push(Math.round(v.width));
+      }
+      if (size.phone) {
+        expect(
+          new Set(verdictWidths).size,
+          `every verdict is as wide as the others: ${verdictWidths.join(', ')}`,
+        ).toBe(1);
       }
     }
 

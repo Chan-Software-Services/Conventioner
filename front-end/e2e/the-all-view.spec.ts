@@ -13,6 +13,7 @@ import { namelessControls } from './helpers/accessibleNames';
 import { mongoEval } from './helpers/mongo';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { putVerdict } from './helpers/putVerdict';
+import { saveApplicationForm } from './helpers/saveApplicationForm';
 
 const SECOND = { email: 'e2e-all-view-reviewer@example.com', password: 'e2eallviewreviewer1' };
 const ONE_PAST_WHERE_THE_FIND_FIELD_SHOWS = 13;
@@ -350,4 +351,74 @@ test('Select all ticks the open rows shown, skipping the one held elsewhere', as
   await all.confirmButton.click();
   await expect(all.result).toContainText('3 applications approved.');
   await expect(all.rows).toHaveCount(0);
+});
+
+test('a long name keeps one line at a desk, the statuses of every row in one column', async ({
+  authenticatedPage: page,
+  request,
+}) => {
+  const { marketId } = await seedPhaseMarket(
+    request,
+    BACKEND_URL,
+    TEST_USER.email,
+    TEST_USER.password,
+    { intakeMode: 'form' },
+  );
+  await saveApplicationForm(
+    request,
+    BACKEND_URL,
+    marketId,
+    {
+      fields: [
+        { key: 'what_you_sell', label: 'What you sell', type: 'text', required: false, order: 0 },
+      ],
+    },
+    { 'Content-Type': 'application/json' },
+  );
+  await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
+  seedApplicationWithStatus(marketId, 'open', 'maximilian@vendor.test', {
+    essential_full_name: 'Maximilian Alexander Featherstonehaugh-Montgomery',
+    what_you_sell: 'Pins',
+  });
+  seedApplicationWithStatus(marketId, 'reviewer_approved', 'bo@vendor.test', {
+    essential_full_name: 'Bo Ng',
+  });
+
+  await page.setViewportSize({ width: 1440, height: 810 });
+  const all = new ApplicationsAllPage(page);
+  const expectNamesOnOneLine = async (when: string) => {
+    await expect(all.rows).toHaveCount(2);
+    const [first, second] = await Promise.all(
+      (await all.rowNames.all()).map((name) => name.boundingBox()),
+    );
+    expect(first!.height, `${when}: both names are one line`).toBe(second!.height);
+    const [one, two] = await Promise.all(
+      (await all.rowStatuses.all()).map((chip) => chip.boundingBox()),
+    );
+    expect(one!.x, `${when}: the statuses line up`).toBe(two!.x);
+  };
+
+  await all.goto(marketId);
+  await expectNamesOnOneLine('with nothing leading the card');
+  const row = (await all.rows.first().boundingBox())!;
+  const status = (await all.rowStatuses.first().boundingBox())!;
+  expect(
+    (status.x - row.x) / row.width,
+    'with nothing leading the card the name keeps a third of the row',
+  ).toBeLessThan(0.4);
+
+  const marked = await request.put(`${APP_API}/markets/${marketId}/review-highlights`, {
+    data: { keys: ['what_you_sell'], nothingLeadsTheCard: false },
+  });
+  expect(marked.ok(), await marked.text()).toBeTruthy();
+  await page.reload();
+  await expect(all.rows.filter({ hasText: 'Pins' })).toHaveCount(1);
+  await expectNamesOnOneLine('with an answer leading the card');
+
+  await page.setViewportSize({ width: 660, height: 810 });
+  const answer = all.rows.getByTestId('applications-all-leading').filter({ hasText: 'Pins' });
+  expect(
+    (await answer.boundingBox())!.width,
+    'a narrow window keeps room for the leading answer',
+  ).toBeGreaterThanOrEqual(100);
 });

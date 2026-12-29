@@ -531,7 +531,7 @@ function struckPrice(line: PaymentLine): boolean {
 }
 
 .payment-line-main {
-  flex: 1 1 7.5rem;
+  flex: 1 1 13rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;

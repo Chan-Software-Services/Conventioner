@@ -361,6 +361,10 @@ The spec calls `page.clock.install()` before the page loads and `runFor` the tim
 To prove that nothing happens in a quiet, it stops the clock with `pauseAt` once the action's answers have landed, runs the quiet with `runFor`, and reads a state the page would still hold had it acted: [`plan-saves-once.spec.ts`](../../../front-end/e2e/plan-saves-once.spec.ts) reads the save line, which a save made in the quiet leaves lit ("Saving…" or "Plan saved"), since the timer that clears "Plan saved" never fires on the stopped clock.
 A request's own timeout, an axios `timeout`, is the XHR's and runs on no clock a test moves, so a spec meets a failed read through a route instead, and the bound itself is a unit test's ([`applicantReads.test.ts`](../../../front-end/src/__tests__/applicantReads.test.ts)).
 
+**Under a clock that stands still, as `setFixedTime` holds it, a Vue listener may never hear an event a child's Vue listener heard first.**
+Vue stamps the event with the time and skips a listener attached at that same time or later.
+So a component that only needs to notice what happens inside it, with listeners above it to hear the same event, adds its own with `addEventListener`, as [`ScrollBox.vue`](../../../front-end/src/components/ScrollBox.vue) does: [`the-public-map-phone-card.spec.ts`](../../../front-end/e2e/the-public-map-phone-card.spec.ts) fails without it.
+
 **A jump of the clock runs every timer that came due, the screen's own re-read among them.**
 On a screen that re-reads its list on a timer, a spec that jumps a minute to age the words for when the list was last read also sends that re-read, whose answer stamps the list read just now, sometimes before the spec has read the aged words.
 [`the-review-tools-hold-still.spec.ts`](../../../front-end/e2e/the-review-tools-hold-still.spec.ts) keeps that re-read out, never continuing its route, and waits until it was sent before it reads them.

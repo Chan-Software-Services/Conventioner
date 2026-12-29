@@ -492,17 +492,18 @@ test.describe('the Payments page', () => {
    */
   async function starts(page: Page, title: string) {
     return page.evaluate((titleSelector) => {
-      const left = (el: Element | null | undefined) =>
-        el ? Math.round(el.getBoundingClientRect().left) : null;
-      const at = (selector: string) => left(document.querySelector(selector));
+      const stripScroll = (el: Element) => el.closest('.scroll-box__scroller')?.scrollLeft ?? 0;
+      const unscrolledLeft = (el: Element | null | undefined) =>
+        el ? Math.round(el.getBoundingClientRect().left + stripScroll(el)) : null;
+      const at = (selector: string) => unscrolledLeft(document.querySelector(selector));
       const link = document.querySelector('[data-testid="market-pages"] a');
       const label = document.createRange();
       if (link?.firstChild) label.selectNodeContents(link.firstChild);
       return {
         firstTab: at('[data-testid^="market-bar-tab-"]'),
         rail: at('.phase-spine'),
-        pageLink: left(link),
-        pageLabel: link ? Math.round(label.getBoundingClientRect().left) : null,
+        pageLink: unscrolledLeft(link),
+        pageLabel: link ? Math.round(label.getBoundingClientRect().left + stripScroll(link)) : null,
         readOnly: at('[data-testid="market-read-only"]'),
         title: at(titleSelector),
       };

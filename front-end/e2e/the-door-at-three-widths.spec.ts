@@ -23,7 +23,7 @@ const FREED = `door-freed-${at}@example.com`;
 const WAITING = `door-waiting-${at}@example.com`;
 
 const THREE_WINDOWS = [
-  { ...PHONE_AND_DESK[0], rows: 1 },
+  { ...PHONE_AND_DESK[0], inColumns: false },
   {
     name: 'on a tablet',
     phone: false,
@@ -33,9 +33,9 @@ const THREE_WINDOWS = [
       hasTouch: true,
       deviceScaleFactor: 2,
     },
-    rows: 1,
+    inColumns: false,
   },
-  { ...PHONE_AND_DESK[1], rows: 4 },
+  { ...PHONE_AND_DESK[1], inColumns: true },
 ] as const;
 
 type Seat = { vendorEmail: string; tableCode: string | null; tableChoice: string | null };
@@ -53,6 +53,7 @@ async function ok(response: Promise<{ ok(): boolean; text(): Promise<string> }>,
 
 async function seedTheDoor(
   request: APIRequestContext,
+  sectionName = SECTION_WITH_A_LONG_TABLE_CODE,
 ): Promise<{ marketId: string; movedFrom: string }> {
   const { marketId } = await seedPublishedMarketWithAssignments(
     request,
@@ -64,7 +65,7 @@ async function seedTheDoor(
       intakeMode: 'form',
       vendors: [COMES, MOVED, FREED, WAITING],
       namePrefix: 'E2E Door Widths',
-      sectionName: SECTION_WITH_A_LONG_TABLE_CODE,
+      sectionName,
     },
   );
   const attendance = `${BACKEND_URL}/markets/${marketId}/attendance`;
@@ -110,10 +111,12 @@ async function expectNoLayoutFault(page: Page, what: string): Promise<void> {
 const toTheMiddle = (row: Locator) =>
   row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
 
-const columnsOf = (page: Page, email: string) =>
-  new AttendanceStatusPage(page)
-    .row(email)
-    .evaluate((row) => getComputedStyle(row).gridTemplateColumns.split(' ').length);
+async function tableIsBesideTheVendor(page: Page, email: string): Promise<boolean> {
+  const door = new AttendanceStatusPage(page);
+  const table = (await door.table(email).boundingBox())!;
+  const vendor = (await door.vendor(email).boundingBox())!;
+  return table.x + table.width <= vendor.x;
+}
 
 for (const size of THREE_WINDOWS) {
   test.describe(size.name, () => {
@@ -171,7 +174,7 @@ for (const size of THREE_WINDOWS) {
         await expectInside(door.row(email), `${email}'s row`);
         await expectWholeAddress(door.vendor(email), email);
       }
-      expect(await columnsOf(page, COMES), 'the row layout').toBe(size.rows);
+      expect(await tableIsBesideTheVendor(page, COMES), 'the row layout').toBe(size.inColumns);
 
       await toTheMiddle(door.row(COMES));
       await press(door.row(COMES).getByTestId('attendance-check-in'));
@@ -246,6 +249,36 @@ const TIMES_OF_DAY = [
 
 const LONG_ORGANIZER = 'e2e-the-door-organizer-of-long@example.com';
 
+type ServedArrival = {
+  checkedInAt: string;
+  checkedInBy: string;
+  checkedOutAt?: string;
+  checkedOutBy?: string;
+};
+
+async function serveTheMovedVendor(
+  page: Page,
+  marketId: string,
+  served: () => ServedArrival | null,
+): Promise<void> {
+  await page.route(
+    (url) => url.pathname.endsWith(`/markets/${marketId}/attendance`),
+    async (route) => {
+      const arrival = served();
+      if (route.request().method() !== 'GET' || !arrival) return route.fallback();
+      const response = await route.fetch();
+      if (!response.headers()['content-type']?.includes('application/json')) {
+        return route.fulfill({ response });
+      }
+      const body = (await response.json()) as { roster: { vendorEmail: string }[] };
+      for (const row of body.roster) {
+        if (row.vendorEmail === MOVED) Object.assign(row, arrival);
+      }
+      await route.fulfill({ response, json: body });
+    },
+  );
+}
+
 const STATUS_WINDOWS = [
   {
     width: 320,
@@ -282,32 +315,8 @@ for (const size of STATUS_WINDOWS) {
     }) => {
       const { marketId, movedFrom } = await seedTheDoor(request);
       const [year, month, day] = TODAY.split('-').map(Number) as [number, number, number];
-      let served: {
-        checkedInAt: string;
-        checkedInBy: string;
-        checkedOutAt?: string;
-        checkedOutBy?: string;
-      } | null = null;
-      await page.route(
-        (url) => url.pathname.endsWith(`/markets/${marketId}/attendance`),
-        async (route) => {
-          if (route.request().method() !== 'GET' || !served) return route.fallback();
-          const response = await route.fetch();
-          const body = (await response.json()) as {
-            roster: {
-              vendorEmail: string;
-              checkedInAt?: string;
-              checkedInBy?: string;
-              checkedOutAt?: string;
-              checkedOutBy?: string;
-            }[];
-          };
-          for (const row of body.roster) {
-            if (row.vendorEmail === MOVED) Object.assign(row, served);
-          }
-          await route.fulfill({ response, json: body });
-        },
-      );
+      let served: ServedArrival | null = null;
+      await serveTheMovedVendor(page, marketId, () => served);
       const door = new AttendanceStatusPage(page);
       await door.goto(marketId);
       await expect(door.rows).toHaveCount(4);
@@ -412,3 +421,84 @@ for (const size of STATUS_WINDOWS) {
     });
   });
 }
+
+test.describe('a desk, a section with a long name', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("gives a long table name the row's spare room, every vendor starting in one column", async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const { marketId } = await seedPublishedMarketWithAssignments(
+      request,
+      BACKEND_URL,
+      TEST_USER.email,
+      TEST_USER.password,
+      {
+        marketDate: TODAY,
+        intakeMode: 'form',
+        vendors: [COMES, WAITING],
+        namePrefix: 'E2E Door Widths',
+        sectionName: 'Mezzanine and the long gallery by the loading doors',
+      },
+    );
+    const door = new AttendanceStatusPage(page);
+    await door.goto(marketId);
+    await expect(door.rows).toHaveCount(2);
+    const starts: number[] = [];
+    for (const email of [COMES, WAITING]) {
+      const tableLines = await door.table(email).evaluate((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      });
+      expect(tableLines, `${email}'s table name is on one line`).toBe(1);
+      starts.push((await door.vendor(email).boundingBox())!.x);
+    }
+    expect(starts[1], 'the vendors start in one column').toBe(starts[0]);
+  });
+});
+
+test.describe('a narrow desk, a section with a long name', () => {
+  const size = { phone: false, use: { viewport: { width: 1125, height: 800 } } };
+  test.use(size.use);
+  const { expectFits, expectInside } = inTheWindow(size);
+
+  test('keeps every button in the window when the table a vendor checked in at has a long name', async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const { marketId } = await seedTheDoor(
+      request,
+      'Mezzanine and the long gallery by the loading doors',
+    );
+    await serveTheMovedVendor(page, marketId, () => ({
+      checkedInAt: new Date().toISOString(),
+      checkedInBy: LONG_ORGANIZER,
+    }));
+    const door = new AttendanceStatusPage(page);
+    await door.goto(marketId);
+    await expect(door.rows).toHaveCount(4);
+    await expect(door.statusBy(MOVED)).toContainText(LONG_ORGANIZER);
+
+    await toTheMiddle(door.row(MOVED));
+    await settle(page);
+    await expectInsideTheRow(
+      door.row(MOVED),
+      {
+        'line after the pill': 'attendance-row-status-by',
+        'Check out button': 'attendance-check-out',
+      },
+      'the vendor at another table',
+    );
+    await expectInsideTheRow(
+      door.row(COMES),
+      { 'Check in button': 'attendance-check-in' },
+      'the vendor yet to come',
+    );
+    await expectInside(door.action(MOVED, 'check-out'), 'Check out');
+    await toTheMiddle(door.row(COMES));
+    await expectInside(door.action(COMES, 'check-in'), 'Check in');
+    await expectFits(page, 'the door');
+  });
+});

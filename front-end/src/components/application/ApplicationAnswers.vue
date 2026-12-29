@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AnswerRow } from '@/utils/essentialFields';
 import AnswerValue from '@/components/AnswerValue.vue';
+import IconExpandDown from '@/components/icons/IconExpandDown.vue';
 
 defineProps<{
   leading: AnswerRow[];
@@ -35,6 +36,7 @@ defineSlots<{
       @toggle="restOpen = ($event.target as HTMLDetailsElement).open"
     >
       <summary :data-testid="`${testid}-rest-summary`">
+        <IconExpandDown class="disclosure-caret" aria-hidden="true" />
         {{ rest.length }} more {{ rest.length === 1 ? 'answer' : 'answers' }}
       </summary>
       <dl class="answers">
@@ -96,26 +98,11 @@ defineSlots<{
   font-size: var(--text-sm);
   color: var(--mm-text-muted-on-beige);
   cursor: pointer;
-  list-style: none;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--target-min);
   width: fit-content;
-}
-
-.answers-rest summary::-webkit-details-marker {
-  display: none;
-}
-
-.answers-rest summary::before {
-  content: '▸';
-  font-size: var(--text-xs);
-  transition: transform 0.12s ease;
-}
-
-.answers-rest[open] summary::before {
-  transform: rotate(90deg);
 }
 
 .answers-rest summary:hover {
