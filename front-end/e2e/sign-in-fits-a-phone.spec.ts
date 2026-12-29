@@ -2,18 +2,8 @@ import type { Locator, Page, Route } from '@playwright/test';
 import { test, expect, BACKEND_URL, TEST_USER, LoginPage, PasswordResetPage } from './fixtures';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 
-/**
- * The way in fits a phone (T73).
- *
- * The door on market day is sometimes a phone, and the attendance page sits behind sign-in, so the
- * pages that get an organizer signed in have to fit one too. Each drew a fixed 600px card centred
- * in a 390px window: the page scrolled sideways by 98px and the card's left edge, with the start of
- * every field and tab, was cut off where no scrolling could reach it.
- */
-
 const PHONE = { width: 390, height: 844 };
 
-/** Each page, opened and settled: `ready` is something only that page shows once it has drawn. */
 const PAGES: { name: string; open: (page: Page) => Promise<Locator> }[] = [
   {
     name: 'sign in',
@@ -60,14 +50,12 @@ const PAGES: { name: string; open: (page: Page) => Promise<Locator> }[] = [
   {
     name: 'verify an email address',
     open: async (page) => {
-      // An unknown token, so the page settles on its error and the buttons that answer it.
       await page.goto('/verify-email?token=a-token-from-an-email');
       return page.getByTestId('email-verification-error-message');
     },
   },
 ];
 
-/** The page settled, with its card inside the window and nothing scrolling sideways. */
 async function expectItFits(page: Page, ready: Locator): Promise<void> {
   await expect(ready).toBeVisible();
 
@@ -89,16 +77,12 @@ for (const { name, open } of PAGES) {
   });
 }
 
-// The same card, met signed in: Discord sends the organizer back to it, in the tab Connect Discord
-// opened (E46/F01/S02). Cancelled on Discord, so it settles with no request.
 test('the page Discord returns to fits a phone', async ({ pageSignedInByTheForm: page }) => {
   await page.setViewportSize(PHONE);
   await page.goto('/discord/connected?error=access_denied&state=a-market.a-nonce');
   await expectItFits(page, page.getByTestId('discord-connected-error'));
 });
 
-// Signing in lands on Markets, so an organizer on a phone meets it before the market they remembered
-// (T148). The 1000px floor had the page they landed on scrolling sideways here.
 test.describe('signing in on a phone', () => {
   test.use({
     viewport: PHONE,
@@ -107,7 +91,6 @@ test.describe('signing in on a phone', () => {
     deviceScaleFactor: 3,
   });
 
-  /** The window as the page lays itself out in it, the page's own width, and the zoom. */
   const widths = (page: Page) =>
     page.evaluate(() => ({
       layout: window.innerWidth,
@@ -115,7 +98,6 @@ test.describe('signing in on a phone', () => {
       zoom: window.visualViewport?.scale ?? 1,
     }));
 
-  /** A box wholly inside the 390px window. */
   async function expectInside(locator: Locator, what: string): Promise<void> {
     const box = await locator.boundingBox();
     expect(box, `${what} is drawn`).not.toBeNull();
@@ -123,10 +105,6 @@ test.describe('signing in on a phone', () => {
     expect(box!.x + box!.width, `${what} ends inside the window`).toBeLessThanOrEqual(PHONE.width);
   }
 
-  /**
-   * Holds the markets answer back until `release` is called, so a test can read the page as it
-   * stands before the answer lands. The page's own `/markets` is a document, not this.
-   */
   async function holdTheMarkets(page: Page): Promise<() => void> {
     let release!: () => void;
     const released = new Promise<void>((resolve) => (release = resolve));
@@ -141,7 +119,6 @@ test.describe('signing in on a phone', () => {
     return release;
   }
 
-  /** Signs in through the form, holding the markets answer back, and returns its release. */
   async function signInHolding(page: Page): Promise<() => void> {
     const release = await holdTheMarkets(page);
     const login = new LoginPage(page);
@@ -150,7 +127,6 @@ test.describe('signing in on a phone', () => {
     return release;
   }
 
-  /** Markets fits the window: no zoom, no sideways scroll, and its controls inside it. */
   async function expectMarketsFits(page: Page): Promise<void> {
     expect(await widths(page)).toEqual({ layout: 390, page: 390, zoom: 1 });
     await expectInside(page.getByTestId('markets-create-button'), 'New market');
@@ -163,7 +139,6 @@ test.describe('signing in on a phone', () => {
     const release = await signInHolding(page);
     const count = page.getByTestId('markets-result-count');
     await expect(page.getByTestId('markets-create-button')).toBeVisible();
-    // The answer is held: were it not, this would measure the same page twice.
     await expect(count, 'the count waits for the held answer').toBeHidden();
     expect(await widths(page)).toEqual({ layout: 390, page: 390, zoom: 1 });
     release();
@@ -173,8 +148,6 @@ test.describe('signing in on a phone', () => {
   });
 
   test('a remembered market is drawn inside the window', async ({ page, request }) => {
-    // A market of its own, remembered as opening it would (`utils/lastMarket.ts`), beside the one
-    // the fixture seeds: one market gets no line.
     const { marketId } = await seedDraftMarket(
       request,
       BACKEND_URL,
@@ -200,8 +173,6 @@ test.describe('signing in on a phone', () => {
   });
 });
 
-// Between a phone and a desk, Markets narrows with the window rather than holding a desk's width,
-// and keeps a gutter at each side.
 test('Markets fits a window between a phone and a desk', async ({ authenticatedPage: page }) => {
   await page.goto('/markets');
   for (const { width, height } of [

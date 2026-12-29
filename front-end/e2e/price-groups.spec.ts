@@ -15,18 +15,10 @@ import {
 } from './helpers/exampleCollegeMarket';
 import { ManageMarketPage } from './pages/ManageMarketPage';
 
-/**
- * Price groups on the Pricing card (E43/F01/S02).
- *
- * The organizer names groups over the market's own choice questions, each priced per tier; a vendor
- * pays the cheapest group they are in, and "Everyone else" when they are in none. The fixture is the
- * Example College table: three groups and "Everyone else", Gold and Silver, one configuration of a general card.
- */
 async function ok(res: Awaited<ReturnType<APIRequestContext['get']>>, what: string) {
   expect(res.ok(), `${what}: ${await res.text()}`).toBeTruthy();
 }
 
-/** Add a group on the card, as an organizer does: its name, its conditions, its prices. */
 async function addGroup(card: Locator, index: number, group: (typeof EXAMPLE_GROUPS)[number]) {
   await card.getByTestId('pricing-add-group').click();
   const name = card.getByTestId(`pricing-group-${index}-name`);
@@ -46,7 +38,6 @@ async function addGroup(card: Locator, index: number, group: (typeof EXAMPLE_GRO
   await card.getByRole('textbox', { name: `${group.name} Silver` }).fill(group.prices[1]);
 }
 
-/** The vendor's drawer, on its Assignments tab: a card for each of the market's two dates. */
 async function priceLines(page: Page, marketId: string, email: string) {
   const query = new URLSearchParams({ vendor: email, vendorTab: 'assignments' });
   await page.goto(`${marketScreenPath(marketId, 'vendors')}?${query.toString()}`);
@@ -73,10 +64,8 @@ test.describe('price groups', () => {
     await card.getByRole('textbox', { name: 'Everyone else Gold' }).fill('35');
     await card.getByRole('textbox', { name: 'Everyone else Silver' }).fill('30');
     for (const [index, group] of EXAMPLE_GROUPS.entries()) await addGroup(card, index, group);
-    // "Everyone else" stays the last row.
     await expect(card.locator('tbody tr th[scope="row"]').last()).toHaveText('Everyone else');
     await expect(page.getByTestId('market-setup-plan-saved')).toBeVisible({ timeout: 10000 });
-    // The conditions wrap in the column the prices leave, rather than scrolling the table sideways.
     const frame = card.getByTestId('pricing-frame');
     expect(await frame.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     await expect(card.getByTestId('pricing-frame-shade-right')).toHaveCount(0);
@@ -108,8 +97,6 @@ test.describe('price groups', () => {
       ],
     });
 
-    // The market's History says what the card's last write changed, its group's conditions in the
-    // card's words, one to a line: the rule that keeps a cell's lines (`.history-table td`).
     await page.goto(`/markets?q=${encodeURIComponent(marketName)}`);
     await page.getByTestId('market-card-manage-button').click();
     const manage = new ManageMarketPage(page);
@@ -133,7 +120,6 @@ test.describe('price groups', () => {
       { useInnerText: true },
     );
     await expect(after).toHaveCSS('white-space', 'pre-line');
-    // Each condition a line whose wrap hangs under it, so a long label never reads as two lines.
     const line = after.getByTestId('market-history-line');
     await expect(line).toHaveCount(3);
     await expect(line.nth(1)).toHaveCSS('display', 'block');
@@ -141,8 +127,6 @@ test.describe('price groups', () => {
       parseFloat(await line.nth(1).evaluate((el) => getComputedStyle(el).textIndent)),
     ).toBeLessThan(0);
 
-    // A student in a club, who is a student too: the cheaper of the two. An alumnus in no club:
-    // no group, so "Everyone else".
     const vendors = {
       'student@example.com': { affiliation: [STUDENT], clubs: ['Art Club'] },
       'alumnus@example.com': { affiliation: [ALUMNI], clubs: [NO_CLUB] },
@@ -216,7 +200,6 @@ test.describe('price groups', () => {
       },
     });
 
-    // From another page of the market, the rail offers the fix, and it leads to the card.
     await page.goto(marketSetupPath(marketId, 'form'));
     const fix = page.getByTestId('phase-rail-fix');
     await expect(fix).toHaveText('Fix the price groups', { timeout: 15000 });
@@ -236,7 +219,6 @@ test.describe('price groups', () => {
     expect(refused.status()).toBe(409);
     expect(await refused.text()).toContain('First years');
 
-    // Removing the condition's group lets the market go.
     await card.getByTestId('pricing-group-0-remove').click();
     await expect(page.getByTestId('market-setup-plan-saved')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('phase-transition-applications')).toBeEnabled({

@@ -13,27 +13,11 @@ import {
 } from './helpers/seeds';
 import { apart as separation, cornersOf as tableCorners } from './helpers/tableShapes';
 
-/**
- * Rows of tables and filled areas fill a hall (T257 tickets 07 to 10 and 15), on Upper Hall, 30 m by 22.5 m, with
- * six-foot tables, 1830 by 760 mm: a drag draws a row's line by hand, a straight one or a curved
- * one smoothed, which waits for Enter; clicks along a wall place a row that follows it, round a
- * curve or a corner, centred on the line or beside it, clear of what stands there, each line held
- * to 15° steps unless Shift is held, the row ending at its last point and the stretch to the
- * pointer drawn as ghosts (T422, items 16 and 17); a click on the first point closes the path
- * into a shape, its tables spread evenly round it;
- * Rows and Aisle place several rows in the one gesture; and the crosshair lays the same rows and
- * shapes by keys alone. Fill an area packs a dragged box, or a shape whose corners are clicked,
- * with rows of tables an aisle apart, clear of what stands there, as one change, and says how
- * many it placed. Every gesture is the pointer's or the keys' own, and
- * what it placed is read from the layout the server stored, the tables' names on the map and the
- * live region, never from the page's state.
- *
- * The map is drawn at about 50 mm to the pixel here, so a place asked for in millimetres is
- * pressed within a few centimetres of it.
- */
 const SIX_FOOT = { widthMm: 1830, depthMm: 760 };
-/** As near as the pointer can be put to a place asked for: two pixels of the map, in millimetres. */
 const A_PIXEL_MM = 60;
+const DIGITS_OF_A_PLACE_FOUND_BY_HALVING = 1;
+const MOST_TABLES_INSIDE_THE_HALL = 12;
+const SPARE_TABLE_THAT_ABSORBS_A_PIXEL = 0.5;
 
 async function open(
   page: Page,
@@ -61,13 +45,11 @@ async function open(
   return { layout, seeded };
 }
 
-/** Upper Hall's tables as the server holds them, in the order of their numbers. */
 async function stored(request: APIRequestContext, marketId: string) {
   const tables = await storedLayoutTables(request, BACKEND_URL, marketId);
   return [...tables].sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
 }
 
-/** The least distance between any two of the tables: less than nothing where two overlap. */
 function leastSeparation(tables: StoredLayoutTable[]): number {
   let least = Infinity;
   for (let i = 0; i < tables.length; i += 1) {
@@ -81,22 +63,17 @@ function leastSeparation(tables: StoredLayoutTable[]): number {
   return least;
 }
 
-/** How far each table's centre is from the one before it. */
 const steps = (tables: StoredLayoutTable[]) =>
   tables
     .slice(1)
     .map((table, i) => Math.hypot(table.xMm - tables[i].xMm, table.yMm - tables[i].yMm));
 
-/** "Beside the line" ticked on the row's card, its focus given back to the page so the keys are the
- *  map's: the tables stand on the right of the way drawn. "Centred on the line" is the default. */
 async function standBeside(layout: LayoutPage) {
   await layout.rowBeside.check();
   await expect(layout.rowFlip).toBeVisible();
   await layout.rowBeside.blur();
 }
 
-/** A straight line dragged, then Enter: the line waits on letting go, as a curve does, until
- *  Enter places it (item 17's revision). */
 async function dragAndPlace(
   layout: LayoutPage,
   page: Page,
@@ -114,7 +91,6 @@ test.describe('Rows fill a hall', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // Two tables at the hall's top-left and bottom-right corners; open() turns Row of tables on.
     const corners: SeedTable[] = [
       { section: 'sec-gold', at: [1500, 500] },
       { section: 'sec-gold', at: [28_500, 22_000] },
@@ -135,7 +111,6 @@ test.describe('Rows fill a hall', () => {
       }
       return true;
     };
-    /** How much of the hall the map shows, in millimetres. */
     const shown = () =>
       layout.map.evaluate((svg) => {
         const { width, height } = (svg as SVGSVGElement).viewBox.baseVal;
@@ -145,8 +120,6 @@ test.describe('Rows fill a hall', () => {
     await expect.poll(whole).toBe(true);
     const fitted = (await layout.zoom.textContent())!;
 
-    // The map's height follows the window's, and its width the window's below a wide desk: each
-    // change of the stage fits the hall to it again, drawn larger or smaller and still whole.
     await page.setViewportSize({ width: desk.width, height: desk.height + 280 });
     await expect(layout.zoom).not.toHaveText(fitted);
     await expect.poll(whole).toBe(true);
@@ -158,8 +131,6 @@ test.describe('Rows fill a hall', () => {
     await expect(layout.zoom).toHaveText(fitted);
     await expect.poll(whole).toBe(true);
 
-    // Zoomed in, the view is the organizer's: the window made taller shows more of the hall at the
-    // same zoom.
     await layout.zoomIn.click();
     await expect(layout.zoom).not.toHaveText(fitted);
     const zoomed = (await layout.zoom.textContent())!;
@@ -176,18 +147,15 @@ test.describe('Rows fill a hall', () => {
   }) => {
     const { layout, seeded } = await open(page, request);
     await expect(layout.hint).toContainText('Click along a wall. A sharp turn makes a corner.');
-    // Centred on the line is the card's first choice, and its default (item 17).
     await expect(layout.rowCentred).toBeChecked();
     await expect(layout.rowStandChoices.first()).toHaveAccessibleName('Centred on the line');
 
     await layout.drag([2000, 3000], [22_000, 3000], {
       hold: async () => {
-        // The row as it will be placed, and its count at the pointer, while the button is down.
         await expect(layout.rowCount).toHaveText('10 tables');
         await expect(layout.rowTables).toHaveCount(10);
       },
     });
-    // Let go, it waits as a curve does, its two ends to drag, and nothing is stored yet.
     await expect(layout.announcement).toHaveText('Line drawn. 10 tables. Enter places it.');
     await expect(layout.rowPoints).toHaveCount(2);
     await expect(layout.rowTables).toHaveCount(10);
@@ -201,14 +169,12 @@ test.describe('Rows fill a hall', () => {
 
     let tables = await stored(request, seeded.marketId);
     expect(tables).toHaveLength(10);
-    // Centred on the line.
     expect(Math.abs(tables[0].xMm - 2915)).toBeLessThan(2 * A_PIXEL_MM);
     expect(Math.abs(tables[0].yMm - 3000)).toBeLessThan(2 * A_PIXEL_MM);
     for (const step of steps(tables)) expect(step).toBeCloseTo(1830, 1);
     expect(leastSeparation(tables)).toBeGreaterThanOrEqual(-0.05);
     expect(new Set(tables.map((table) => table.rotation))).toEqual(new Set([0]));
 
-    // The same drag with a gap: nine, each 300 mm from the next.
     await layout.rowGap.fill('30');
     await layout.saved(() =>
       dragAndPlace(layout, page, [2000, 8000], [22_000, 8000], {
@@ -237,8 +203,6 @@ test.describe('Rows fill a hall', () => {
   }) => {
     const { layout, seeded } = await open(page, request);
     await standBeside(layout);
-    // A circular wall of 5 m radius about (9, 8) m, clicked clockwise on the page from its east,
-    // Shift held so each point lies on the wall at whatever angle, not on a 15° step.
     const centre = [9000, 8000] as const;
     const onWall = (degrees: number): [number, number] => {
       const turn = (degrees * Math.PI) / 180;
@@ -249,15 +213,11 @@ test.describe('Rows fill a hall', () => {
     await layout.clickAt(onWall(0));
     await expect(layout.rowPoints).toHaveCount(1);
     await layout.hoverAt(onWall(45));
-    // One point holds no row: what a point at the pointer would add is drawn as ghosts.
     await expect(layout.rowTables).toHaveCount(0);
     await expect(layout.rowCount).toHaveText(/^0 tables \(\d+ with a point here\)$/);
     await layout.clickAt(onWall(45));
     await layout.hoverAt(onWall(90));
     await expect(layout.rowLines).toHaveCount(1);
-    // The row along the two points, and the ghosts of the row a point at the pointer would lay:
-    // those past the second point, and those of the row it moves, as the curve through three
-    // points is not the curve through two.
     const [laid, shown] = (await layout.rowCount.textContent())!.match(/\d+/g)!.map(Number);
     expect(laid).toBeGreaterThanOrEqual(1);
     expect(shown).toBeGreaterThan(laid);
@@ -266,11 +226,9 @@ test.describe('Rows fill a hall', () => {
     expect(ghosts).toBeGreaterThanOrEqual(shown - laid);
     expect(ghosts).toBeLessThanOrEqual(shown);
 
-    // Nothing of the path is the layout's until it is placed.
     await expect(layout.tables).toHaveCount(0);
     await expect(layout.undo).toBeDisabled();
 
-    // The double-click lays the third point where the pointer is, and places the row through it.
     await layout.saved(() => layout.doubleClickAt(onWall(90)));
     await page.keyboard.up('Shift');
     await expect(layout.tables).toHaveCount(shown);
@@ -283,15 +241,12 @@ test.describe('Rows fill a hall', () => {
     const fromCentre = (point: { xMm: number; yMm: number }) =>
       Math.hypot(point.xMm - centre[0], point.yMm - centre[1]);
     for (const table of tables) {
-      // On the right of the way drawn: inside the wall, no corner past it by more than the
-      // pixel or two the clicks were off.
       for (const corner of tableCorners(table, SIX_FOOT)) {
         expect(fromCentre(corner)).toBeLessThan(5000 + 2 * A_PIXEL_MM);
       }
       expect(fromCentre(table)).toBeLessThan(5000 - 300);
       expect(fromCentre(table)).toBeGreaterThan(5000 - 760 - 2 * A_PIXEL_MM);
     }
-    // Each touches the next, and they run round the wall the way it was clicked.
     for (let i = 1; i < tables.length; i += 1) {
       const apart = separation(
         tableCorners(tables[i - 1], SIX_FOOT),
@@ -301,7 +256,6 @@ test.describe('Rows fill a hall', () => {
     }
     const angles = tables.map((table) => Math.atan2(table.yMm - centre[1], table.xMm - centre[0]));
     expect(angles).toEqual([...angles].sort((a, b) => a - b));
-    // And the map names them in that order.
     await expect(layout.table('Gold row 1, Standard 6 ft')).toBeVisible();
     await expect(layout.table(`Gold row ${shown}, Standard 6 ft`)).toBeVisible();
   });
@@ -316,14 +270,12 @@ test.describe('Rows fill a hall', () => {
     await layout.clickAt([11_000, 3000]);
     await layout.clickAt([11_000, 11_000]);
     await expect(layout.rowPoints).toHaveCount(3);
-    // Two runs: the corner is a corner, not a bend.
     await expect(layout.rowLines).toHaveCount(2);
     await expect(layout.rowCount).toHaveText('7 tables');
 
     await layout.saved(() => page.keyboard.press('Enter'));
     const tables = await stored(request, seeded.marketId);
     expect(tables.map((table) => table.rotation)).toEqual([0, 0, 0, 0, 90, 90, 90]);
-    // Four along the first wall in one line, three down the second in another: no bulge.
     const along = tables.slice(0, 4);
     const down = tables.slice(4);
     expect(new Set(along.map((table) => table.yMm)).size).toBe(1);
@@ -351,7 +303,6 @@ test.describe('Rows fill a hall', () => {
     await layout.clickAt([22_000, 3000]);
     await expect(layout.rowPoints).toHaveCount(2);
     await expect(layout.rowTables).toHaveCount(0);
-    // No count is shown while the path holds none, and what is said of it is the refusal.
     await expect(layout.rowCount).toHaveCount(0);
     await page.keyboard.press('f');
     await expect(layout.announcement).toHaveText(
@@ -362,24 +313,20 @@ test.describe('Rows fill a hall', () => {
     await expect(layout.announcement).toHaveText(
       "Type the gap's width in centimetres, 0 to 1,000.",
     );
-    // The path waits for the field to be mended; nothing was placed or stored.
     await expect(layout.rowPoints).toHaveCount(2);
     await expect(layout.tables).toHaveCount(0);
 
     await layout.rowGap.fill('0');
     await expect(gapError).toHaveCount(0);
     await expect(layout.rowGap).toHaveAttribute('aria-invalid', 'false');
-    // One row has no aisle, so the card shows no Aisle.
     await expect(layout.rowAisle).toHaveCount(0);
     await expect(layout.rowTables).toHaveCount(10);
     await expect(layout.rowCount).toHaveText('10 tables');
-    // Two rows refuse an aisle that is no length.
     await layout.rowRows.fill('2');
     await layout.rowAisle.fill('abc');
     await expect(aisleError).toHaveText("Type the aisle's width in centimetres, 0 to 1,000.");
     await expect(layout.rowTables).toHaveCount(0);
     await expect(layout.rowCount).toHaveCount(0);
-    // Back to one row, the Aisle and what it said go, and the row stands.
     await layout.rowRows.fill('1');
     await expect(layout.rowAisle).toHaveCount(0);
     await expect(aisleError).toHaveCount(0);
@@ -390,15 +337,12 @@ test.describe('Rows fill a hall', () => {
     await expect(aisleError).toHaveCount(0);
     await layout.rowRows.fill('1');
     await expect(layout.rowTables).toHaveCount(10);
-    // Enter from the page, as after the clicks, places the path that waited.
     await layout.rowRows.blur();
     await layout.saved(() => page.keyboard.press('Enter'));
     await expect(layout.announcement).toHaveText('Added Gold row 1 to 10.');
     const placed = await stored(request, seeded.marketId);
     expect(placed).toHaveLength(10);
 
-    // "Row of N…" in the selection card, with the Gap field off the screen, is kept off and says
-    // why under its button.
     await layout.rowGap.fill('-5');
     await layout.toolSelect.click();
     await expect(layout.rowGap).toBeHidden();
@@ -417,7 +361,6 @@ test.describe('Rows fill a hall', () => {
     request,
   }) => {
     const { layout, seeded } = await open(page, request);
-    // Centred, the tables stand on no side: F does nothing, and Flip side is not offered.
     await expect(layout.rowFlip).toHaveCount(0);
     await standBeside(layout);
 
@@ -426,7 +369,6 @@ test.describe('Rows fill a hall', () => {
     const before = (await layout.rowTables.first().boundingBox())!;
     await page.keyboard.press('f');
     await expect(layout.announcement).toHaveText('Tables on the left of the line. 4 tables.');
-    // The row shown has crossed the line.
     const after = (await layout.rowTables.first().boundingBox())!;
     expect(after.y).toBeLessThan(before.y - 5);
     await layout.saved(() => page.keyboard.press('Enter'));
@@ -434,7 +376,6 @@ test.describe('Rows fill a hall', () => {
     expect(tables).toHaveLength(4);
     for (const table of tables) expect(Math.abs(table.yMm - 3620)).toBeLessThan(2 * A_PIXEL_MM);
 
-    // The button swaps it back, and the side is kept for the next row.
     await layout.rowFlip.click();
     await expect(layout.announcement).toHaveText('Tables on the right of the line.');
     await layout.saved(() => dragAndPlace(layout, page, [3000, 8000], [11_000, 8000]));
@@ -443,7 +384,6 @@ test.describe('Rows fill a hall', () => {
     for (const table of tables) expect(Math.abs(table.yMm - 8380)).toBeLessThan(2 * A_PIXEL_MM);
 
     await layout.rowCentred.check();
-    // Centred, the tables stand on no side, and Flip side goes.
     await expect(layout.rowFlip).toHaveCount(0);
     await layout.saved(() => dragAndPlace(layout, page, [3000, 12_000], [11_000, 12_000]));
     tables = (await stored(request, seeded.marketId)).slice(8);
@@ -477,7 +417,6 @@ test.describe('Rows fill a hall', () => {
         expect(separation(tableCorners(table, SIX_FOOT), other)).toBeGreaterThanOrEqual(-0.05);
       }
     }
-    // It went on past both: tables stand before the table, between the two and after the zone.
     expect(row.some((table) => table.xMm < 7000)).toBe(true);
     expect(row.some((table) => table.xMm > 9000 && table.xMm < 14_000)).toBe(true);
     expect(row.some((table) => table.xMm > 16_000)).toBe(true);
@@ -493,10 +432,8 @@ test.describe('Rows fill a hall', () => {
     ]);
 
     await standBeside(layout);
-    // Drawn from the east: the first of the row is its easternmost.
     await layout.saved(() => dragAndPlace(layout, page, [22_000, 3000], [2000, 3000]));
     await expect(layout.announcement).toHaveText('Added Gold row 3 to 12.');
-    // V for Select, whose card, in the tool's place, reads what was placed, selected.
     await page.keyboard.press('v');
     await expect(layout.selectionTitle).toHaveText('10 tables selected');
     await expect(layout.selectionCounts).toHaveText('10 in Gold row');
@@ -509,14 +446,11 @@ test.describe('Rows fill a hall', () => {
     expect(row.map((table) => table.number)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const xs = row.map((table) => table.xMm);
     expect(xs).toEqual([...xs].sort((a, b) => b - a));
-    // Drawn westward, its right is up the page.
     for (const table of row) expect(Math.abs(table.yMm - 2620)).toBeLessThan(2 * A_PIXEL_MM);
     const third = await layout.table('Gold row 3, Standard 6 ft').boundingBox();
     const twelfth = await layout.table('Gold row 12, Standard 6 ft').boundingBox();
     expect(third!.x).toBeGreaterThan(twelfth!.x);
 
-    // Backspace is the path's key while Row of tables is on: with no point to take it takes
-    // nothing, and never the row just placed, selected as it is.
     await page.keyboard.press('w');
     await layout.hoverAt([12_000, 9000]);
     await page.keyboard.press('Backspace');
@@ -536,7 +470,6 @@ test.describe('Rows fill a hall', () => {
     request,
   }) => {
     const { layout, seeded } = await open(page, request);
-    // A row placed first, so the layout has a change of its own to undo.
     await layout.saved(() => dragAndPlace(layout, page, [2000, 18_000], [9000, 18_000]));
     await expect(layout.tables).toHaveCount(3);
 
@@ -550,12 +483,10 @@ test.describe('Rows fill a hall', () => {
     await layout.clickAt([13_000, 4000]);
     await expect(layout.rowCount).toHaveText('5 tables');
 
-    // The last point dragged east: the row grows with it.
     await layout.drag([13_000, 4000], [20_000, 4000]);
     await expect(layout.rowPoints).toHaveCount(3);
     await expect(layout.rowCount).toHaveText('9 tables');
 
-    // Backspace and Ctrl+Z each take the last point; the placed row stays.
     await page.keyboard.press('Backspace');
     await expect(layout.rowPoints).toHaveCount(2);
     await expect(layout.announcement).toHaveText('Point 3 taken back. 2 tables.');
@@ -569,7 +500,6 @@ test.describe('Rows fill a hall', () => {
     await expect(layout.rowPreview).toHaveCount(0);
     await expect(layout.announcement).toHaveText('Row dropped. No table was added.');
 
-    // Another tool drops a path too.
     await layout.clickAt([3000, 4000]);
     await layout.clickAt([8000, 4000]);
     await layout.toolSelect.click();
@@ -577,11 +507,9 @@ test.describe('Rows fill a hall', () => {
     await layout.hoverAt([12_000, 9000]);
     await expect(layout.rowPreview).toHaveCount(0);
 
-    // Nothing of any of it was sent, and the layout holds the first row alone.
     expect(saves).toEqual([]);
     expect(await stored(request, seeded.marketId)).toHaveLength(3);
 
-    // With no path pending, Ctrl+Z is the layout's undo again.
     await layout.saved(() => page.keyboard.press('Control+z'));
     await expect(layout.tables).toHaveCount(0);
   });
@@ -593,7 +521,6 @@ test.describe('Rows fill a hall', () => {
     const { layout, seeded } = await open(page, request);
     await standBeside(layout);
     await layout.tabToTheMap();
-    // The crosshair stands at the middle of the view, on the keys' 10 cm steps.
     await expect(layout.rowCrosshair).toBeVisible();
     await expect(layout.hint).toContainText('The arrow keys move the crosshair');
 
@@ -610,13 +537,11 @@ test.describe('Rows fill a hall', () => {
     await expect(layout.announcement).toHaveText('Point 3 at 19.0 m, 16.2 m. 4 tables.');
     await expect(layout.rowCount).toHaveText('4 tables');
 
-    // A point taken back, and laid again.
     await page.keyboard.press('Backspace');
     await expect(layout.announcement).toHaveText('Point 3 taken back. 2 tables.');
     await page.keyboard.press('Enter');
     await expect(layout.announcement).toHaveText('Point 3 at 19.0 m, 16.2 m. 4 tables.');
 
-    // F swaps the side, and back.
     await page.keyboard.press('f');
     await expect(layout.announcement).toHaveText(/^Tables on the left of the line\. \d+ tables\.$/);
     await page.keyboard.press('f');
@@ -625,16 +550,12 @@ test.describe('Rows fill a hall', () => {
     await layout.saved(() => page.keyboard.press('Control+Enter'));
     await expect(layout.announcement).toHaveText('Added Gold row 1 to 4.');
     await expect(layout.tables).toHaveCount(4);
-    // The map had no table to stop on; now the focus is on the row's first.
     await expect(layout.table('Gold row 1, Standard 6 ft')).toBeFocused();
-    // V for Select, whose card reads the row placed, selected; the focus stays.
     await page.keyboard.press('v');
     await expect(layout.selectionTitle).toHaveText('4 tables selected');
     await page.keyboard.press('w');
     await expect(layout.table('Gold row 1, Standard 6 ft')).toBeFocused();
 
-    // The row a pointer would have placed through the same three points: two along the first
-    // wall, two down the second, inside the corner.
     const tables = await stored(request, seeded.marketId);
     const expected = [
       [15_915, 11_580, 0],
@@ -644,13 +565,11 @@ test.describe('Rows fill a hall', () => {
     ];
     expect(tables).toHaveLength(expected.length);
     tables.forEach((table, index) => {
-      // To a twentieth of a millimetre: the first table past a corner is found by halving.
-      expect(table.xMm).toBeCloseTo(expected[index][0], 1);
-      expect(table.yMm).toBeCloseTo(expected[index][1], 1);
+      expect(table.xMm).toBeCloseTo(expected[index][0], DIGITS_OF_A_PLACE_FOUND_BY_HALVING);
+      expect(table.yMm).toBeCloseTo(expected[index][1], DIGITS_OF_A_PLACE_FOUND_BY_HALVING);
       expect(table.rotation).toBe(expected[index][2]);
     });
 
-    // Escape drops a path begun by keys, with its words.
     await page.keyboard.press('Enter');
     await page.keyboard.press('Escape');
     await expect(layout.announcement).toHaveText('Row dropped. No table was added.');
@@ -661,7 +580,6 @@ test.describe('Rows fill a hall', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // A stage 4 m square in the middle of the hall, and a ring clicked round it 3 m out.
     const centre = [15_000, 11_000] as const;
     const { layout, seeded } = await open(
       page,
@@ -673,20 +591,16 @@ test.describe('Rows fill a hall', () => {
       const turn = (degrees * Math.PI) / 180;
       return [centre[0] + 3000 * Math.cos(turn), centre[1] + 3000 * Math.sin(turn)];
     };
-    // Clicked clockwise on the page, the tables would stand inside: Flip side puts them out.
     await standBeside(layout);
     await layout.rowFlip.click();
-    // Shift held, so each point lies on the ring at whatever angle, not on a 15° step.
     await page.keyboard.down('Shift');
     await layout.clickAt(round(0));
     await layout.clickAt(round(45));
-    // Two points are no shape: the first wears no ring under the pointer.
     await layout.hoverAt(round(0));
     await expect(layout.rowClose).toHaveCount(0);
     for (const degrees of [90, 135, 180, 225, 270, 315]) await layout.clickAt(round(degrees));
     await expect(layout.rowPoints).toHaveCount(8);
 
-    // Over the first point the path is shown as the click would close it.
     await layout.hoverAt(round(0));
     await expect(layout.rowClose).toBeVisible();
     await expect(layout.rowCount).toHaveText('10 tables');
@@ -696,21 +610,16 @@ test.describe('Rows fill a hall', () => {
     await expect(layout.rowClose).toHaveCount(0);
     await expect(layout.rowLines).toHaveCount(1);
     await expect(layout.rowTables).toHaveCount(10);
-    // A closed shape is still only a path: nothing is the layout's, and an open path's choice
-    // is not offered.
     await expect(layout.tables).toHaveCount(0);
     await expect(layout.undo).toBeDisabled();
     await expect(layout.rowSpread).toBeDisabled();
-    // A click on the floor adds no point to it.
     await layout.clickAt([3000, 3000]);
     await expect(layout.rowPoints).toHaveCount(8);
 
-    // The second click on the first point places it: a double-click there closes and places.
     await layout.saved(() => layout.clickAt(round(0)));
     await expect(layout.announcement).toHaveText('Added Gold row 1 to 10.');
     await expect(layout.rowPreview).toHaveCount(0);
     await expect(layout.tables).toHaveCount(10);
-    // V for Select, whose card, in the tool's place, reads what was placed, selected.
     await page.keyboard.press('v');
     await expect(layout.selectionTitle).toHaveText('10 tables selected');
 
@@ -720,15 +629,12 @@ test.describe('Rows fill a hall', () => {
     const fromCentre = (point: { xMm: number; yMm: number }) =>
       Math.hypot(point.xMm - centre[0], point.yMm - centre[1]);
     for (const table of tables) {
-      // Outside the ring, its back against it: no corner inside the circle by more than the
-      // pixel or two the clicks were off, and its middle half a table's depth out.
       for (const corner of tableCorners(table, SIX_FOOT)) {
         expect(fromCentre(corner)).toBeGreaterThan(3000 - 2 * A_PIXEL_MM);
       }
       expect(fromCentre(table)).toBeGreaterThan(3000 + 380 - 2 * A_PIXEL_MM);
       expect(fromCentre(table)).toBeLessThan(3000 + 380 + 2 * A_PIXEL_MM);
     }
-    // Every table as far from the next as the last is from the first, to a millimetre.
     const gaps = tables.map((table, i) =>
       separation(
         tableCorners(table, SIX_FOOT),
@@ -737,14 +643,12 @@ test.describe('Rows fill a hall', () => {
     );
     expect(Math.min(...gaps)).toBeGreaterThan(0);
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
-    // Numbered from the first point clicked, the way it was drawn.
     const angles = tables.map((table) => {
       const turn = Math.atan2(table.yMm - centre[1], table.xMm - centre[0]);
       return turn < 0 ? turn + 2 * Math.PI : turn;
     });
     expect(angles).toEqual([...angles].sort((a, b) => a - b));
 
-    // One Undo takes the ring whole.
     await layout.saved(() => layout.undo.click());
     await expect(layout.tables).toHaveCount(0);
   });
@@ -777,13 +681,11 @@ test.describe('Rows fill a hall', () => {
     for (const step of steps(first)) expect(step).toBeCloseTo(1830, 1);
     for (const step of steps(second)) expect(step).toBeCloseTo(1830, 1);
     second.forEach((table, i) => {
-      // Under its table of the first row, a table's depth and the 120 cm aisle further on.
       expect(table.xMm).toBeCloseTo(first[i].xMm, 1);
       expect(table.yMm - first[i].yMm).toBeCloseTo(760 + 1200, 1);
     });
     expect(leastSeparation(tables)).toBeGreaterThanOrEqual(-0.05);
 
-    // A wider aisle, typed in centimetres, and the rows the other side of the line.
     await layout.rowAisle.fill('200');
     await layout.rowFlip.click();
     await layout.saved(() => dragAndPlace(layout, page, [2000, 16_000], [22_000, 16_000]));
@@ -793,8 +695,6 @@ test.describe('Rows fill a hall', () => {
       expect(table.yMm - tables[i].yMm).toBeCloseTo(-(760 + 2000), 1);
     });
 
-    // One row again, spread evenly to the ends of its 20 m: the last table ends where the drag
-    // did, and the gaps are equal.
     await layout.rowRows.fill('1');
     await layout.rowFlip.click();
     await layout.rowSpread.check();
@@ -819,7 +719,6 @@ test.describe('Rows fill a hall', () => {
     await expect(layout.rowCrosshair).toBeVisible();
     await expect(layout.hint).toContainText('C closes a shape');
 
-    /** Move the crosshair by tenths of a metre: a metre at a time with Shift, then 10 cm. */
     const move = async (acrossDm: number, downDm: number) => {
       for (const [by, back, on] of [
         [acrossDm, 'ArrowLeft', 'ArrowRight'],
@@ -831,8 +730,6 @@ test.describe('Rows fill a hall', () => {
         for (let press = 0; press < Math.abs(by) % 10; press += 1) await page.keyboard.press(key);
       }
     };
-    // Eight points round a circle of 3.05 m about (15.0, 11.3) m, where the crosshair starts,
-    // clockwise on the page from its south-east.
     const points = [
       [28, 12],
       [12, 28],
@@ -846,7 +743,6 @@ test.describe('Rows fill a hall', () => {
     await move(points[0][0], points[0][1]);
     await page.keyboard.press('Enter');
     await expect(layout.announcement).toHaveText('Point 1 at 17.8 m, 12.5 m. No tables yet.');
-    // Fewer than three points are no shape.
     await page.keyboard.press('c');
     await expect(layout.announcement).toHaveText('A shape takes three points or more.');
     for (let i = 1; i < points.length; i += 1) {
@@ -855,7 +751,6 @@ test.describe('Rows fill a hall', () => {
     }
     await expect(layout.rowPoints).toHaveCount(8);
     await expect(layout.announcement).toHaveText(/^Point 8 at 17\.8 m, 10\.1 m\. \d+ tables\.$/);
-    // Drawn this way the tables would stand inside: F puts them outside, closed or open.
     await page.keyboard.press('f');
     await expect(layout.announcement).toHaveText(/^Tables on the left of the line\. \d+ tables\.$/);
 
@@ -864,14 +759,12 @@ test.describe('Rows fill a hall', () => {
     await expect(layout.rowTables).toHaveCount(10);
     await expect(layout.rowLines).toHaveCount(1);
 
-    // Backspace opens it again, its points as they were, and C closes it once more.
     await page.keyboard.press('Backspace');
     await expect(layout.announcement).toHaveText(/^Opened again\. \d+ tables\.$/);
     await expect(layout.rowPoints).toHaveCount(8);
     await page.keyboard.press('c');
     await expect(layout.announcement).toHaveText('Closed. 10 tables.');
 
-    // Enter lays no ninth point on a closed shape: it places the ring.
     await layout.saved(() => page.keyboard.press('Enter'));
     await expect(layout.announcement).toHaveText('Added Gold row 1 to 10.');
     await expect(layout.tables).toHaveCount(10);
@@ -882,8 +775,6 @@ test.describe('Rows fill a hall', () => {
     expect(leastSeparation(tables)).toBeGreaterThanOrEqual(-0.05);
     const radius = Math.hypot(2800, 1200);
     for (const table of tables) {
-      // Outside the circle the points stand on, its back against it: no corner inside it, and
-      // its middle half a table's depth out, to a couple of millimetres.
       const away = (point: { xMm: number; yMm: number }) =>
         Math.hypot(point.xMm - 15_000, point.yMm - 11_300);
       for (const corner of tableCorners(table, SIX_FOOT)) {
@@ -921,13 +812,11 @@ test.describe('Rows fill a hall', () => {
       [8660, 5000, 0],
       [10_490, 5000, 0],
     ]);
-    // The table stays selected, and the button under the focus, so the row goes on again.
     await expect(layout.selectionTitle).toHaveText('Gold row 1');
     await expect(layout.selectionRowAdd).toBeFocused();
   });
 });
 
-/** A table's box on the page, for tables that stand unturned or a quarter turned. */
 function boxOf(table: StoredLayoutTable) {
   const turned = table.rotation === 90;
   const halfWidth = (turned ? SIX_FOOT.depthMm : SIX_FOOT.widthMm) / 2;
@@ -940,7 +829,6 @@ function boxOf(table: StoredLayoutTable) {
   };
 }
 
-/** The tables by the row they stand in, from the top, each row from the left. */
 function rowsOf(tables: StoredLayoutTable[]): StoredLayoutTable[][] {
   const rows = new Map<number, StoredLayoutTable[]>();
   for (const table of tables) {
@@ -954,8 +842,6 @@ function rowsOf(tables: StoredLayoutTable[]): StoredLayoutTable[][] {
 
 const PLACE_TABLES = '**/floorplans/place-tables';
 
-/** Places along a circle about a centre, in millimetres, from one angle to another, the angle
- *  growing clockwise on the page: what a hand drawing the arc passes through. */
 function alongArc(
   centre: readonly [number, number],
   radius: number,
@@ -982,22 +868,11 @@ const HINT_DRAWN_PATH =
   'Drag a point to adjust the line. Enter places the row; Escape or a right-click drops it, and ' +
   'Backspace takes its last point back.';
 
-/**
- * A row's line drawn by hand (T257 ticket 15): with Row of tables on, a press and a drag draw the
- * line. A nearly straight drag, or any with Shift held, is a straight row, its two ends a pending
- * path on release; any other is smoothed on release into a pending path of a few points, a loop
- * where it came back to its start; either is adjusted by its points and placed by Enter (T422,
- * item 17). The map is about 50 mm to the
- * pixel here, so a quarter of a 5 m circle is some 160 px of stroke and fits to three points.
- */
 test.describe('A row is drawn by hand', () => {
-  /** A wall of 5 m radius about (9, 8) m: its quarter from the east to the south, drawn
-   *  clockwise on the page, so the tables stand inside it. */
   const centre = [9000, 8000] as const;
   const quarter = () => alongArc(centre, 5000, 0, 90, 40);
   const fromCentre = (point: { xMm: number; yMm: number }) =>
     Math.hypot(point.xMm - centre[0], point.yMm - centre[1]);
-  /** How many places the line the preview draws goes through: two for a straight row. */
   const linePlaces = async (layout: LayoutPage) =>
     ((await layout.rowLines.first().getAttribute('points')) ?? '').trim().split(/\s+/).length;
   const saves = (page: Page) => {
@@ -1014,11 +889,11 @@ test.describe('A row is drawn by hand', () => {
   }) => {
     const { layout, seeded } = await open(page, request);
     const { scale } = await layout.onScreen([0, 0]);
-    // About 400 px along the hall from (4, 6) m, and no further than 12 tables' width so it ends
-    // inside the 30 m hall at any zoom; half a table past a whole number of them, so a pixel
-    // either way holds the count; bowed 8 px to the south at its middle.
-    const tablesLong = Math.min(Math.floor(400 / scale / SIX_FOOT.widthMm), 12);
-    const chord = (tablesLong + 0.5) * SIX_FOOT.widthMm;
+    const tablesLong = Math.min(
+      Math.floor(400 / scale / SIX_FOOT.widthMm),
+      MOST_TABLES_INSIDE_THE_HALL,
+    );
+    const chord = (tablesLong + SPARE_TABLE_THAT_ABSORBS_A_PIXEL) * SIX_FOOT.widthMm;
     const bow = 8 / scale;
     const places = Array.from({ length: 41 }, (_, i): [number, number] => {
       const t = i / 40;
@@ -1028,13 +903,11 @@ test.describe('A row is drawn by hand', () => {
 
     await layout.drawThrough(places, {
       hold: async () => {
-        // Shown straight while the button is down: the line between the press and the pointer.
         await expect(layout.rowCount).toHaveText(`${count} tables`);
         expect(await linePlaces(layout)).toBe(2);
         await expect(layout.rowPoints).toHaveCount(0);
       },
     });
-    // Let go, its two ends wait for Enter.
     await expect(layout.announcement).toHaveText(`Line drawn. ${count} tables. Enter places it.`);
     await expect(layout.rowPoints).toHaveCount(2);
     await expect(layout.hint).toHaveText(HINT_DRAWN_PATH);
@@ -1045,7 +918,6 @@ test.describe('A row is drawn by hand', () => {
 
     const tables = await stored(request, seeded.marketId);
     expect(tables).toHaveLength(count);
-    // One line: no table turned, each a table's width from the last, centred on the line drawn.
     expect(new Set(tables.map((table) => table.rotation))).toEqual(new Set([0]));
     for (const step of steps(tables)) expect(step).toBeCloseTo(1830, 1);
     for (const table of tables) expect(Math.abs(table.yMm - 6000)).toBeLessThan(2 * A_PIXEL_MM);
@@ -1063,8 +935,6 @@ test.describe('A row is drawn by hand', () => {
     const places = quarter();
     await layout.drawThrough(places, {
       hold: async () => {
-        // The row follows the line while the button is down, its count at the pointer, and the
-        // line has no points yet.
         await expect(layout.hint).toHaveText(HINT_STROKE_IN_HAND);
         await expect(layout.rowCount).toHaveText('3 tables');
         await expect(layout.rowTables).toHaveCount(3);
@@ -1074,8 +944,6 @@ test.describe('A row is drawn by hand', () => {
       },
     });
 
-    // Let go, it is smoothed into a path that waits: three points, said, with its count at its
-    // end.
     await expect(layout.rowPoints).toHaveCount(3);
     await expect(layout.announcement).toHaveText(
       'Curve drawn through 3 points. 3 tables. Enter places it.',
@@ -1088,7 +956,6 @@ test.describe('A row is drawn by hand', () => {
     expect(Math.abs(chip.x - end.x)).toBeLessThan(40);
     expect(Math.abs(chip.y - end.y)).toBeLessThan(40);
 
-    // Nothing of it is the layout's.
     await expect(layout.tables).toHaveCount(0);
     await expect(layout.undo).toBeDisabled();
     expect(sent).toEqual([]);
@@ -1098,24 +965,19 @@ test.describe('A row is drawn by hand', () => {
     await expect(layout.rowPreview).toHaveCount(0);
     await expect(layout.announcement).toHaveText('Added Gold row 1 to 3.');
     await expect(layout.hint).toHaveText(HINT_NOTHING_PENDING);
-    // V for Select, whose card, in the tool's place, reads what was placed, selected.
     await page.keyboard.press('v');
     await expect(layout.selectionTitle).toHaveText('3 tables selected');
 
     const tables = await stored(request, seeded.marketId);
     expect(tables).toHaveLength(3);
-    // No two overlap, to a twentieth of a millimetre.
     expect(leastSeparation(tables)).toBeGreaterThanOrEqual(-0.05);
     for (const table of tables) {
-      // Beside the circle, inside it: no corner past it, and each middle about half a table's
-      // depth in, by no more than the line settled when it was let go.
       for (const corner of tableCorners(table, SIX_FOOT)) {
         expect(fromCentre(corner)).toBeLessThan(5000 + 200);
       }
       expect(fromCentre(table)).toBeLessThan(5000 - 300);
       expect(fromCentre(table)).toBeGreaterThan(5000 - 760 - 200);
     }
-    // Round the wall the way it was drawn.
     const angles = tables.map((table) => Math.atan2(table.yMm - centre[1], table.xMm - centre[0]));
     expect(angles).toEqual([...angles].sort((a, b) => a - b));
 
@@ -1131,7 +993,6 @@ test.describe('A row is drawn by hand', () => {
     const { layout, seeded } = await open(page, request);
     const sent = saves(page);
 
-    // A press and a curved drag, the button still down.
     const from = await layout.onScreen([4000, 6000]);
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
@@ -1145,14 +1006,11 @@ test.describe('A row is drawn by hand', () => {
     }
     await expect(layout.rowTables.first()).toBeVisible();
 
-    // The view holds still under the drag in hand: neither + nor 0 changes its zoom.
     const zoom = await layout.zoom.textContent();
     await page.keyboard.press('+');
     await page.keyboard.press('0');
     await expect(layout.zoom).toHaveText(zoom!);
 
-    // Select chosen by keys under it: the line goes with Row of tables, and the rest of the drag
-    // and its release draw and place nothing.
     await layout.toolSelect.focus();
     await page.keyboard.press('Enter');
     await expect(layout.toolSelect).toHaveAttribute('aria-pressed', 'true');
@@ -1161,7 +1019,6 @@ test.describe('A row is drawn by hand', () => {
     await page.mouse.up();
     await expect(layout.rowTables).toHaveCount(0);
 
-    // Back on Row of tables nothing of it is pending, and nothing was placed or sent.
     await layout.toolRow.click();
     await layout.hoverAt([22_000, 16_000]);
     await expect(layout.rowPoints).toHaveCount(0);
@@ -1183,7 +1040,6 @@ test.describe('A row is drawn by hand', () => {
       layout.rowTables.evaluateAll((all) => all.map((one) => one.getAttribute('transform')));
     const before = await tablesShown();
 
-    // A click on the floor, and a drag over it, add no point and move nothing.
     await layout.clickAt([20_000, 16_000]);
     await layout.drag([20_000, 16_000], [24_000, 18_000]);
     await layout.hoverAt([22_000, 5000]);
@@ -1191,7 +1047,6 @@ test.describe('A row is drawn by hand', () => {
     expect(await tablesShown()).toEqual(before);
     await expect(layout.hint).toHaveText(HINT_DRAWN_PATH);
 
-    // Its middle point dragged 1 m outward: the row goes with it.
     const { scale } = await layout.onScreen([0, 0]);
     const middle = (await layout.rowPoints.nth(1).boundingBox())!;
     const from = { x: middle.x + middle.width / 2, y: middle.y + middle.height / 2 };
@@ -1208,8 +1063,6 @@ test.describe('A row is drawn by hand', () => {
     expect(await tablesShown()).not.toEqual(before);
     await expect(layout.rowTables.first()).toBeVisible();
 
-    // Its first point wears the ring under the pointer, since a click there would close the
-    // path; dragged, it is a point being moved, and the path is shown open as it is.
     const first = (await layout.rowPoints.first().boundingBox())!;
     const press = { x: first.x + first.width / 2, y: first.y + first.height / 2 };
     await page.mouse.move(press.x + 3, press.y, { steps: 2 });
@@ -1224,7 +1077,6 @@ test.describe('A row is drawn by hand', () => {
     await layout.hoverAt([22_000, 5000]);
     await expect(layout.rowClose).toHaveCount(0);
 
-    // Backspace takes its last point, and the next: the layout's own undo is left alone.
     await page.keyboard.press('Backspace');
     await expect(layout.rowPoints).toHaveCount(2);
     await expect(layout.announcement).toHaveText(/^Point 3 taken back\. /);
@@ -1232,8 +1084,6 @@ test.describe('A row is drawn by hand', () => {
     await page.keyboard.press('Backspace');
     await expect(layout.rowPoints).toHaveCount(1);
 
-    // Taken back to one point it is a clicked path: the pointer has it, what a point there would
-    // add drawn as ghosts, and a click lays a second point.
     await expect(layout.hint).toHaveText(HINT_CLICKED_PATH);
     await layout.hoverAt([20_000, 8000]);
     await expect(layout.rowCount).toHaveText(/^0 tables \(\d+ with a point here\)$/);
@@ -1241,13 +1091,11 @@ test.describe('A row is drawn by hand', () => {
     await layout.clickAt([20_000, 8000]);
     await expect(layout.rowPoints).toHaveCount(2);
 
-    // Escape drops it, with no table added and nothing sent.
     await page.keyboard.press('Escape');
     await expect(layout.rowPreview).toHaveCount(0);
     await expect(layout.announcement).toHaveText('Row dropped. No table was added.');
     await expect(layout.hint).toHaveText(HINT_NOTHING_PENDING);
 
-    // And a drawn one whole: Escape again.
     await layout.drawThrough(quarter());
     await expect(layout.rowPoints).toHaveCount(3);
     await page.keyboard.press('Escape');
@@ -1265,7 +1113,6 @@ test.describe('A row is drawn by hand', () => {
     await standBeside(layout);
     const places = quarter();
 
-    // Shift pressed and let go under the button, the pointer still.
     await layout.drawThrough(places, {
       hold: async () => {
         expect(await linePlaces(layout)).toBeGreaterThan(20);
@@ -1273,7 +1120,6 @@ test.describe('A row is drawn by hand', () => {
         await expect.poll(() => linePlaces(layout)).toBe(2);
         await page.keyboard.up('Shift');
         await expect.poll(() => linePlaces(layout)).toBeGreaterThan(20);
-        // Escape with the button down drops the line: letting go then places nothing.
         await page.keyboard.press('Escape');
         await expect(layout.rowPreview).toHaveCount(0);
       },
@@ -1282,8 +1128,6 @@ test.describe('A row is drawn by hand', () => {
     await expect(layout.tables).toHaveCount(0);
     await expect(layout.undo).toBeDisabled();
 
-    // Held through the whole drag: a straight row from the press to the release, waiting for
-    // Enter.
     await layout.drawThrough(places, {
       key: 'Shift',
       hold: async () => {
@@ -1297,12 +1141,9 @@ test.describe('A row is drawn by hand', () => {
     await expect(layout.announcement).toHaveText('Added Gold row 1 to 3.');
     const tables = await stored(request, seeded.marketId);
     expect(tables).toHaveLength(3);
-    // From (14, 8) m to (9, 13) m: every table turned the one way, along that line, 1830 mm from
-    // the last, with its back on it.
     expect(new Set(tables.map((table) => table.rotation))).toEqual(new Set([315]));
     for (const step of steps(tables)) expect(step).toBeCloseTo(1830, 1);
     for (const table of tables) {
-      // The line is x + y = 22 000: a middle stands half a table's depth off it.
       const off = Math.abs(table.xMm + table.yMm - 22_000) / Math.SQRT2;
       expect(Math.abs(off - 380)).toBeLessThan(2 * A_PIXEL_MM);
     }
@@ -1312,9 +1153,6 @@ test.describe('A row is drawn by hand', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // A stage 4 m square in the middle of the hall, and a ring drawn round it 4 m out, well
-    // clear of its corners: smoothed, a ring that small on the screen stands a pixel or two
-    // inside the hand's.
     const stage = [15_000, 11_000] as const;
     const { layout, seeded } = await open(
       page,
@@ -1322,14 +1160,12 @@ test.describe('A row is drawn by hand', () => {
       [],
       [{ label: 'Stage', box: [13_000, 9000, 4000, 4000] }],
     );
-    // Drawn clockwise on the page the tables would stand inside: Flip side puts them out.
     await standBeside(layout);
     await layout.rowFlip.click();
     const ring = alongArc(stage, 4000, 0, 360, 72);
 
     await layout.drawThrough(ring, {
       hold: async () => {
-        // Back where it began, it is shown closed before it is let go.
         await expect(layout.rowClose).toBeVisible();
         await expect(layout.rowPoints).toHaveCount(0);
         await expect(layout.rowCount).toHaveText('13 tables');
@@ -1342,7 +1178,6 @@ test.describe('A row is drawn by hand', () => {
       'Loop drawn through 8 points. 13 tables. Enter places it.',
     );
     await expect(layout.hint).toHaveText(HINT_DRAWN_PATH);
-    // A loop is a closed shape: an open path's choice is not offered, and nothing is stored.
     await expect(layout.rowSpread).toBeDisabled();
     await expect(layout.tables).toHaveCount(0);
 
@@ -1356,13 +1191,11 @@ test.describe('A row is drawn by hand', () => {
     const fromStage = (point: { xMm: number; yMm: number }) =>
       Math.hypot(point.xMm - stage[0], point.yMm - stage[1]);
     for (const table of tables) {
-      // Outside the ring, clear of the stage, its back against the line as it settled.
       for (const corner of tableCorners(table, SIX_FOOT)) {
         expect(fromStage(corner)).toBeGreaterThan(4000 - 300);
       }
       expect(fromStage(table)).toBeLessThan(4000 + 380 + 200);
     }
-    // Every table as far from the next as the last is from the first, to a millimetre.
     const gaps = tables.map((table, i) =>
       separation(
         tableCorners(table, SIX_FOOT),
@@ -1387,7 +1220,6 @@ test.describe('A row is drawn by hand', () => {
     ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
     const finger = (at: { x: number; y: number }) => ({ x: at.x, y: at.y, id: 0 });
 
-    // One finger draws the line; a second makes it a pinch.
     await touch('touchStart', [finger(places[0])]);
     for (const at of places.slice(1)) await touch('touchMove', [finger(at)]);
     await expect(layout.rowCount).toHaveText('3 tables');
@@ -1399,7 +1231,6 @@ test.describe('A row is drawn by hand', () => {
     await expect(layout.rowPreview).toHaveCount(0);
     await expect(layout.hint).toHaveText(HINT_NOTHING_PENDING);
 
-    // A touch cancelled under the line.
     await touch('touchStart', [finger(places[0])]);
     for (const at of places.slice(1)) await touch('touchMove', [finger(at)]);
     await expect(layout.rowCount).toHaveText('3 tables');
@@ -1429,10 +1260,8 @@ test.describe('A row is drawn by hand', () => {
       },
     });
     await expect(layout.hint).toHaveText(HINT_DRAWN_PATH);
-    // The keys' own hint is as it was.
     await layout.tabToTheMap();
     await expect(layout.hint).toContainText('The arrow keys move the crosshair');
-    // And with the crosshair on the map, Enter places the drawn path and lays no point on it.
     await layout.saved(() => page.keyboard.press('Enter'));
     await expect(layout.announcement).toHaveText('Added Gold row 1 to 3.');
     await expect(layout.tables).toHaveCount(3);
@@ -1449,12 +1278,10 @@ test.describe('Areas fill a hall', () => {
 
     await layout.drag([2000, 3000], [22_000, 15_000], {
       hold: async () => {
-        // The box as it is drawn, while the button is down.
         await expect(layout.fillArea).toBeVisible();
       },
     });
     await expect(layout.fillDialog).toBeVisible();
-    // The pointer is put within a few centimetres of the places asked for.
     await expect(layout.fillAreaText).toHaveText(
       /^Area: A box (19\.9|20\.0|20\.1) m by (11\.9|12\.0|12\.1) m$/,
     );
@@ -1464,7 +1291,6 @@ test.describe('Areas fill a hall', () => {
     await expect(layout.fillAisle).toHaveValue('120');
     await expect(layout.fillInView).not.toBeChecked();
 
-    // The placement held, so what the dialog says while it runs can be read.
     let release = () => {};
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -1489,7 +1315,6 @@ test.describe('Areas fill a hall', () => {
     await expect(layout.announcement).toHaveText('Placed 30.');
     await expect(layout.tables).toHaveCount(30);
     await expect(layout.fillPreview).toHaveCount(0);
-    // V for Select, whose card, in the tool's place, reads what was placed, selected.
     await page.keyboard.press('v');
     await expect(layout.selectionTitle).toHaveText('30 tables selected');
 
@@ -1507,8 +1332,6 @@ test.describe('Areas fill a hall', () => {
       expect(box.top).toBeGreaterThanOrEqual(3000 - 2 * A_PIXEL_MM);
       expect(box.bottom).toBeLessThanOrEqual(15_000 + 2 * A_PIXEL_MM);
     }
-    // Three rows of ten, each row's tables touching and the rows an aisle apart; numbered in
-    // reading order, so each row holds the next ten numbers from its left.
     const rows = rowsOf(tables);
     expect(rows.map((row) => row.length)).toEqual([10, 10, 10]);
     rows.forEach((row, at) => {
@@ -1521,7 +1344,6 @@ test.describe('Areas fill a hall', () => {
     expect(rows[2][0].yMm - rows[1][0].yMm).toBeCloseTo(760 + 1200, 1);
     expect(leastSeparation(tables)).toBeGreaterThanOrEqual(-0.05);
 
-    // One change: one Undo takes all thirty, and the status line with them.
     await layout.saved(() => layout.undo.click());
     await expect(layout.tables).toHaveCount(0);
     await expect(layout.status).toHaveCount(0);
@@ -1536,7 +1358,6 @@ test.describe('Areas fill a hall', () => {
   }) => {
     const { layout, seeded } = await open(page, request, [], [], 'fill');
 
-    // 6 m by 12 m, rows down: three columns (0, 1.96 m and 3.92 m across) of six tables each.
     await layout.drag([2000, 3000], [8000, 15_000]);
     await layout.fillFitChoice.check();
     await expect(layout.fillCount).toBeDisabled();
@@ -1551,7 +1372,6 @@ test.describe('Areas fill a hall', () => {
     );
     expect(leastSeparation(tables)).toBeGreaterThanOrEqual(-0.05);
 
-    // The dialog kept what was chosen. 12 m by 6 m across holds three rows of six: 18 of 30.
     await layout.drag([12_000, 3000], [24_000, 9000]);
     await expect(layout.fillFitChoice).toBeChecked();
     await expect(layout.fillDirection).toHaveValue('down');
@@ -1566,14 +1386,12 @@ test.describe('Areas fill a hall', () => {
     );
     expect(rowsOf(tables).map((row) => row.length)).toEqual([6, 6, 6]);
 
-    // A box no table fits in changes nothing, and says so.
     await layout.drag([26_000, 18_000], [27_000, 18_500]);
     await layout.fillSubmit.click();
     await expect(layout.fillDialog).toBeHidden();
     await expect(layout.status).toHaveText('No table fits in that area.');
     await expect(layout.tables).toHaveCount(36);
 
-    // A drag along one line is no box: no dialog, and the same sentence.
     await layout.saved(() => layout.undo.click());
     await expect(layout.status).toHaveCount(0);
     await layout.drag([12_000, 14_000], [24_000, 14_000]);
@@ -1610,7 +1428,6 @@ test.describe('Areas fill a hall', () => {
       expect(separation(corners, table)).toBeGreaterThanOrEqual(1200 - 0.05);
       expect(separation(corners, zone)).toBeGreaterThanOrEqual(-0.05);
     }
-    // Tables stand on both sides of the zone, and the first row past it starts at its edge.
     expect(filled.some((one) => one.xMm < 15_000)).toBe(true);
     const past = filled.filter((one) => one.xMm > 17_000);
     expect(past.length).toBeGreaterThan(0);
@@ -1634,9 +1451,7 @@ test.describe('Areas fill a hall', () => {
 
     for (const corner of corners) await layout.clickAt(corner);
     await expect(layout.fillPoints).toHaveCount(6);
-    // Nothing of a shape being drawn is the layout's.
     await expect(layout.undo).toBeDisabled();
-    // The first corner wears a ring while a click on it would close the shape.
     await layout.hoverAt(corners[0]);
     await expect(layout.fillClose).toBeVisible();
     await layout.clickAt(corners[0]);
@@ -1645,7 +1460,6 @@ test.describe('Areas fill a hall', () => {
     await expect(layout.fillAreaText).toHaveText('Area: A shape of 6 corners');
     await layout.fillFitChoice.check();
     await layout.saved(() => layout.fillSubmit.click());
-    // Two rows of six across the L's top, and four of two down its arm.
     await expect(layout.status).toHaveText('Placed 20.');
 
     const tables = await stored(request, seeded.marketId);
@@ -1656,7 +1470,6 @@ test.describe('Areas fill a hall', () => {
       expect(box.left).toBeGreaterThanOrEqual(2000 - slack);
       expect(box.top).toBeGreaterThanOrEqual(2000 - slack);
       expect(box.bottom).toBeLessThanOrEqual(14_000 + slack);
-      // Inside the top of the L, or inside its arm: never in the corner the L leaves out.
       const inTheTop = box.bottom <= 6000 + slack && box.right <= 14_000 + slack;
       const inTheArm = box.right <= 6000 + slack;
       expect(inTheTop || inTheArm, `table ${table.number} at ${table.xMm}, ${table.yMm}`).toBe(
@@ -1674,7 +1487,6 @@ test.describe('Areas fill a hall', () => {
     const crosses =
       "This shape's sides cross. Move a corner, or take one back, so that they do not.";
 
-    // A bow tie: the third and fourth corners are the wrong way round.
     for (const corner of [
       [4000, 4000],
       [16_000, 4000],
@@ -1695,7 +1507,6 @@ test.describe('Areas fill a hall', () => {
     await expect(layout.fillDialog).toBeHidden();
     await expect(layout.fillPoints).toHaveCount(4);
 
-    // The fourth corner dragged past the third, and the third to where the fourth was.
     await layout.drag([16_000, 12_000], [16_000, 14_000]);
     await layout.drag([4000, 12_000], [16_000, 11_000]);
     await layout.drag([16_000, 14_000], [4000, 12_000]);
@@ -1706,7 +1517,6 @@ test.describe('Areas fill a hall', () => {
     await expect(layout.fillDialog).toBeVisible();
     await expect(layout.fillAreaText).toHaveText('Area: A shape of 4 corners');
 
-    // Cancel gives the corners back, to be moved; Backspace takes one, and Escape drops the rest.
     await layout.fillCancel.click();
     await expect(layout.fillDialog).toBeHidden();
     await expect(layout.fillPoints).toHaveCount(4);
@@ -1719,7 +1529,6 @@ test.describe('Areas fill a hall', () => {
     await expect(layout.tables).toHaveCount(0);
     expect(await stored(request, seeded.marketId)).toHaveLength(0);
 
-    // The server refuses a crossing shape too, with its sentence.
     const refused = await request.post(`${BACKEND_URL}/floorplans/place-tables`, {
       data: {
         market_id: seeded.marketId,
@@ -1749,7 +1558,6 @@ test.describe('Areas fill a hall', () => {
   }) => {
     const { layout, seeded } = await open(page, request, [], [], 'fill');
 
-    // The crosshair begins at the middle of the view, on the keys' 10 cm steps.
     await layout.tabToTheMap();
     await expect(layout.fillCrosshair).toBeVisible();
     await expect(layout.hint).toContainText('Enter lays a corner of the area');
@@ -1771,8 +1579,6 @@ test.describe('Areas fill a hall', () => {
     await expect(layout.fillPoints).toHaveCount(3);
     await expect(layout.undo).toBeDisabled();
 
-    // Ctrl+Enter closes the triangle and asks how to fill it, the focus in the dialog; Enter in
-    // a field is Fill.
     await page.keyboard.press('Control+Enter');
     await expect(layout.fillDialog).toBeVisible();
     await expect(layout.fillAreaText).toHaveText('Area: A shape of 3 corners');
@@ -1783,14 +1589,12 @@ test.describe('Areas fill a hall', () => {
     await expect(layout.announcement).toHaveText('Placed 3.');
     let tables = await stored(request, seeded.marketId);
     expect(tables).toHaveLength(3);
-    // The triangle's top row, under its top side and inside its sloping one.
     for (const table of tables) {
       expect(table.yMm).toBeCloseTo(11_300 + 380, 1);
       expect(boxOf(table).right).toBeLessThanOrEqual(23_000 + 0.05);
       expect(boxOf(table).left).toBeGreaterThanOrEqual(15_000 + (760 / 5000) * 8000 - 0.05);
     }
 
-    // "Fill what is in view", by keys: the whole hall is in view, less what stands and its aisle.
     await layout.fillView.focus();
     await page.keyboard.press('Enter');
     await expect(layout.fillDialog).toBeVisible();
@@ -1800,7 +1604,6 @@ test.describe('Areas fill a hall', () => {
     await layout.fillFitChoice.check();
     await layout.saved(() => page.keyboard.press('Enter'));
     await expect(layout.status).toHaveText(/^Placed \d+\.$/);
-    // Closed, the dialog gives the focus back to the button that opened it.
     await expect(layout.fillView).toBeFocused();
     tables = await stored(request, seeded.marketId);
     expect(tables.length).toBeGreaterThan(100);
@@ -1815,7 +1618,6 @@ test.describe('Areas fill a hall', () => {
   });
 });
 
-/** The market as the server holds it: its types and its layouts, whole. */
 async function storedPlan(request: APIRequestContext, marketId: string) {
   const read = await request.get(`${BACKEND_URL}/markets/${marketId}`);
   expect(read.ok()).toBe(true);
@@ -1843,7 +1645,6 @@ async function storedPlan(request: APIRequestContext, marketId: string) {
   return market.setupObject;
 }
 
-/** The places of the row's line as the preview draws it, in the hall's millimetres. */
 async function lineThrough(layout: LayoutPage): Promise<{ xMm: number; yMm: number }[]> {
   const points = (await layout.rowLines.first().getAttribute('points')) ?? '';
   return points
@@ -1855,7 +1656,6 @@ async function lineThrough(layout: LayoutPage): Promise<{ xMm: number; yMm: numb
     });
 }
 
-/** Where the preview draws a row's tables or its ghosts, in the hall's millimetres. */
 interface ShownPose {
   xMm: number;
   yMm: number;
@@ -1873,18 +1673,12 @@ async function shownAt(drawn: Locator): Promise<ShownPose[]> {
   });
 }
 
-/** The angle of a line from one place to another, in degrees clockwise from the page's right. */
 const angleOf = (from: { xMm: number; yMm: number }, to: { xMm: number; yMm: number }) =>
   (Math.atan2(to.yMm - from.yMm, to.xMm - from.xMm) * 180) / Math.PI;
 
-/** The floor between each table and the next along a row across the page, in millimetres. */
 const floorBetween = (tables: StoredLayoutTable[]) =>
   tables.slice(1).map((table, i) => table.xMm - tables[i].xMm - SIX_FOOT.widthMm);
 
-/**
- * Rows and fills in groups, a point-to-point row's 15° steps and ghosts, and the right-click (T422,
- * the QC walk of 2026-11-16, items 6, 15, 16, 17 and 19), by the pointer and the keys alone.
- */
 test.describe('Rows and areas in groups, steps and a right-click', () => {
   test('Group tables stands a row in pairs with a spacer between them, says what a field takes, and places by Enter', async ({
     authenticatedPage: page,
@@ -1897,7 +1691,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     await expect(layout.groupSize).toHaveValue('2');
     await expect(layout.groupSpacer).toHaveValue('120');
 
-    // A field that holds no usable number says so under the card, and no row is shown.
     await layout.groupSize.fill('0');
     await expect(layout.groupSizeError).toHaveText('Type how many tables to a group, 1 to 50.');
     await expect(layout.groupSize).toHaveAttribute('aria-invalid', 'true');
@@ -1914,7 +1707,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     await layout.groupSpacer.fill('120');
     await expect(layout.groupSpacerError).toHaveCount(0);
 
-    // Mended, the 20 m line holds four pairs, 1.2 m of floor between each pair and the next.
     await expect(layout.rowTables).toHaveCount(8);
     await expect(layout.rowCount).toHaveText('8 tables');
     await layout.groupSpacer.blur();
@@ -1932,7 +1724,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     request,
   }) => {
     const { layout, seeded } = await open(page, request, [], [], 'fill');
-    // The choice is the row's too: ticked on Fill an area, it is ticked on Row of tables.
     await layout.group.check();
     await layout.groupSpacer.fill('100');
     await layout.toolRow.click();
@@ -1940,7 +1731,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     await expect(layout.groupSpacer).toHaveValue('100');
     await layout.toolFill.click();
 
-    // A box 20 m across with room for two rows: each row in pairs, 1 m between pairs.
     await layout.drag([2000, 3000], [22_000, 6000]);
     await expect(layout.fillDialog).toBeVisible();
     await layout.fillFitChoice.check();
@@ -1952,7 +1742,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     const rows = rowsOf(tables);
     expect(rows).toHaveLength(2);
     for (const row of rows) {
-      // From the box's left edge: 2 m, then pairs of 1.83 m tables with 1 m between pairs.
       expect(Math.abs(row[0].xMm - SIX_FOOT.widthMm / 2 - 2000)).toBeLessThan(2 * A_PIXEL_MM);
       const gaps = floorBetween(row);
       gaps.forEach((gap, i) => expect(gap).toBeCloseTo(i % 2 === 0 ? 0 : 1000, 0));
@@ -1966,25 +1755,21 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
   }) => {
     const { layout, seeded } = await open(page, request);
     const first: [number, number] = [3000, 12_000];
-    // 8 m on and 1.6 m down: 11.3° off the page's axis.
     const off: [number, number] = [11_000, 13_600];
     const offAngle = (Math.atan2(1600, 8000) * 180) / Math.PI;
 
     await layout.clickAt(first);
     await layout.hoverAt(off);
-    // One point: no row yet, only the ghosts a point here would add, and Enter waits.
     await expect(layout.rowTables).toHaveCount(0);
     await expect(layout.rowGhosts.first()).toBeVisible();
     await expect(layout.rowCount).toHaveText(/^0 tables \(\d+ with a point here\)$/);
     await page.keyboard.press('Enter');
     await expect(layout.rowPoints).toHaveCount(1);
     await expect(layout.tables).toHaveCount(0);
-    // The line holds to the 15° step nearest the pointer.
     let [from, to] = [(await lineThrough(layout))[0], (await lineThrough(layout)).at(-1)!];
     expect(Math.abs(from.xMm - first[0])).toBeLessThan(2 * A_PIXEL_MM);
     expect(angleOf(from, to)).toBeCloseTo(15, 3);
 
-    // Shift pressed with no move frees it to the pointer's angle; let go, the step again.
     await page.keyboard.down('Shift');
     await expect
       .poll(async () => angleOf(from, (await lineThrough(layout)).at(-1)!))
@@ -1994,15 +1779,12 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
       .poll(async () => angleOf(from, (await lineThrough(layout)).at(-1)!))
       .toBeCloseTo(15, 3);
 
-    // A click lays the point on the step; on past it, what a point would add is ghosts.
     await layout.clickAt(off);
     await expect(layout.rowPoints).toHaveCount(2);
     await layout.hoverAt([20_000, 15_000]);
     const [laid, withAPoint] = (await layout.rowCount.textContent())!.match(/\d+/g)!.map(Number);
     expect(withAPoint).toBeGreaterThan(laid);
     await expect(layout.rowTables).toHaveCount(laid);
-    // The ghosts are the tables a point there lays where the row has none: those past the second
-    // point, and those of the row it moves, since the bend there is smoothed once it is no end.
     const ghosts = await layout.rowGhosts.count();
     expect(ghosts).toBeGreaterThanOrEqual(withAPoint - laid);
     expect(ghosts).toBeLessThanOrEqual(withAPoint);
@@ -2012,7 +1794,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     const tables = await stored(request, seeded.marketId);
     expect(tables).toHaveLength(laid);
     for (const table of tables) expect(table.rotation).toBeCloseTo(15, 3);
-    // The row ends at the second point: no table stands past it.
     [from, to] = [
       { xMm: first[0], yMm: first[1] },
       { xMm: tables.at(-1)!.xMm, yMm: tables.at(-1)!.yMm },
@@ -2027,11 +1808,9 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     const { layout } = await open(page, request);
     await layout.rowSpread.check();
     await layout.rowSpread.blur();
-    // 10 m between two points: five tables, spread to both ends.
     await layout.clickAt([2000, 6000]);
     await layout.clickAt([12_000, 6000]);
     await expect(layout.rowTables).toHaveCount(5);
-    // The pointer 5 m on: a point there spreads eight tables over the 15 m.
     await layout.hoverAt([17_000, 6000]);
     await expect(layout.rowCount).toHaveText('5 tables (8 with a point here)');
     const laid = await shownAt(layout.rowTables);
@@ -2042,8 +1821,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     await layout.hoverAt([17_000, 6000]);
     await expect(layout.rowCount).toHaveText('8 tables');
     const after = await shownAt(layout.rowTables);
-    // What was drawn is what the click laid: each table is a ghost, or a table of the row that
-    // stays where it was, and each ghost is a table.
     const near = (a: ShownPose, b: ShownPose) =>
       Math.hypot(a.xMm - b.xMm, a.yMm - b.yMm) < 1 && Math.abs(a.rotation - b.rotation) < 0.01;
     for (const table of after) {
@@ -2060,7 +1837,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     request,
   }) => {
     const { layout, seeded } = await open(page, request);
-    // Whether the page let the browser's menu open, read after the map's own handler.
     await page.evaluate(() => {
       const w = window as unknown as { menusRefused: boolean[] };
       w.menusRefused = [];
@@ -2071,7 +1847,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     const menusRefused = () =>
       page.evaluate(() => (window as unknown as { menusRefused: boolean[] }).menusRefused);
 
-    // Two points of a row: the first right-click drops them, Row of tables still on.
     await layout.clickAt([3000, 4000]);
     await layout.clickAt([11_000, 4000]);
     await expect(layout.rowTables.first()).toBeVisible();
@@ -2079,17 +1854,14 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     await expect(layout.rowPreview).toHaveCount(0);
     await expect(layout.toolRow).toHaveAttribute('aria-pressed', 'true');
     await expect(layout.announcement).toHaveText('Row dropped. No table was added.');
-    // A straight line waiting for Enter is dropped the same way.
     await layout.drag([3000, 8000], [15_000, 8000]);
     await expect(layout.rowPoints).toHaveCount(2);
     await layout.rightClickAt([15_000, 12_000]);
     await expect(layout.rowPreview).toHaveCount(0);
     await expect(layout.toolRow).toHaveAttribute('aria-pressed', 'true');
-    // With nothing in hand the next goes to Select.
     await layout.rightClickAt([15_000, 12_000]);
     await expect(layout.toolSelect).toHaveAttribute('aria-pressed', 'true');
 
-    // An area's corners: the same two steps.
     await layout.toolFill.click();
     await layout.clickAt([3000, 14_000]);
     await layout.clickAt([9000, 14_000]);
@@ -2100,7 +1872,6 @@ test.describe('Rows and areas in groups, steps and a right-click', () => {
     await layout.rightClickAt([15_000, 18_000]);
     await expect(layout.toolSelect).toHaveAttribute('aria-pressed', 'true');
 
-    // The card says the way back, and no menu opened over the map; nothing was placed.
     await layout.toolRow.click();
     await expect(layout.toolCard).toContainText('Right-click the map or press Escape for Select.');
     expect(await menusRefused()).toEqual([true, true, true, true, true]);
@@ -2120,7 +1891,6 @@ test.describe('Types and zones shape a hall', () => {
     const layout = new LayoutPage(page);
     await layout.goto(seeded.marketId, seeded.upper.id);
     await expect(layout.tables).toHaveCount(12);
-    // The market's types are set in Layout settings, its dialogs over it.
     await layout.openSettings();
     await expect(layout.typeRow('Standard 6 ft')).toContainText('183 x 76 cm');
     await expect(layout.typeRow('Standard 6 ft')).toContainText('12 tables');
@@ -2135,7 +1905,6 @@ test.describe('Types and zones shape a hall', () => {
     await layout.settingsClose.click();
     await expect(layout.settings).toBeHidden();
 
-    // Offered on the tool's card and in the selection card.
     await layout.toolAdd.click();
     await expect(layout.addType.locator('option', { hasText: 'Square 4 ft' })).toHaveCount(1);
     await layout.toolSelect.click();
@@ -2150,7 +1919,6 @@ test.describe('Types and zones shape a hall', () => {
     await layout.openSettings();
     await expect(layout.typeRow('Square 4 ft')).toContainText('12 tables');
 
-    // A type resized redraws its tables at the new size.
     await layout.chooseForType('Square 4 ft', 'Edit');
     await expect(layout.typeWidth).toHaveValue('122');
     await layout.typeTheType('Square 4 ft', '150', '150');
@@ -2159,7 +1927,6 @@ test.describe('Types and zones shape a hall', () => {
       .poll(() => layout.tableTop('Gold row 1, Square 4 ft').getAttribute('width'))
       .toBe('1500');
 
-    // Kept while tables are of it, with their count; one no table is of goes.
     await layout.chooseForType('Square 4 ft', 'Remove');
     await expect(layout.typesSaid).toHaveText('12 tables are Square 4 ft. Change them first.');
     await expect(layout.typeRows).toHaveCount(2);
@@ -2171,7 +1938,6 @@ test.describe('Types and zones shape a hall', () => {
       'Square 4 ft',
     ]);
 
-    // Saved under a name...
     const venue = `Riverside Hall ${Date.now()}`;
     await layout.typesSave.click();
     await expect(layout.saveTypesDialog).toHaveAccessibleName('Save these types');
@@ -2180,7 +1946,6 @@ test.describe('Types and zones shape a hall', () => {
     await expect(layout.saveTypesDialog).toBeHidden();
     await expect(layout.typesSaid).toHaveText(`Saved these types as ${venue}.`);
 
-    // ...and used in another market, which gains the type it lacks by name.
     const other = await seedLayout(request, BACKEND_URL, TEST_USER.email, TEST_USER.password, {
       metresAcross: 30,
     });
@@ -2217,7 +1982,6 @@ test.describe('Types and zones shape a hall', () => {
     const layout = new LayoutPage(page);
     await layout.goto(seeded.marketId, seeded.upper.id);
     await expect(layout.tables).toHaveCount(1);
-    // The zones are the No-table zone tool's card, shown with it on.
     await expect(layout.zonesCard).toHaveCount(0);
 
     await layout.toolZone.click();
@@ -2226,12 +1990,10 @@ test.describe('Types and zones shape a hall', () => {
     await layout.drag([10_000, 8000], [16_000, 12_000], {
       hold: async () => expect(layout.zoneBox).toBeVisible(),
     });
-    // Drawn, it is a draft until Enter adds it.
     await expect(layout.zoneDraft).toBeVisible();
     await expect(layout.zones).toHaveCount(0);
     await layout.saved(() => page.keyboard.press('Enter'));
     await expect(layout.zoneDraft).toHaveCount(0);
-    // The zone just added is named where it is listed.
     await expect(layout.zoneLabels.first()).toBeFocused();
     await expect(layout.announcement).toHaveText(/^Added a no-table zone 6\.\d m by 4\.\d m\./);
     await layout.saved(async () => {
@@ -2252,7 +2014,6 @@ test.describe('Types and zones shape a hall', () => {
     expect(Math.abs(stored.xMm - 10_000)).toBeLessThan(A_PIXEL_MM);
     expect(Math.abs(stored.widthMm - 6000)).toBeLessThan(2 * A_PIXEL_MM);
 
-    // Dragged onto the middle of the stage, the table is pushed to its nearest edge, off it.
     await page.keyboard.press('v');
     await layout.saved(() => layout.drag([4000, 4000], [13_000, 9_000]));
     const [table] = await storedLayoutTables(request, BACKEND_URL, seeded.marketId);
@@ -2267,11 +2028,9 @@ test.describe('Types and zones shape a hall', () => {
         corner.yMm < stage.top + stored.depthMm - 0.1,
     );
     expect(overStage).toBe(false);
-    // The nearest way off from 1 m inside its top edge is up, just past that edge.
     expect(Math.abs(table.yMm + 380 - stored.yMm)).toBeLessThan(1);
     expect(Math.abs(table.xMm - 13_000)).toBeLessThan(A_PIXEL_MM);
 
-    // Removed, from its row, and the table may stand there again.
     await page.keyboard.press('z');
     await layout.saved(() =>
       layout.zonesCard.getByRole('button', { name: 'Remove Stage', exact: true }).click(),
@@ -2314,14 +2073,12 @@ test.describe('Types and zones shape a hall', () => {
     near(draft.widthMm, 6000);
     near(draft.depthMm, 4000);
 
-    // Moved by its middle: 4 m right and 2 m down.
     await layout.dragFrom(layout.zoneDraftBody, [13_000, 10_000]);
     draft = (await layout.zoneDraftNow())!;
     near(draft.cxMm, 13_000);
     near(draft.cyMm, 10_000);
     near(draft.widthMm, 6000);
 
-    // Sized by its bottom-right corner: its top-left stays at (10 m, 8 m).
     await layout.dragFrom(layout.zoneCorner('1,1'), [17_000, 13_000]);
     draft = (await layout.zoneDraftNow())!;
     near(draft.widthMm, 7000);
@@ -2329,14 +2086,12 @@ test.describe('Types and zones shape a hall', () => {
     near(draft.cxMm - draft.widthMm / 2, 10_000);
     near(draft.cyMm - draft.depthMm / 2, 8000);
 
-    // Its right edge sizes its width alone.
     await layout.dragFrom(layout.zoneEdgeHandle('1,0'), [19_000, 10_500]);
     draft = (await layout.zoneDraftNow())!;
     near(draft.widthMm, 9000);
     near(draft.depthMm, 5000);
     near(draft.cxMm - draft.widthMm / 2, 10_000);
 
-    // Its knob turned a third of the way to the right: 30°, in its steps.
     const centre = { x: draft.cxMm, y: draft.cyMm };
     const toward = (degrees: number): [number, number] => {
       const turn = ((degrees - 90) * Math.PI) / 180;
@@ -2346,12 +2101,10 @@ test.describe('Types and zones shape a hall', () => {
     draft = (await layout.zoneDraftNow())!;
     expect(draft.rotation).toBe(30);
     near(draft.cxMm, centre.x, 1);
-    // By the degree with Shift.
     await layout.dragFrom(layout.zoneTurn, toward(37), true);
     expect((await layout.zoneDraftNow())!.rotation).toBeCloseTo(37, 0);
     await layout.dragFrom(layout.zoneTurn, toward(30));
     expect((await layout.zoneDraftNow())!.rotation).toBe(30);
-    // Its edge, turned with it, sizes along its own side.
     await expect(layout.zoneEdge('1,0')).toHaveCSS('cursor', 'nwse-resize');
     await expect(layout.zones).toHaveCount(0);
     expect(saves).toBe(0);
@@ -2373,7 +2126,6 @@ test.describe('Types and zones shape a hall', () => {
     near(stored.widthMm, 9000);
     near(stored.depthMm, 5000);
 
-    // Another drawn is dropped by a right-click, the tool kept; a second goes to Select.
     await page.keyboard.press('z');
     await layout.drag([22_000, 15_000], [26_000, 18_000]);
     await expect(layout.zoneDraft).toBeVisible();
@@ -2398,7 +2150,6 @@ test.describe('Types and zones shape a hall', () => {
     await layout.drag([6000, 6000], [10_000, 8000]);
     await expect(layout.zoneDraft).toBeVisible();
     let draft = (await layout.zoneDraftNow())!;
-    // Its knob turned to 45°, about its centre.
     const centre = { x: draft.cxMm, y: draft.cyMm };
     const turn = (-45 * Math.PI) / 180;
     await layout.dragFrom(layout.zoneTurn, [
@@ -2407,7 +2158,6 @@ test.describe('Types and zones shape a hall', () => {
     ]);
     expect((await layout.zoneDraftNow())!.rotation).toBe(45);
 
-    // Carried by its middle over the hall's left edge until none of its turned shape is on it.
     await layout.dragFrom(layout.zoneDraftBody, [-3000, 7000]);
     draft = (await layout.zoneDraftNow())!;
     expect(draft.cxMm).toBeLessThan(-2200);
@@ -2419,7 +2169,6 @@ test.describe('Types and zones shape a hall', () => {
     await expect(layout.zones).toHaveCount(0);
     expect((await layout.zoneDraftNow())!.rotation).toBe(45);
 
-    // Moved back on, Enter adds it as it stands turned.
     await layout.dragFrom(layout.zoneDraftBody, [8000, 7000]);
     await layout.saved(() => page.keyboard.press('Enter'));
     await expect(layout.zoneDraft).toHaveCount(0);
@@ -2450,7 +2199,6 @@ test.describe('Types and zones shape a hall', () => {
     await expect(layout.viewMenu).toHaveCount(0);
 
     const before = (await storedPlan(request, seeded.marketId)).floorplans[0];
-    // Given up after its upload, the new image is deleted and the layout keeps the old one.
     await layout.openSettings();
     await layout.replaceImage.click();
     await expect(layout.settings).toBeHidden();
@@ -2458,8 +2206,6 @@ test.describe('Types and zones shape a hall', () => {
     await layout.replaceCancel.click();
     await expect(layout.stage).toBeVisible();
 
-    // Refused as it is taken, the layout stays on its old image and says why; given up then, the
-    // new image is deleted and nothing is left unsaved.
     await layout.openSettings();
     await layout.replaceImage.click();
     const refusedUpload = page.waitForResponse((r) => r.url().includes('/floorplans/upload'));
@@ -2496,7 +2242,6 @@ test.describe('Types and zones shape a hall', () => {
     await layout.replaceImage.click();
     await layout.uploadFileInput.setInputFiles(LAYOUT_FLOORPLAN_PATH);
     await expect(layout.calibration).toBeVisible();
-    // The old line, on the new image: "Set the scale" alone keeps the hall 30 m across.
     await expect(layout.length).toHaveValue('30');
     await expect(layout.calibrationCancel).toHaveText('Keep the current image');
     await layout.saved(() => layout.setScale.click());

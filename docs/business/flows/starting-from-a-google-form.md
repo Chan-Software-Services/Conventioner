@@ -2,6 +2,7 @@
 layer: business
 kind: flow
 describes:
+  - front-end/e2e/start-from-csv.spec.ts
   - front-end/src/components/csvProposal/ProposalLedger.vue
   - front-end/src/components/market/DraftedFrom.vue
   - front-end/src/utils/csvProposal.ts
@@ -50,6 +51,9 @@ Covered by:
 - `the-landing-says-what-remains.spec.ts`
 - `the-upload-steps-are-one.spec.ts`
 - `where-a-form-starts.spec.ts`
+
+[`start-from-csv.spec.ts`](../../../front-end/e2e/start-from-csv.spec.ts) leaves what each export of the fixture corpus proposes to the back end, and walks an export through the page only for what the page itself does.
+Every export's columns, grids and year are `test_csv_proposal.py`'s and `test_csv_proposal_plan.py`'s, that each export that never asked how many days imports with no personal limit is `test_csv_start.py`'s, and the ledger's rows and count to check are `csvProposal.test.ts`'s.
 
 ## G1. From the create-market dialog
 

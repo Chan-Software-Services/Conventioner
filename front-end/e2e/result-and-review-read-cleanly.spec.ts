@@ -7,14 +7,6 @@ import { seedApplicantMarket } from './helpers/seedApplicantMarket';
 import { savePlan } from './helpers/savePlan';
 import { ApplicationMonitorPage } from './pages/ApplicationMonitorPage';
 
-/**
- * Result and review read cleanly (items 5, 6 and 7 of bug 43; E26/F10/S01).
- *
- * On Result each occupant's box was as wide as their name, an empty table was badged "FULL TABLE",
- * and the date filter's chip read "2026-10-10". On the review card a highlighted essential label
- * was grey beside a black custom one, and the Skip key's "S" had no box. In the reviewed list the
- * status and the opposite action were both filled pills in the same colours.
- */
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const GOLD = { id: 1, name: 'Gold' };
@@ -60,7 +52,6 @@ test('every seat is one width, an empty table claims no size, and the date chip 
   const rows = page.getByTestId('tables-table-row');
   await expect(rows).toHaveCount(5);
 
-  // A seat is as wide as its place on the table, never as its occupant's name.
   const half = rows.filter({ has: page.locator('[data-vendor-email="carol@example.com"]') });
   const halves = half.getByTestId('tables-seat-occupied');
   await expect(halves).toHaveCount(2);
@@ -71,7 +62,6 @@ test('every seat is one width, an empty table claims no size, and the date chip 
   ];
   expect(await width(whole[0])).toBe(await width(whole[1]));
 
-  // Nobody has chosen a size for a table nobody is at; a taken one says its size in a chip.
   const empty = rows.filter({ has: page.getByTestId('tables-seat-empty') });
   await expect(empty.getByTestId('tables-table-choice')).toHaveCount(0);
   const taken = half.getByTestId('tables-table-choice');
@@ -117,7 +107,6 @@ test('the review card reads as one card, and a verdict is not drawn like the act
   expect(labels).toHaveLength(2);
   expect(new Set(labels).size, 'an essential and a custom label are drawn alike').toBe(1);
 
-  // Each key hint is a key, boxed against its own button.
   const keyBorder = (button: Locator) =>
     button.locator('kbd').evaluate((el) => {
       const kbd = getComputedStyle(el);
@@ -139,7 +128,6 @@ test('the review card reads as one card, and a verdict is not drawn like the act
   const status = rejected.getByTestId('app-monitor-decided-status');
   const instead = rejected.getByTestId('app-monitor-decided-approve-button');
   const fill = (locator: Locator) => locator.evaluate((el) => getComputedStyle(el).backgroundColor);
-  // A verdict is a tinted chip; the action beside it is a button, and neither wears the other's fill.
   await expect(status).toHaveClass(/chip--destructive/);
   expect(await fill(status)).not.toBe(await fill(instead));
   await expect(verdict('Approved').getByTestId('app-monitor-decided-status')).toHaveClass(
@@ -151,8 +139,6 @@ test('a web address in an answer is a link the reviewer can open, and nothing el
   authenticatedPage: page,
   request,
 }) => {
-  // E26 re-walk: a reviewer judges a vendor by their portfolio, and on the card it was plain text,
-  // to be copied into a new tab by hand for every applicant.
   const { marketId } = await seedApplicantMarket(
     request,
     BACKEND_URL,
@@ -175,7 +161,6 @@ test('a web address in an answer is a link the reviewer can open, and nothing el
   await expect(links.first()).toHaveAttribute('href', 'https://ember.test/work');
   await expect(links.first()).toHaveAttribute('target', '_blank');
   await expect(links.first()).toHaveAttribute('rel', 'noopener noreferrer');
-  // The words around it are still there, the sentence's full stop outside the link.
   await expect(monitor.answers).toContainText(
     'Stoneware - see https://ember.test/work. Not javascript:alert(1) though',
   );

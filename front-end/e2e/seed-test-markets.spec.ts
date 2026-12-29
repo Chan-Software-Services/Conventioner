@@ -6,15 +6,6 @@ import { marketPagePath, vendorPagePath } from './helpers/marketScreens';
 import { loginViaApi, marketNameToSlug } from './helpers/seeds';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 
-/**
- * Production's test markets, as an operator seeds them (E32/F03/S03).
- *
- * The test markets were cleared after the dry run, so a check in production had nothing to run
- * against. `back-end/seed_test_markets.py` makes one market of each intake path in a test
- * organization; an operator runs it, and runs it again, so it must make each once. Its owner here
- * is an account of its own, so the test organization never joins another spec's lists, and each
- * run starts with none of it, as a database the seeder has never seen.
- */
 const OWNER = 'e2e-seeder@example.com';
 const PASSWORD = 'e2epassword123';
 const ORGANIZATION = 'Conventioner Test Organization';
@@ -57,18 +48,14 @@ test.describe('The test markets', () => {
   test('are made once however often the seeder runs, one of each path', async ({ page }) => {
     const first = seed();
     expect(first).toContain(`${ONLINE} (form): applications, /${marketNameToSlug(ONLINE)}`);
-    // Its first import is its way into Review (E38/F04/S01), so it waits as a draft.
     expect(first).toContain(`${GOOGLE_FORM} (csv): draft`);
     expect(seed()).toBe(first);
     expect([marketsNamed(ONLINE), marketsNamed(GOOGLE_FORM)]).toEqual([1, 1]);
-    // Nobody has applied to either.
     expect(
       mongoEval(`db.applications.countDocuments({ market_id: { $in:
         db.markets.find({ name: { $in: ${NAMES} } }).toArray().map((m) => m.id) } })`),
     ).toBe('0');
 
-    // The address it prints is the online market's page, calling for applications (T469); its
-    // vendor page takes a vendor's sign-in; the Google Form market reads as no market at either.
     await page.goto(marketPagePath(marketNameToSlug(ONLINE)));
     await expect(page.getByTestId('market-page-name')).toHaveText(ONLINE);
     await expect(page.getByTestId('market-page-call')).toBeVisible();
@@ -81,7 +68,6 @@ test.describe('The test markets', () => {
   });
 
   test('a market a failed run left in draft is finished by the next', async ({ request }) => {
-    // What a run that stopped after creating the market leaves behind: a draft, nothing more.
     removeMarket(ONLINE);
     await loginViaApi(request, BACKEND_URL, OWNER, PASSWORD);
     const created = await request.post(`${BACKEND_URL}/markets`, {

@@ -5,19 +5,6 @@ import { hideDevToolsPanel } from './helpers/hideDevToolsPanel';
 import { PHONE_AND_DESK, inTheWindow, type PhoneOrDesk } from './helpers/phoneWindow';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 
-/**
- * Sign out everywhere (T311): the account menu's last entry at a desk, and the sheet's on a phone,
- * asks first in a dialog, then ends every sign-in of the account on the server, this browser's with
- * it, and lands on sign-in saying so.
- *
- * Another browser signed in to the account, remembered, finds sign-in at its next page, saying its
- * session has ended, and a copy of its cookies taken before answers 401. A request that fails leaves
- * the dialog saying so, and every browser signed in.
- *
- * Each test signs in an account of its own: ending every sign-in of the shared fixture organizer
- * would sign out every other worker's pages.
- */
-
 const PASSWORD = 'e2epassword123';
 const SESSION_ENDED = 'Your session has ended. Sign in again.';
 const SIGNED_OUT_EVERYWHERE = 'You are signed out on every device.';
@@ -35,7 +22,6 @@ async function signIn(page: Page, email: string, remember: boolean) {
   await login.waitForMarkets();
 }
 
-/** Another browser, at a desk, signed in to the account with "Remember me". */
 async function anotherBrowser(browser: Browser, email: string): Promise<Page> {
   const context = await browser.newContext();
   await hideDevToolsPanel(context);
@@ -44,13 +30,11 @@ async function anotherBrowser(browser: Browser, email: string): Promise<Page> {
   return page;
 }
 
-/** A browser holding a copy of every cookie `from` holds, session cookies too. */
 async function copied(browser: Browser, from: BrowserContext): Promise<Page> {
   const context = await browser.newContext({ storageState: await from.storageState() });
   return context.newPage();
 }
 
-/** A browser holding only the cookies `from` would keep across a restart. */
 async function reopened(browser: Browser, from: BrowserContext): Promise<Page> {
   const state = await from.storageState();
   state.cookies = state.cookies.filter((cookie) => cookie.expires !== -1);
@@ -71,7 +55,6 @@ function theDialog(page: Page) {
   };
 }
 
-/** Open Sign out everywhere as a person does: from the sheet on a phone, the account menu at a desk. */
 async function openSignOutEverywhere(page: Page, size: PhoneOrDesk) {
   const window = inTheWindow(size);
   if (size.phone) {
@@ -84,11 +67,9 @@ async function openSignOutEverywhere(page: Page, size: PhoneOrDesk) {
   }
   const { dialog, cancel } = theDialog(page);
   await expect(dialog).toBeVisible();
-  // It asks before it acts, and a stray Enter cancels.
   await expect(cancel).toBeFocused();
 }
 
-/** What gave the dialog its focus, which gets it back as it closes. */
 const opener = (page: Page, size: PhoneOrDesk) =>
   size.phone
     ? page.getByRole('button', { name: 'Open menu' })
@@ -128,7 +109,6 @@ for (const size of PHONE_AND_DESK) {
         200, 200, 200,
       ]);
 
-      // Cancel changes nothing.
       await openSignOutEverywhere(page, size);
       const { dialog, confirm, cancel } = theDialog(page);
       await expect(dialog).toContainText(
@@ -155,15 +135,12 @@ for (const size of PHONE_AND_DESK) {
       await expect(page.getByTestId('app-bar-account-button')).toHaveCount(0);
       expect(await signedIn(page)).toBe(401);
 
-      // The other browser's next page is sign-in, saying its session has ended.
       await elsewhere.goto('/markets');
       await elsewhere.waitForURL((url) => url.pathname === '/login');
       await expect(elsewhere.getByTestId('login-session-ended')).toHaveText(SESSION_ENDED);
-      // A copy of its cookies taken before, and its remember cookie alone, are signed out too.
       expect(await signedIn(copy)).toBe(401);
       expect(await signedIn(kept)).toBe(401);
 
-      // Signing in again works at once.
       await signIn(page, email, false);
       expect(await signedIn(page)).toBe(200);
     });
@@ -190,7 +167,6 @@ for (const size of PHONE_AND_DESK) {
       expect(await signedIn(page)).toBe(200);
       expect(await signedIn(elsewhere)).toBe(200);
 
-      // Try again, the request answered this time.
       await page.unroute('**/logout-everywhere');
       await window.press(confirm);
       await page.waitForURL((url) => url.pathname === '/login');

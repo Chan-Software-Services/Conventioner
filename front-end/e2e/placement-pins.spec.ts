@@ -10,15 +10,6 @@ import {
   type PhaseMarketSeed,
 } from './helpers/seedPhaseMarket';
 
-/**
- * A pin is a hand-placed row the solver must work around (E11).
- *
- * Driven through the API rather than the UI: the Tables view gains its place-and-swap controls in
- * `E11/F03/S01`, and until then these are the only callers there are. What is pinned here is the
- * behaviour those controls will sit on - the seat refusal, the orphan, and the blocker it raises -
- * so the UI story lands on coverage that already exists.
- */
-
 const PLAN = {
   priority: [],
   marketDates: [{ date: '2099-08-01' }],
@@ -56,14 +47,11 @@ test.describe('Placement pins', () => {
     await ensureTestOrgAuthenticated(request, BACKEND_URL);
     seed = await seedPhaseMarket(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
     await setPlan(request, seed, 3);
-    // Before Review, which a CSV market enters holding its imported responses (E38/F04/S01).
     seedApplicationWithStatus(seed.marketId, 'reviewer_approved', 'pinned@example.com');
-    // A seat goes only to an applicant (E36/F02/S01), the one refused here included.
     seedApplicationWithStatus(seed.marketId, 'reviewer_approved', 'other@example.com');
     await transitionMarket(request, BACKEND_URL, TEST_USER.email, seed.marketId, 'applications');
   });
 
-  // `request` is test-scoped, so the session `beforeAll` signed in on is not this one's.
   test.beforeEach(async ({ request }) => {
     await loginViaApi(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   });
@@ -93,8 +81,6 @@ test.describe('Placement pins', () => {
   test('an orphaned pin blocks the way into assignment, and clearing it unblocks', async ({
     request,
   }) => {
-    // Pin the last table in the plan, then shrink the plan out from under it. The pin is not
-    // deleted - a deliberate guarantee is never lost silently - so the reckoning lands here.
     const pinned = await place(request, seed.marketId, {
       email: 'pinned@example.com',
       date: '2099-08-01',
@@ -103,7 +89,6 @@ test.describe('Placement pins', () => {
     });
     expect(pinned.ok(), await pinned.text()).toBeTruthy();
 
-    // As only a market older than the settled setup could (E31/F01/S01).
     changeASettledPlan(seed.marketId, { ...PLAN, sections: [{ ...PLAN.sections[0], count: 1 }] });
 
     const blocked = await request.post(`${BACKEND_URL}/markets/${seed.marketId}/transition`, {
@@ -115,7 +100,6 @@ test.describe('Placement pins', () => {
     expect(refusal).toContain('pinned@example.com');
     expect(refusal).toContain('Front 3');
 
-    // The pin survived the plan edit rather than being deleted by it.
     const marketRes = await request.get(`${BACKEND_URL}/markets/${seed.marketId}`);
     const { market } = (await marketRes.json()) as {
       market: { assignmentObject?: { vendorAssignments?: Array<{ tableCode: string }> } };
@@ -124,7 +108,6 @@ test.describe('Placement pins', () => {
       (market.assignmentObject?.vendorAssignments ?? []).map((row) => row.tableCode),
     ).toContain('Front 3');
 
-    // Re-placing it onto a seat the plan still has clears the blocker.
     const rePlaced = await place(request, seed.marketId, {
       email: 'pinned@example.com',
       date: '2099-08-01',

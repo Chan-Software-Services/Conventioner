@@ -30,17 +30,9 @@ async function loadMarket(page: Page, marketId: string): Promise<Record<string, 
   return json.market as Record<string, unknown>;
 }
 
-/**
- * Seed a market and navigate it to the `offers` phase via the API.
- * Seeds approved applications, transitions to assignment, resolves them,
- * then transitions to offers. The market is left in `offers` ready for the
- * sweep transition.
- */
 async function setupMarketToOffers(request: APIRequestContext): Promise<PhaseMarketSeed> {
   const seed = await seedPhaseMarket(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
 
-  // Seed approved applications so assignment guard passes - before Review, which a CSV market
-  // enters only holding its imported responses (E38/F04/S01).
   const appId = seedApplicationWithStatus(
     seed.marketId,
     'reviewer_approved',
@@ -57,7 +49,6 @@ async function setupMarketToOffers(request: APIRequestContext): Promise<PhaseMar
     data: { toPhase: 'assignment' },
   });
 
-  // Resolve the approved app so offers guard passes
   mongoEval(
     `db.applications.updateOne({id: ${JSON.stringify(appId)}}, {$set: {status: "assigned"}})`,
   );
@@ -70,11 +61,6 @@ async function setupMarketToOffers(request: APIRequestContext): Promise<PhaseMar
   return seed;
 }
 
-/**
- * Results published as Publish results stores them: `resultsPublished`, and the assignment
- * revision it stood on as `assignmentObject.publishedRevision` (T316), so the market reads as
- * published rather than changed since. A walk through offers has no route that publishes them.
- */
 function publishedBehindThePagesBack(marketId: string): void {
   mongoEval(
     `db.markets.updateOne({id: ${JSON.stringify(marketId)}}, [{$set: {resultsPublished: true, "assignmentObject.publishedRevision": {$ifNull: ["$assignmentObject.revision", 0]}}}])`,
@@ -101,8 +87,6 @@ test.describe('Phase state machine - full walk', () => {
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Draft');
     await page.screenshot({ path: `${SCREENSHOT_DIR}/01-draft.png`, fullPage: true });
 
-    // One stage where applications arrive and are reviewed (E38/F04/S01).
-    // Opening offers the reviewers first (E38/F07/S02); no one chosen opens as before.
     await new OpenApplicationsDialog(page).openWith();
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Applications', {
       timeout: 10000,
@@ -111,7 +95,6 @@ test.describe('Phase state machine - full walk', () => {
 
     seedApplicationWithStatus(seed.marketId, 'reviewer_approved', 'walk-a@example.com');
     seedApplicationWithStatus(seed.marketId, 'reviewer_approved', 'walk-b@example.com');
-    // Written straight into Mongo, behind the page's back, so the page reads the market again.
     await page.reload();
 
     await page.getByTestId('phase-transition-assignment').click();
@@ -124,8 +107,6 @@ test.describe('Phase state machine - full walk', () => {
       `db.applications.updateMany({market_id: ${JSON.stringify(seed.marketId)}, status: "reviewer_approved"}, {$set: {status: "assigned"}})`,
     );
 
-    // The rail never offers this move: nothing sets `assignment_sent`, so "Send offers" could only
-    // ever refuse (E30/F01/S04). The edge is real on the server, and a market can still be in it.
     await transitionViaPage(page, seed.marketId, 'offers');
     await page.reload();
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Offers', {
@@ -133,23 +114,11 @@ test.describe('Phase state machine - full walk', () => {
     });
     await page.screenshot({ path: `${SCREENSHOT_DIR}/06-offers.png`, fullPage: true });
 
-    // market_days means the market is RUNNING, and its entry invariant is that an assignment
-    // exists (E03/F03) - publishing opens check-in on its vendor page, and a market with no
-    // placements serves a page that can tell nobody where to stand.
     seedStoredAssignment(seed.marketId);
-    // And a form market tells its applicants before it goes live (E36/F04/S02). Publish results is
-    // taken in assignment only, and this walk took the legacy road through offers, so no route
-    // can publish them here: written as Publish results writes them, the flag beside the
-    // assignment revision it stood on (T316).
     publishedBehindThePagesBack(seed.marketId);
-    // Written behind the page's back, so the page reads the market again.
     await page.reload();
     await page.getByTestId('phase-transition-market_days').click();
 
-    // Publishing confirms, because it is one of the two edges with no route back - derived from
-    // the transition table, not listed in the panel (E10/F04/S01). The dialog used to ask "Begin
-    // Market Days? No offers are pending - no vendors will be marked refused", which answered a
-    // question about a feature MVP does not have; it names the consequence now (E10/F04/S02).
     const publishDialog = page.getByTestId('sweep-confirm-window');
     await expect(publishDialog).toBeVisible({ timeout: 5000 });
     await expect(publishDialog).toContainText('Publish market');
@@ -165,13 +134,10 @@ test.describe('Phase state machine - full walk', () => {
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Market Days', {
       timeout: 10000,
     });
-    // The rail reads the new phase before the move lands on the door: a menu opened in between is
-    // gone once the landing draws its page, so open it once the door has drawn what it read.
     await expect(page).toHaveURL(/\/attendance$/, { timeout: 15000 });
     await expect(page.getByTestId('attendance-summary')).toBeVisible({ timeout: 15000 });
     await page.screenshot({ path: `${SCREENSHOT_DIR}/07-market-days.png`, fullPage: true });
 
-    // Archiving is behind the overflow menu, never presented as the way onward (E10/F01/S01).
     await page.getByTestId('phase-rail-menu-button').click();
     await expect(page.getByTestId('phase-transition-archived')).toBeVisible();
     await page.screenshot({ path: `${SCREENSHOT_DIR}/08-ready-to-archive.png`, fullPage: true });
@@ -202,28 +168,21 @@ test.describe('Phase state machine - guard: assignment blocked by unreviewed app
       timeout: 10000,
     });
 
-    // Refused before the click (E31/F02/S01): the move is disabled and the rail says why.
     await expect(page.getByTestId('phase-transition-assignment')).toBeDisabled();
     const next = page.getByTestId('phase-rail-next');
     await expect(next).toContainText('still open');
-    // Applications keep arriving, and the rail says so before the work left (E38/F04/S01).
     await expect(next).toContainText(
       /^Applications are open on your vendor page.*Finish deciding: /,
     );
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Applications');
 
-    // The remedy is reviewing the applications, which is one tab along - so the fix, the rail's
-    // main button (E32/F01/S02), goes there and going there is visible. It used to point at
-    // `/market-setup`, the page it was displayed on, so clicking it did nothing (E14/F01/S03).
     const fix = page.getByTestId('phase-rail-fix');
     await expect(fix).toHaveText('Finish deciding');
     await fix.click();
     await expect(page).toHaveURL(/\/markets\/[^/]+\/applications$/);
     await expect(page.getByTestId('market-bar-tab-applications')).toHaveClass(/active/);
-    // Exactly one tab reads as current; the others must not keep the marker.
     await expect(page.getByTestId('market-bar-tab-setup')).not.toHaveClass(/active/);
 
-    // And once you are on the tab that holds the fix, the rail stops offering to take you there.
     await expect(next).toContainText('still open');
     await expect(next.locator('a')).toHaveCount(0);
     await expect(fix).toHaveCount(0);
@@ -258,7 +217,6 @@ test.describe('Phase state machine - guard: offers blocked by leftover approved'
       timeout: 10000,
     });
 
-    // The rail offers no way into offers (E30/F01/S04); the guard is the server's, asked directly.
     await page.getByTestId('phase-rail-menu-button').click();
     await expect(page.getByTestId('phase-transition-offers')).toHaveCount(0);
     const refused = await page.request.post(`${APP_API}/markets/${seed.marketId}/transition`, {
@@ -296,7 +254,6 @@ test.describe('Phase state machine - sweep', () => {
     const beforeSent = queryStatus(sentEmail);
     const beforeAccepted = queryStatus(acceptedEmail);
 
-    // Render a status page that proves the before/after states
     await page.setContent(`
       <html><body style="font-family:monospace;font-size:16px;padding:40px;background:#fff">
         <h1>Sweep test - application states</h1>
@@ -310,14 +267,7 @@ test.describe('Phase state machine - sweep', () => {
     `);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/11a-sweep-before.png`, fullPage: true });
 
-    // Perform the sweep transition
-    // market_days means the market is RUNNING, and its entry invariant is that an assignment
-    // exists (E03/F03) - publishing opens check-in on its vendor page, and a market with no
-    // placements serves a page that can tell nobody where to stand.
     seedStoredAssignment(seed.marketId);
-    // And every market tells its vendors before it goes live (E36/F04/S02, ADR 0022). Publish
-    // results is taken in assignment only, and this sweep takes the legacy road through offers,
-    // so no route can publish them here (T316).
     publishedBehindThePagesBack(seed.marketId);
     await transitionViaPage(page, seed.marketId, 'market_days');
 
@@ -352,7 +302,6 @@ test.describe('Phase state machine - sweep', () => {
     `);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/11b-sweep-after.png`, fullPage: true });
 
-    // Also show the market_days UI
     const marketBody = await loadMarket(page, seed.marketId);
     await page.goto(marketSetupPath(String(marketBody.id)));
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Market Days', {
@@ -401,13 +350,10 @@ test.describe('Phase state machine - archive confirmation', () => {
       fullPage: true,
     });
 
-    // Cancel
     await page.getByTestId('archive-confirm-cancel-button').click();
     await expect(dialog).not.toBeVisible({ timeout: 3000 });
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Applications');
 
-    // Confirm. The menu closes when a transition is chosen, so archiving again reopens it -
-    // which is the point of putting a destructive edge behind one.
     await page.getByTestId('phase-rail-menu-button').click();
     await archiveBtn.click();
     await expect(dialog).toBeVisible({ timeout: 5000 });
@@ -443,7 +389,6 @@ test.describe('Phase state machine - guard: a form of essential questions alone'
       timeout: 10000,
     });
 
-    // Opening offers the reviewers first (E38/F07/S02); no one chosen opens as before.
     await new OpenApplicationsDialog(page).openWith();
 
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Applications', {
@@ -474,8 +419,6 @@ test.describe('Phase state machine - guard: a form of essential questions alone'
     await page.goto(marketSetupPath(String(marketBody.id)));
     await expect(page.getByTestId('market-setup-view')).toBeVisible({ timeout: 15000 });
 
-    // Refused before the click (E31/F02/S01), and the first thing missing is said: the dates. The
-    // setup is completed on this page, so the rail offers no link to it.
     await expect(page.getByTestId('phase-transition-applications')).toBeDisabled();
     const next = page.getByTestId('phase-rail-next');
     await expect(next).toContainText('To open applications: This market has no market dates.');
@@ -490,19 +433,10 @@ test.describe('Phase state machine - guard: a form of essential questions alone'
 });
 
 test.describe('The applications surface says where the market stands', () => {
-  /**
-   * One surface serves the stage where applications arrive and are reviewed, on both paths
-   * (E38/F04/S01), and it SAYS where the market stands: taking applications on its page, not
-   * taking them, or a Google Form market's imported responses. It offers no import on either path
-   * (E38/F04/S03): a surface whose only difference is a missing control teaches an organizer that
-   * the states are arbitrary. The rail's sentence above the page reads with it; on a Google Form
-   * market it says alone what the page holds, and the page repeats nothing (T96).
-   */
   test('an organizer can tell them apart by reading, and is offered no import', async ({
     authenticatedPage: page,
     request,
   }) => {
-    /** What the rail's sentence and the page's own line say, the line where the page has one. */
     const conditionOf = async (marketId: string, pageSays = true) => {
       await page.goto(marketSetupPath(marketId, 'applications'));
       const rail = page.getByTestId('phase-rail-next');
@@ -544,14 +478,6 @@ test.describe('The applications surface says where the market stands', () => {
 });
 
 test.describe('Where the workspace opens', () => {
-  /**
-   * The workspace opens the surface the phase is worked on (E18/F02/S02).
-   *
-   * It used to fall back to the plan whatever the market was doing, so an organizer returning to a
-   * market mid-review landed on its dates. The original finding asked for the OPPOSITE of what
-   * ships here - the form until it was finalized, then the plan - and ticket 01 overturned it: the
-   * plan comes first, because the form is built from it.
-   */
   test('a draft opens on the plan, and a market past draft does not', async ({
     authenticatedPage: page,
     request,
@@ -560,7 +486,6 @@ test.describe('Where the workspace opens', () => {
       intakeMode: 'form',
     });
 
-    // The market's own address decides by phase (E22/F04/S02); a page's address always shows it.
     await page.goto(`/markets/${seed.marketId}`);
     await expect(page).toHaveURL(/\/setup$/, { timeout: 15000 });
     await expect(page.getByTestId('market-bar-tab-setup')).toHaveClass(/active/);

@@ -15,14 +15,8 @@ import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { putVerdict } from './helpers/putVerdict';
 import { saveApplicationForm } from './helpers/saveApplicationForm';
 
-/**
- * The All view (E34/F04/S01).
- *
- * Besides the one-by-one review, every application at once: status, who gave it and who holds it,
- * filtered by status and by Mine, kept in the address; a row opens the vendor drawer, which carries
- * the verdicts while the market is deciding and shows them read-only after.
- */
 const SECOND = { email: 'e2e-all-view-reviewer@example.com', password: 'e2eallviewreviewer1' };
+const ONE_PAST_WHERE_THE_FIND_FIELD_SHOWS = 13;
 
 test('every application, filtered, held and decided from the drawer', async ({
   authenticatedPage: page,
@@ -49,26 +43,22 @@ test('every application, filtered, held and decided from the drawer', async ({
 
   const all = new ApplicationsAllPage(page);
   await withUser(browser, SECOND.email, SECOND.password, async (other) => {
-    // Another reviewer opens a card, which holds it.
     const next = await other.request.post(`${APP_API}/markets/${marketId}/review/next`, {
       data: {},
     });
     expect(next.ok()).toBeTruthy();
 
-    // The tab opens on All, with nothing in the address to say so (E38/F05/S01).
     await page.goto(marketScreenPath(marketId, 'applications'));
     await expect(all.rows).toHaveCount(3);
     await expect(page).not.toHaveURL(/view=/);
     await expect(all.holders().filter({ hasText: SECOND.email })).toHaveText(
       `${SECOND.email} is looking at this`,
     );
-    // And the drawer of the card they hold says so too (E34/F03/S02).
     await all.open('nadia@ember.test');
     await expect(all.drawerHolder).toHaveText(`${SECOND.email} is looking at this`);
     await page.keyboard.press('Escape');
   });
 
-  // Filters, in the address: the follow-ups, then only mine.
   await all.filter('needs_follow_up');
   await expect(all.rows).toHaveCount(1);
   await expect(all.rows.first()).toContainText('theo@thistle.test');
@@ -81,7 +71,6 @@ test('every application, filtered, held and decided from the drawer', async ({
   await expect(all.mine).toBeChecked();
   await expect(all.rows).toHaveCount(1);
 
-  // A row opens the drawer, which decides it; the row follows.
   await all.filter('all');
   await all.mine.uncheck();
   await all.open('ines@loom.test');
@@ -91,11 +80,6 @@ test('every application, filtered, held and decided from the drawer', async ({
   await expect(all.giverOf('ines@loom.test')).toContainText(`Approved by ${TEST_USER.email}`);
 });
 
-/**
- * All comes first and is the default, and both controls are named, the statuses described by what
- * the ones that are not plain mean (E38/F05/S01), for a screen reader since the line is compact
- * (T466); saved links to All, and to One by one at an application, still open what they did.
- */
 test('the review opens on All, its views and its filter named', async ({
   authenticatedPage: page,
   request,
@@ -109,7 +93,6 @@ test('the review opens on All, its views and its filter named', async ({
   );
   await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
   const all = new ApplicationsAllPage(page);
-  // Before anyone applies, it says nothing has come in, not that nothing matches.
   await page.goto(marketScreenPath(marketId, 'applications'));
   await expect(page.getByTestId('applications-all-empty')).toHaveText(
     'No applications received yet.',
@@ -135,12 +118,10 @@ test('the review opens on All, its views and its filter named', async ({
   await expect(page.getByText('Filter', { exact: true })).toHaveCount(0);
   expect(await namelessControls(page), 'the All view').toEqual([]);
 
-  // "Open" keeps the address it had as "To review", and lists what awaits a verdict.
   await all.filter('undecided');
   await expect(page).toHaveURL(/status=undecided/);
   await expect(all.rows).toHaveCount(2);
 
-  // One by one has its own address, and All drops it again.
   await views.getByRole('button', { name: 'One by one' }).click();
   await expect(page).toHaveURL(/view=one/);
   await expect(page.getByTestId('app-monitor-card')).toBeVisible();
@@ -148,18 +129,12 @@ test('the review opens on All, its views and its filter named', async ({
   await expect(page).not.toHaveURL(/view=/);
   await expect(all.rows).toHaveCount(2);
 
-  // A saved link to All, and a link to one application, open what they did.
   await all.goto(marketId);
   await expect(all.rows).toHaveCount(2);
   await page.goto(`${marketScreenPath(marketId, 'applications')}?application=${theo}`);
   await expect(page.getByTestId('app-monitor-email')).toHaveText('theo@thistle.test');
 });
 
-/**
- * The search, the statuses and Mine stand on one compact line under the toolbar, no words over them
- * on screen, the statuses one joined box; the count is small, 12px under the line's rule and 4px
- * over the first row, reading as the list's (T466, release walk F7).
- */
 test('the search and the filters stand on one compact line, the count small over the rows', async ({
   authenticatedPage: page,
   request,
@@ -172,10 +147,8 @@ test('the search and the filters stand on one compact line, the count small over
     { intakeMode: 'form' },
   );
   await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
-  // One past the 12 a list shows with no find field, decided, then the review closed, so no line
-  // of the open review's stands between the tools and the count.
   const now = new Date().toISOString();
-  const applications = Array.from({ length: 13 }, (_, at) => ({
+  const applications = Array.from({ length: ONE_PAST_WHERE_THE_FIND_FIELD_SHOWS }, (_, at) => ({
     id: `one-line-${marketId}-${at}`,
     market_id: marketId,
     applicant_email: `one-line-${at}@vendor.test`,
@@ -190,7 +163,7 @@ test('the search and the filters stand on one compact line, the count small over
   await page.setViewportSize({ width: 1440, height: 900 });
   const all = new ApplicationsAllPage(page);
   await all.goto(marketId);
-  await expect(all.rows).toHaveCount(13);
+  await expect(all.rows).toHaveCount(ONE_PAST_WHERE_THE_FIND_FIELD_SHOWS);
 
   await expect(all.find).toHaveAccessibleName('Find by name or address');
   await expect(all.find).toHaveAttribute('placeholder', 'Find by name or address');
@@ -225,10 +198,6 @@ test('the search and the filters stand on one compact line, the count small over
   expect(Math.round(first.y - (counted.y + counted.height)), '4px over the first row').toBe(4);
 });
 
-/**
- * A verdict can change while the review is open, and not once the market is assigning: the verdicts
- * settle on the way in, and a mistake is fixed with a seat (E36/F01/S01).
- */
 test('a verdict changes while the review is open, then the drawer only shows it', async ({
   authenticatedPage: page,
   request,
@@ -258,7 +227,6 @@ test('a verdict changes while the review is open, then the drawer only shows it'
   await expect(all.drawerVerdict).toContainText('Approved');
   await expect(all.drawerButton('approve')).toHaveCount(0);
   await expect(all.drawerButton('reject')).toHaveCount(0);
-  // Nor can anything be ticked for a verdict on several.
   await expect(page.getByTestId('applications-all-tick')).toHaveCount(0);
 });
 
@@ -287,12 +255,10 @@ test('a verdict on a selection: confirmed by count, held ones untickable, change
   await expect(all.rows).toHaveCount(4);
 
   await withUser(browser, SECOND.email, SECOND.password, async (other) => {
-    // The other reviewer opens Nadia's card; once the list knows, she cannot be ticked.
     await other.request.post(`${APP_API}/markets/${marketId}/review/next`, { data: {} });
     await page.reload();
     await expect(all.tickOf('nadia@ember.test')).toBeDisabled();
 
-    // Theo and Ines ticked; then the other reviewer rejects Ines before the approval lands.
     await all.tickOf('theo@thistle.test').check();
     await all.tickOf('ines@loom.test').check();
     await expect(all.selection).toContainText('2 applications selected');
@@ -302,7 +268,6 @@ test('a verdict on a selection: confirmed by count, held ones untickable, change
     expect(rejected.ok()).toBeTruthy();
   });
 
-  // Nothing is written until the count is confirmed.
   await all.decideSelection('approve');
   await expect(all.confirmWindow).toContainText('Approve 2 applications?');
   await all.confirmButton.click();
@@ -313,16 +278,10 @@ test('a verdict on a selection: confirmed by count, held ones untickable, change
   );
   await expect(all.statusOf('theo@thistle.test')).toHaveText('Approved');
   await expect(all.statusOf('ines@loom.test')).toHaveText('Rejected');
-  // The rail moves with it: two left, not four.
   await expect(page.getByTestId('phase-rail-next')).toContainText('2 applications are still open');
-  // Omar was never ticked, and is left as he was.
   await expect(all.statusOf('omar@kiln.test')).toHaveText('Open');
 });
 
-/**
- * Select all ticks the rows the filter shows, and only those (E38/F05/S02): a row another reviewer
- * has open is left, and said so; the verdict is still confirmed by its count.
- */
 test('Select all ticks the open rows shown, skipping the one held elsewhere', async ({
   authenticatedPage: page,
   browser,
@@ -345,7 +304,6 @@ test('Select all ticks the open rows shown, skipping the one held elsewhere', as
 
   const all = new ApplicationsAllPage(page);
   await withUser(browser, SECOND.email, SECOND.password, async (other) => {
-    // The other reviewer is handed the first card, Nadia's.
     await other.request.post(`${APP_API}/markets/${marketId}/review/next`, { data: {} });
   });
   await all.goto(marketId);
@@ -362,8 +320,6 @@ test('Select all ticks the open rows shown, skipping the one held elsewhere', as
   );
   await expect(all.selection).toContainText('2 applications selected');
 
-  // The other reviewer lets Nadia's card go: once the list is read again, nothing is held, so the
-  // line no longer says so; the ticks stay as they were.
   await withUser(browser, SECOND.email, SECOND.password, async (other) => {
     const released = await other.request.delete(
       `${APP_API}/markets/${marketId}/applications/${nadia}/claim`,
@@ -375,14 +331,12 @@ test('Select all ticks the open rows shown, skipping the one held elsewhere', as
   await expect(all.selectAllSkipped).toHaveCount(0);
   await expect(all.selection).toContainText('2 applications selected');
 
-  // Every status shows the approved row too; it was not ticked, and the open ones stay ticked.
   await all.filter('all');
   await expect(all.rows).toHaveCount(4);
   await expect(all.tickOf('omar@kiln.test')).not.toBeChecked();
   await expect(all.selection).toContainText('2 applications selected');
   await expect(all.selectAllSkipped).toHaveCount(0);
 
-  // A filter that hides the ticked rows unticks them, and Clear clears, as before.
   await all.filter('reviewer_approved');
   await expect(all.selection).toHaveCount(0);
   await all.filter('undecided');
@@ -391,10 +345,8 @@ test('Select all ticks the open rows shown, skipping the one held elsewhere', as
   await expect(all.selection).toHaveCount(0);
   await expect(all.tickOf('theo@thistle.test')).not.toBeChecked();
 
-  // Decided by count, as a selection ticked by hand is.
   await all.selectAll.click();
   await all.decideSelection('approve');
-  // Nadia was let go, so Select all takes her too now.
   await expect(all.confirmWindow).toContainText('Approve 3 applications?');
   await all.confirmButton.click();
   await expect(all.result).toContainText('3 applications approved.');
