@@ -705,7 +705,12 @@ async function decideSelection() {
                   ><EmailAddress :words="app.applicantEmail"
                 /></span>
               </span>
-              <span v-if="leadingShown" class="all-leading">{{ leading(app) }}</span>
+              <span
+                v-if="leadingShown"
+                class="all-leading"
+                data-testid="applications-all-leading"
+                >{{ leading(app) }}</span
+              >
               <span class="all-state">
                 <span :class="statusChip(app.status)" data-testid="applications-all-status">
                   {{ statusLabel(app.status) }}
@@ -991,7 +996,7 @@ async function decideSelection() {
 
 .all-row-button {
   display: grid;
-  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(22rem, 1fr);
+  grid-template-columns: minmax(0, max(14rem, 33%)) minmax(8rem, 1fr) minmax(min(22rem, 40%), 1fr);
   align-items: center;
   gap: var(--space-3);
   width: 100%;
@@ -1004,7 +1009,7 @@ async function decideSelection() {
 }
 
 .all-list-no-leading .all-row-button {
-  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(min(22rem, 40%), 1fr);
 }
 
 .all-row-button:hover {
