@@ -128,11 +128,11 @@ export class PublicMapPage {
     return this.card.getByTestId('public-map-card-code');
   }
 
-  /** The card's Close button (T465 ticket 05). */
   get cardHall(): Locator {
     return this.card.getByTestId('public-map-card-hall');
   }
 
+  /** The card's Close button (T465 ticket 05). */
   get cardClose(): Locator {
     return this.card.getByTestId('public-map-card-close');
   }
