@@ -1,11 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/**
- * A location's layout page (T257): `/markets/:marketId/layout/:locationId`, under the Market
- * Setup tab. Its head row, the upload's drop zone, the calibration over the floorplan, and the
- * layout's drawing with the panel's list of sections.
- */
 export class LayoutPage {
   readonly page: Page;
   readonly root: Locator;
@@ -39,12 +34,10 @@ export class LayoutPage {
   readonly sectionLabels: Locator;
   readonly zones: Locator;
   readonly sections: Locator;
-  /** The read layout's card of the table last tapped, pressed or focused, and what it says. */
   readonly tableRead: Locator;
   readonly tableReadTitle: Locator;
   readonly tableReadFacts: Locator;
   readonly tableReadEmpty: Locator;
-  /** How a phone reads the layout, under the sections. */
   readonly phoneHint: Locator;
   readonly editor: Locator;
   readonly stage: Locator;
@@ -62,43 +55,34 @@ export class LayoutPage {
   readonly addType: Locator;
   readonly rowGap: Locator;
   readonly rowStand: Locator;
-  /** The row card's "Centred on the line", the default, and "Beside the line" radios. */
   readonly rowCentred: Locator;
   readonly rowBeside: Locator;
-  /** The row card's two stand choices, in the order they stand. */
   readonly rowStandChoices: Locator;
   readonly rowFlip: Locator;
   readonly rowRows: Locator;
   readonly rowAisle: Locator;
   readonly rowSpread: Locator;
-  /** The ring the path's first point wears while a click on it would close the path. */
   readonly rowClose: Locator;
   readonly rowPreview: Locator;
   readonly rowCount: Locator;
   readonly rowPoints: Locator;
   readonly rowTables: Locator;
-  /** What a point at the pointer would add past the row's last point: never placed. */
   readonly rowGhosts: Locator;
   readonly rowLines: Locator;
   readonly rowCrosshair: Locator;
-  /** "Group tables" on Row of tables' and Fill an area's cards, its two fields and their lines. */
   readonly group: Locator;
   readonly groupSize: Locator;
   readonly groupSpacer: Locator;
   readonly groupSizeError: Locator;
   readonly groupSpacerError: Locator;
   readonly toolFill: Locator;
-  /** "Fill what is in view", on Fill an area's card. */
   readonly fillView: Locator;
   readonly fillPreview: Locator;
-  /** The box in hand, or the area closed, shaded. */
   readonly fillArea: Locator;
   readonly fillLine: Locator;
   readonly fillPoints: Locator;
-  /** The ring the shape's first corner wears while a click on it would close the shape. */
   readonly fillClose: Locator;
   readonly fillCrosshair: Locator;
-  /** Fill an area's dialog and its fields. */
   readonly fillDialog: Locator;
   readonly fillAreaText: Locator;
   readonly fillSection: Locator;
@@ -111,13 +95,9 @@ export class LayoutPage {
   readonly fillInView: Locator;
   readonly fillSubmit: Locator;
   readonly fillCancel: Locator;
-  /** The panel's status line: what Fill an area did, or why an area did not close. */
   readonly status: Locator;
   readonly guides: Locator;
-  /** The selection's frame: one table's hugging it, several's square to the page. */
   readonly selectionFrame: Locator;
-  /** The four knobs on the frame's corners, and the one on its top-right corner, as the frame
-   *  stood before it was turned. */
   readonly turnKnobs: Locator;
   readonly turnKnob: Locator;
   readonly hint: Locator;
@@ -126,7 +106,6 @@ export class LayoutPage {
   readonly selectionSection: Locator;
   readonly selectionType: Locator;
   readonly selectionPosition: Locator;
-  /** Several selected, counted by section: "2 in Gold row, 1 in no section". */
   readonly selectionCounts: Locator;
   readonly selectionTurn: Locator;
   readonly selectionRemove: Locator;
@@ -147,30 +126,24 @@ export class LayoutPage {
   readonly saveRetry: Locator;
   readonly saveReload: Locator;
   readonly announcement: Locator;
-  /** The keyboard shortcuts' list, in the panel the toolbar's keyboard button shows. */
   readonly keyboard: Locator;
   readonly shortcuts: Locator;
   readonly shortcutsToggle: Locator;
   readonly shortcutsClose: Locator;
-  /** The tool's card in the panel, while an adding tool is on. */
   readonly toolCard: Locator;
-  /** The zoom bar on the map's corner, and its Floorplan menu of how the image is drawn. */
   readonly zoomControls: Locator;
   readonly viewMenuButton: Locator;
   readonly viewMenu: Locator;
   readonly viewShowImage: Locator;
   readonly viewGrey: Locator;
   readonly viewFaded: Locator;
-  /** Layout settings, from the head: the table types and the floorplan's image. */
   readonly settingsOpen: Locator;
   readonly settings: Locator;
   readonly settingsClose: Locator;
-  /** A reader's Floorplan card's ticks. */
   readonly imageGrey: Locator;
   readonly imageFaded: Locator;
   readonly toolZone: Locator;
   readonly zoneBox: Locator;
-  /** The no-table zone drawn and not added yet, its body, and its turn knob (T422, item 19). */
   readonly zoneDraft: Locator;
   readonly zoneDraftBody: Locator;
   readonly zoneTurn: Locator;
@@ -382,12 +355,10 @@ export class LayoutPage {
     this.calibrationCancel = page.getByTestId('layout-calibration-cancel');
   }
 
-  /** A table type's row of the Table types card, by its name. */
   typeRow(name: string): Locator {
     return this.typeRows.filter({ hasText: name });
   }
 
-  /** Choose an item of a table type's menu, "Edit" or "Remove". */
   async chooseForType(name: string, item: 'Edit' | 'Remove'): Promise<void> {
     await this.typeRow(name)
       .getByRole('button', { name: `Edit or remove ${name}` })
@@ -395,10 +366,6 @@ export class LayoutPage {
     await this.page.getByRole('menuitem', { name: item, exact: true }).click();
   }
 
-  /**
-   * Add or edit a table type in its dialog, sides in cm, and wait for the market's types to be
-   * written and the market read again.
-   */
   async typeTheType(name: string, width: string, depth: string): Promise<void> {
     await this.typeName.fill(name);
     await this.typeWidth.fill(width);
@@ -418,13 +385,11 @@ export class LayoutPage {
     await expect(this.root).toBeVisible({ timeout: 15000 });
   }
 
-  /** Open Layout settings from the page's head, where the table types and the image are set. */
   async openSettings(): Promise<void> {
     await this.settingsOpen.click();
     await expect(this.settings).toBeVisible();
   }
 
-  /** Show the keyboard shortcuts by the toolbar's button, unless they are shown. */
   async showShortcuts(): Promise<void> {
     if ((await this.shortcutsToggle.getAttribute('aria-pressed')) !== 'true') {
       await this.shortcutsToggle.click();
@@ -432,7 +397,6 @@ export class LayoutPage {
     await expect(this.shortcuts).toBeVisible();
   }
 
-  /** Open the map's Floorplan menu. */
   async openViewMenu(): Promise<void> {
     if ((await this.viewMenuButton.getAttribute('aria-expanded')) !== 'true') {
       await this.viewMenuButton.click();
@@ -440,15 +404,10 @@ export class LayoutPage {
     await expect(this.viewMenu).toBeVisible();
   }
 
-  /** The location link of the switch named `name`. */
   location(name: string): Locator {
     return this.locations.getByRole('link', { name, exact: true });
   }
 
-  /**
-   * Drag a line across the floorplan from one image point to another, in the image's pixels,
-   * with the pointer, as a person does.
-   */
   async drawLine(from: [number, number], to: [number, number]): Promise<void> {
     const border = await this.calibrationMap.boundingBox();
     if (!border) throw new Error('The calibration map is not drawn');
@@ -464,7 +423,6 @@ export class LayoutPage {
           svg.clientHeight,
         ];
       });
-    // The image is drawn whole in the box inside the map's border, centred (`xMidYMid meet`).
     const box = {
       x: border.x + edgeX,
       y: border.y + edgeY,
@@ -482,16 +440,10 @@ export class LayoutPage {
     await this.page.mouse.up();
   }
 
-  /** A table of the map, by the name it is a button under ("Gold row 5, Standard 6 ft"). */
   table(name: string): Locator {
     return this.map.getByRole('button', { name, exact: true });
   }
 
-  /**
-   * Put the focus on the map by keyboard, as a person does from the toolbar: on the table Tab
-   * stops on, or on the map itself while it has no table. The tool's options stand in the panel,
-   * so the map is the first stop after the toolbar.
-   */
   async tabToTheMap(): Promise<void> {
     await this.toolbar.locator('[tabindex="0"]').focus();
     for (let press = 0; press < 12; press += 1) {
@@ -501,19 +453,16 @@ export class LayoutPage {
     throw new Error('Tab did not reach the map from the toolbar');
   }
 
-  /** Move the pointer to a point of the hall, in millimetres, with no button down. */
   async hoverAt(mm: [number, number]): Promise<void> {
     const at = await this.onScreen(mm);
     await this.page.mouse.move(at.x, at.y, { steps: 3 });
   }
 
-  /** Double-click the floor at a point of the hall, in millimetres. */
   async doubleClickAt(mm: [number, number]): Promise<void> {
     const at = await this.onScreen(mm);
     await this.page.mouse.dblclick(at.x, at.y);
   }
 
-  /** A table's top, the shape drawn at its size and turn, and its number. */
   tableTop(name: string): Locator {
     return this.table(name).getByTestId('layout-table-top');
   }
@@ -522,27 +471,22 @@ export class LayoutPage {
     return this.table(name).getByTestId('layout-table-number');
   }
 
-  /** The border a focused table draws over its own edge. */
   tableFocusBorder(name: string): Locator {
     return this.table(name).locator('[data-focus-border]');
   }
 
-  /** A section's name on the map, the pill beside its tables. */
   sectionLabel(name: string): Locator {
     return this.sectionLabels.filter({ hasText: name });
   }
 
-  /** A section's row of the "Sections" card, by its name. */
   sectionRow(name: string): Locator {
     return this.sections.getByTestId('layout-panel-section').filter({ hasText: name });
   }
 
-  /** The button that opens a section's colours: its swatch, named "Gold row's colour". */
   sectionColour(name: string): Locator {
     return this.sections.getByRole('button', { name: `${name}'s colour`, exact: true });
   }
 
-  /** A colour of the open palette, by its name ("Violet"). */
   paletteColour(name: string): Locator {
     return this.sections.getByTestId('layout-panel-palette').getByRole('button', {
       name,
@@ -550,7 +494,6 @@ export class LayoutPage {
     });
   }
 
-  /** Choose an item of a section's row menu, as "Renumber by position (rows across the page)". */
   async chooseForSection(name: string, item: string): Promise<void> {
     await this.sectionRow(name)
       .getByRole('button', { name: `${name}'s tables` })
@@ -558,13 +501,11 @@ export class LayoutPage {
     await this.page.getByRole('menuitem', { name: item, exact: true }).click();
   }
 
-  /** Choose an item of the selection card's Align menu, as "Align top". */
   async align(item: string): Promise<void> {
     await this.selectionAlign.click();
     await this.page.getByRole('menuitem', { name: item, exact: true }).click();
   }
 
-  /** Click a table at its centre with Shift held, which adds it to the selection or takes it out. */
   async shiftClickAt(mm: [number, number]): Promise<void> {
     const at = await this.onScreen(mm);
     await this.page.keyboard.down('Shift');
@@ -572,8 +513,6 @@ export class LayoutPage {
     await this.page.keyboard.up('Shift');
   }
 
-  /** A corner of the zone drawn, by the signs of its side in the zone's own axes ("1,1" is its own
-   *  bottom-right), or an edge's whole length or its middle handle ("1,0" its own right). */
   zoneCorner(handle: string): Locator {
     return this.map.locator(`[data-testid="layout-zone-corner"][data-handle="${handle}"]`);
   }
@@ -586,8 +525,6 @@ export class LayoutPage {
     return this.map.locator(`[data-testid="layout-zone-edge-handle"][data-handle="${handle}"]`);
   }
 
-  /** The zone drawn as it stands: its centre and turn from its frame, its sides from its body, in
-   *  millimetres and degrees; null with none. */
   async zoneDraftNow(): Promise<{
     cxMm: number;
     cyMm: number;
@@ -609,11 +546,6 @@ export class LayoutPage {
     };
   }
 
-  /**
-   * Press on a part of the map (a handle of the zone drawn, say) at its middle on screen, and drag
-   * to a point of the hall, in millimetres, with the pointer, as a person does; `shift` holds
-   * Shift through the drag.
-   */
   async dragFrom(part: Locator, to: [number, number], shift = false): Promise<void> {
     const box = (await part.boundingBox())!;
     const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -627,29 +559,20 @@ export class LayoutPage {
     if (shift) await this.page.keyboard.up('Shift');
   }
 
-  /** A no-table zone of the map, by its name ("No-table zone: Stage"). */
   zone(name: string): Locator {
     return this.map.getByRole('img', { name, exact: true });
   }
 
-  /** The names of the tables pressed, as selected, in the map's order: "Gold row 1, Standard 6
-   *  ft". Read with `expect.poll`, as the card counts several by section and names none. */
   async pressedNames(): Promise<string[]> {
     return this.map
       .locator('[data-testid="layout-table"][aria-pressed="true"]')
       .evaluateAll((tables) => tables.map((table) => table.getAttribute('aria-label') ?? ''));
   }
 
-  /** The turn knob on one corner of the selection's frame. */
   turnKnobAt(corner: 'top-left' | 'top-right' | 'bottom-right' | 'bottom-left'): Locator {
     return this.map.locator(`[data-corner="${corner}"]`).getByTestId('layout-turn-knob');
   }
 
-  /**
-   * Where a point of the hall, in millimetres, is on the screen, and the scale it is drawn at, in
-   * pixels per millimetre: read from the part of the hall the map shows, so it holds at any pan
-   * and zoom.
-   */
   async onScreen(mm: [number, number]): Promise<{ x: number; y: number; scale: number }> {
     const box = await this.map.boundingBox();
     if (!box) throw new Error('The map is not drawn');
@@ -657,7 +580,6 @@ export class LayoutPage {
       const { x, y, width, height } = (svg as SVGSVGElement).viewBox.baseVal;
       return { x, y, width, height };
     });
-    // The view is drawn whole in the box, centred (`xMidYMid meet`).
     const scale = Math.min(box.width / view.width, box.height / view.height);
     return {
       x: box.x + (box.width - view.width * scale) / 2 + (mm[0] - view.x) * scale,
@@ -666,7 +588,6 @@ export class LayoutPage {
     };
   }
 
-  /** The part of the hall the map shows, in millimetres, as its `viewBox` says. */
   async view(): Promise<{ x: number; y: number; width: number; height: number }> {
     return this.map.evaluate((svg) => {
       const { x, y, width, height } = (svg as SVGSVGElement).viewBox.baseVal;
@@ -674,23 +595,16 @@ export class LayoutPage {
     });
   }
 
-  /** Click the floor at a point of the hall, in millimetres. */
   async clickAt(mm: [number, number]): Promise<void> {
     const at = await this.onScreen(mm);
     await this.page.mouse.click(at.x, at.y);
   }
 
-  /** Right-click the map at a point of the hall, in millimetres, as a person asks for a menu. */
   async rightClickAt(mm: [number, number]): Promise<void> {
     const at = await this.onScreen(mm);
     await this.page.mouse.click(at.x, at.y, { button: 'right' });
   }
 
-  /**
-   * Press at one point of the hall and drag to another, in millimetres, with the pointer, as a
-   * person does; `hold` runs while the button is still down, and `nudgePx` ends the drag that many
-   * screen pixels past the point.
-   */
   async drag(
     from: [number, number],
     to: [number, number],
@@ -707,12 +621,6 @@ export class LayoutPage {
     await this.page.mouse.up();
   }
 
-  /**
-   * Press at the first of some places of the hall, in millimetres, and drag through the rest in
-   * order, one move of the pointer to each, as a hand draws a line; `hold` runs at the last place
-   * while the button is still down, and `key` is held from before the press until after the
-   * release.
-   */
   async drawThrough(
     places: [number, number][],
     options: { hold?: () => Promise<void>; key?: string } = {},
@@ -727,10 +635,6 @@ export class LayoutPage {
     if (options.key) await this.page.keyboard.up(options.key);
   }
 
-  /**
-   * Do something that changes the layout, and wait for the save it starts to be answered and the
-   * page to say so. The wait is for the write itself: a change waits 600 ms before it is sent.
-   */
   async saved(change: () => Promise<void>): Promise<void> {
     const answered = this.page.waitForResponse(
       (response) =>
@@ -742,20 +646,12 @@ export class LayoutPage {
     await expect(this.saveState).toHaveText('Saved');
   }
 
-  /**
-   * Draw a shape for Fill an area: a click on each corner, in millimetres of the hall, then one
-   * on the first again, which closes it.
-   */
   async drawShape(corners: [number, number][]): Promise<void> {
     for (const corner of corners) await this.clickAt(corner);
     await this.hoverAt(corners[0]);
     await this.clickAt(corners[0]);
   }
 
-  /**
-   * "Export PNG", the dialog's ticks set as asked, then "Export": the PNG saved, as the download's
-   * suggested name and its bytes.
-   */
   async exportPng(choice: { image: boolean; numbers: boolean }): Promise<{
     name: string;
     png: Buffer;
@@ -772,7 +668,6 @@ export class LayoutPage {
     return { name: saved.suggestedFilename(), png: readFileSync(path) };
   }
 
-  /** Set the scale: the line drawn, then its length typed in `unit`. */
   async calibrate(from: [number, number], to: [number, number], length: string, unit = 'm') {
     await this.drawLine(from, to);
     await this.length.fill(length);

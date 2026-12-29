@@ -1,12 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/**
- * Page object for a market's Assignments page (E22/F04/S04, named Result until E38/F08/S01): the
- * summary strip over the tables grid.
- *
- * It replaced the Assignment tab's results, whose Vendors modal listed one row per applicant; the
- * grid itself is where a placement is read now, and `placementsFor` reads it there.
- */
 export class ResultPage {
   readonly page: Page;
   readonly strip: Locator;
@@ -24,13 +17,6 @@ export class ResultPage {
     await this.page.goto(`/markets/${encodeURIComponent(marketId)}/assignments`);
   }
 
-  /**
-   * Where one applicant was placed: the table code of every seat they hold, one per market date
-   * they were given a table on. Empty for an applicant the assignment left without a table.
-   *
-   * Reads the page unfolded: a seat past a section's first 20 tables is not drawn, and would read as
-   * no placement at all.
-   */
   async placementsFor(applicantEmail: string): Promise<string[]> {
     const showAll = this.page.getByTestId('tables-show-all');
     if (await showAll.filter({ hasText: 'Show all' }).count()) {

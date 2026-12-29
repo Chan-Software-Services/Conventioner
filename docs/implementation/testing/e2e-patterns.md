@@ -96,11 +96,20 @@ Everything else on the page is found by its `data-testid`.
 `waitForMarkets` waits for where signing in lands by the path, since `/login?next=/markets` ends in `/markets` too and a glob would be met before the sign-in had happened; a spec asserts a landing the same way.
 A move on the phase rail shows the new phase before it lands on that phase's page, so a spec that uses the rail again after a move first waits for the page the move lands on to draw: a menu opened in between is gone once the landing draws its page, as [`phase-state-machine.spec.ts`](../../../front-end/e2e/phase-state-machine.spec.ts)'s full walk waits for the door after publishing.
 `signInToMarkets`, the form sign-in of the `pageSignedInByTheForm` fixture and of the worker's saved sign-in when it signs an account in, returns only once Markets has the answers to its three reads, the account's markets, its organizations and the invitations waiting for it ([a seed's sign-in ends the page's](#sharp-edges)).
+Its waits for those reads start before the submit and their rejection is held, so a sign-in that never lands fails on the landing, which says so, rather than on the reads.
 A new page follows the existing ones (`LoginPage`, `MarketsPage`, `NewMarketPage`, `MarketSetupPage`, `ResultPage`, `OrganizationsPage`, `ManageMarketPage`); TESTING.md lists them all.
 `OrganizationsPage.waitForManageOverlay` waits for the window and, in an owner's or an admin's dialog, for the dialog's own read, since its Admins and Members list nobody until that answers ([the organization's people](../modules/organization-people.md#manage-organization-reads-it-as-it-opens)); a spec that holds the read waits for `manageWindow` alone, and each of the sweeps' states in it waits for the read too, one opened by `at`'s clicks through `manageOrgAt`.
 `MarketSetupPage` holds more than the plan: the market's tabs and the phase rail are there too, because every market page stands in the same frame, and `publishResults`, which a walk into market days takes on either path.
+Its `gotoAssignment` clicks the market's tab rather than calling `goto`, since the plan edit a page sends as it reloads goes without Playwright's emulated User-Agent and the session protection refuses it, and its Review setup choices wait for their write to be answered before going on, since a navigation may cancel a request in flight.
 `VendorPage` is the one object for a market's vendor page, `/<slug>/vendor`, signed out and in, the application form on it included, with a refused save's box (`formError`) and the Reload a changed form offers there (`reloadButton`, T507); `MarketPage` is the one for the market page, `/<slug>`, its application call and its notice, and `PublicMapPage` for the map it shows while open.
-Its `decideOnReviewSetup` follows the rail's "Decide what reviewers read first" to Review setup and chooses "Nothing leads the card" and "No automatic rejections", so a walk that opens Review through the screens decides as an organizer does ([review waits on the review setup](../../business/rules/review-waits-on-the-review-setup.md)).
+The back end keeps a sign-in code hashed, so a spec cannot read one from the database: it plants a known one with `createApplicantLoginChallenge()` and types it through `VendorPage` ([the seed helpers](e2e-seeds.md#the-seed-helpers)).
+`VendorPage.renderedText` answers the whole page with the typed slug masked out, since a market with no vendor page must read exactly as a slug that names nothing ([a gated market answers as absent](../../business/rules/a-gated-market-answers-as-absent.md)).
+A spec asserts `VendorPage.dateLabel` whole, with `toHaveText`: `toContainText` would pass a second year appended to the date.
+`MarketSetupPage.decideOnReviewSetup` follows the rail's "Decide what reviewers read first" to Review setup and chooses "Nothing leads the card" and "No automatic rejections", so a walk that opens Review through the screens decides as an organizer does ([review waits on the review setup](../../business/rules/review-waits-on-the-review-setup.md)).
+`ManageMarketPage.scrollHistoryToEnd` scrolls the dialog to the History's box before it scrolls the box to its end, since a list's end inside a box still below the dialog's fold is not in view and asks for no next page.
+The review queue's next card is the server's to hand out and arrives a round trip after the click (E34/F03/S02), so `ApplicationMonitorPage.nextCard` waits for the card to change.
+`NewMarketPage.selectFirstOrg` first waits for the organizations to load, since the dropdown is drawn disabled until they have and becomes the organization's name when there is only one, and it chooses nothing for a member of exactly one.
+`AttendanceStatusPage.goto(marketId, date)` names the day in the door's address, so a spec that runs past midnight between its seed and a visit still opens the day it seeded ([checking a vendor in](e2e-seeds.md#checking-a-vendor-in)).
 On a form of essential questions alone the rail offers the form first (T260), so `decideOnReviewSetupAskingNothingOfTheirOwn` waits for that offer by its name, opens Review setup as the form tab's last step and decides the same way.
 A dialog that more than one screen opens has an object of its own (`FollowUpDialog`, opened from One by one's card and from the All view's drawer), so a test id renamed in it is one line to change for every spec that drives the dialog through the object.
 A picker of people is one too: [`PersonChooser`](../../../front-end/e2e/pages/PersonChooser.ts) wraps a `SearchPicker` by its test id, its rows found by address, and `AttendanceStatusPage.mapSearch` is one, Attendance's map search (T466).
@@ -346,6 +355,14 @@ CI's layout can read a 36px box as 36.00003, which is a flake and no difference 
 
 **A spec whose subject is a whole list signs in as a user of its own**, so the list holds only the markets it seeded and not what the shared test user gathers from every other spec.
 [`finding-a-market.spec.ts`](../../../front-end/e2e/finding-a-market.spec.ts) gives its nine spare markets an organization of their own and no dates, so they come last in the date order and stay out of every list it narrows.
+
+**A section of the Assignments page draws only its first 20 tables** until unfolded, and a page object's locator reaches only the tables drawn.
+`ResultPage.placementsFor` reads it unfolded, since a seat that is not drawn would read as no placement, and `TablesPage.unfoldTo` presses "Show all" for a row that is not drawn: a started plan's sections are 200 tables long (`finishStartedPlan`).
+
+**A wait for the read a save sets off is set before the act**, so a read that answers quickly is not missed.
+A refused save sets off none, so `ToolsPage.savePublicMap` leaves that wait to time out unheard and returns once the save is answered.
+
+**A press at a scroller's foot goes through the mouse**, as `VendorExportDialog.pressAtTheBodysFoot` does: it scrolls until the control just shows at the body's foot, as a person does, and presses that point with `page.mouse`, which scrolls nothing, where a locator's `click` may scroll the control first.
 
 ## Chasing a flake
 

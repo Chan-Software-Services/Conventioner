@@ -1,6 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** A question's answers on the proposal: the first 20, "Show all N", a find field past 12. */
 class ProposalAnswers {
   readonly root: Locator;
   readonly find: Locator;
@@ -18,25 +17,17 @@ class ProposalAnswers {
     this.options = row.getByTestId('proposal-option');
   }
 
-  /** The row of the answer holding `words`. */
   option(words: string): Locator {
     return this.options.filter({ hasText: words });
   }
 }
 
-/**
- * Page object for starting a draft from a Google Form's responses (`/markets/:id/start-from-csv`).
- *
- * Upload a CSV, answer the year its dates are in, and read the proposal ledger. Nothing is written
- * until the organizer confirms, so everything short of that leaves the market as it was.
- */
 export class StartFromCsvPage {
   readonly page: Page;
   readonly view: Locator;
   readonly title: Locator;
   readonly upload: Locator;
   readonly uploadHeading: Locator;
-  /** What the file is read for, that no one is imported, and the intake's own way on (T205/F20). */
   readonly uploadHelp: Locator;
   readonly dropZone: Locator;
   readonly fileInput: Locator;
@@ -53,7 +44,6 @@ export class StartFromCsvPage {
   readonly toCheck: Locator;
   readonly notAsked: Locator;
   readonly cancel: Locator;
-  /** The proposal's "Create the form and plan". */
   readonly confirm: Locator;
 
   constructor(page: Page) {
@@ -81,7 +71,6 @@ export class StartFromCsvPage {
     this.confirm = page.getByTestId('proposal-confirm');
   }
 
-  /** The ledger row whose column header starts with `header`. */
   row(header: string): Locator {
     const starts = new RegExp(`^\\s*${header.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
     return this.rows.filter({
@@ -107,7 +96,6 @@ export class StartFromCsvPage {
     await this.fileInput.setInputFiles(path);
   }
 
-  /** Confirm the year asked after upload: the one proposed, or `year` typed over it. */
   async answerYear(year?: number) {
     await expect(this.yearDialog).toBeVisible();
     if (year !== undefined) await this.yearInput.fill(String(year));

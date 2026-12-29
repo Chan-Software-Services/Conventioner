@@ -1,13 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
-/**
- * Page object for the Password Reset Request and Password Reset views.
- * Encapsulates all selectors using data-testid attributes.
- */
 export class PasswordResetPage {
   readonly page: Page;
 
-  // Password Reset Request form
   readonly requestForm: Locator;
   readonly requestEmailInput: Locator;
   readonly requestErrorMessage: Locator;
@@ -15,7 +10,6 @@ export class PasswordResetPage {
   readonly requestSubmitButton: Locator;
   readonly requestBackLink: Locator;
 
-  // Password Reset (set new password) form
   readonly resetForm: Locator;
   readonly resetNewPasswordInput: Locator;
   readonly resetConfirmPasswordInput: Locator;
