@@ -329,7 +329,12 @@ async function open(read: PublicMapRead = found(), query: Record<string, string>
   fetchPublicMap.mockResolvedValue(read);
   wrapper = mount(PublicMapView, { attachTo: document.body });
   await flushPromises();
+  letTheFrozenClockPassTheListeners();
   return wrapper;
+}
+
+function letTheFrozenClockPassTheListeners() {
+  vi.setSystemTime(Date.now() + 1);
 }
 
 const card = () => wrapper!.get('[data-testid="public-map-card"]');
