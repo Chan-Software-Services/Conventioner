@@ -1102,6 +1102,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   border-radius: var(--radius-control);
   font-size: var(--text-sm);
   color: var(--mm-black);
+  text-align: center;
   text-decoration: none;
 }
 

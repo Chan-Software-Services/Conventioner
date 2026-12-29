@@ -141,6 +141,7 @@ describe('on a phone', () => {
     expect(valueOf(styles, '.layout-location', 'border-radius')).toBe('var(--radius-control)');
     expect(valueOf(styles, '.layout-location', 'flex')).toBe('1 1 auto');
     expect(valueOf(styles, '.layout-location', 'justify-content')).toBe('center');
+    expect(valueOf(styles, '.layout-location', 'text-align')).toBe('center');
   });
 
   beforeEach(() => {
