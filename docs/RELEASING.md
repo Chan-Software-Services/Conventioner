@@ -103,13 +103,15 @@ No checkout in them keeps git credentials (`persist-credentials: false`).
 ### How a Release Happens
 
 1. **Feature work lands on `dev`** through normal PRs with conventional commit messages.
-2. **Daniel starts Promote with the sha** of a `dev` commit with a green Test run on it, from `dev`'s merge queue or a push to `dev` ([`.github/workflows/promote.yml`](../.github/workflows/promote.yml)): Actions tab, Promote, Run workflow from `dev`, giving the commit's full 40-character sha, or `gh workflow run promote.yml --ref dev -f commit=<sha>`.
+2. **Daniel tells the coordinator that a release is coming**, about an hour before starting Promote, so that [the visual pass](implementation/testing/the-visual-pass.md) can run.
+   This is advice: a release never waits for a pass, and a hotfix starts none.
+3. **Daniel starts Promote with the sha** of a `dev` commit with a green Test run on it, from `dev`'s merge queue or a push to `dev` ([`.github/workflows/promote.yml`](../.github/workflows/promote.yml)): Actions tab, Promote, Run workflow from `dev`, giving the commit's full 40-character sha, or `gh workflow run promote.yml --ref dev -f commit=<sha>`.
    Promote that commit by its sha, not "whatever `dev` is now": anything merged since has not passed CI as part of that commit.
    The workflow refuses unless the newest of those runs passed, the commit is on `dev`, and `main` is its ancestor, then fast-forwards `main` to it as the Promote App ([how a promotion proves itself](#how-a-promotion-proves-itself)); the run's summary says what `main` is now and what comes next.
    This is the **only** way a `dev` commit reaches `main`: `main`'s rulesets refuse a push from anyone but the App, an admin's included.
    A fast-forward puts exactly the commit CI tested on `dev` onto `main`; a merge or rebase would make a new commit nobody tested.
    The App's push starts the Test and release-please workflows on `main`, which a push with a workflow run's own token would not.
-3. **Daniel deploys `main` by hand, once the Test workflow has passed on it**, with the Deploy workflow ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)): Actions tab, Deploy, Run workflow on `main`, or `gh workflow run deploy.yml --ref main`.
+4. **Daniel deploys `main` by hand, once the Test workflow has passed on it**, with the Deploy workflow ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)): Actions tab, Deploy, Run workflow on `main`, or `gh workflow run deploy.yml --ref main`.
    Nothing else deploys: no push, merge or PR, to any branch, creates or cancels a Vercel deployment, because each project's `vercel.json` switches Vercel's Git integration off for every branch (`git.deploymentEnabled: false`).
    Even a deployment the Ignored Build Step cancelled counted against the Hobby plan's daily deployment quota, which is why Git builds are off rather than cancelled.
    `scripts/tests/test_deploys_by_hand.py` fails if either `vercel.json` loses that setting.
@@ -121,11 +123,11 @@ No checkout in them keeps git credentials (`persist-credentials: false`).
    The token is in the `env` of the steps that run the Vercel CLI only: the two "Stage" steps, the two "The staged ... is this commit" proofs and the two "Promote" steps; the refusal sees only whether it is set, and the Test check and the two domain waits never hold it.
    The workflow's own GitHub token can read the repository and its workflow runs, nothing more (`permissions: contents: read, actions: read`).
    The same run redeploys a commit after an environment variable changes.
-4. **release-please detects the new commits on `main`** and automatically opens (or updates) a **Release PR** targeting `main`.
+5. **release-please detects the new commits on `main`** and automatically opens (or updates) a **Release PR** targeting `main`.
    This PR contains:
    - A version bump in `.release-please-manifest.json`
    - An updated `CHANGELOG.md` with all changes since the last release
-5. **A maintainer reviews and merges the Release PR**, squashed, as an admin: `gh pr merge <n> --squash --admin`.
+6. **A maintainer reviews and merges the Release PR**, squashed, as an admin: `gh pr merge <n> --squash --admin`.
    release-please opens it with GitHub's built-in token, and GitHub runs no workflows for that token, so the PR never gets the checks `main`'s rulesets ask for; it changes only the manifest and the changelog.
    On merge, release-please automatically:
    - Creates a **git tag** (e.g., `v1.0.0`)
@@ -133,7 +135,7 @@ No checkout in them keeps git credentials (`persist-credentials: false`).
 
    Merging it changes only the changelog and the manifest, so it needs no deploy.
 
-6. **Merge `main` back into `dev`**: open a PR from `main` to `dev` and merge it once green.
+7. **Merge `main` back into `dev`**: open a PR from `main` to `dev` and merge it once green.
    Green there includes `agent-review`, which only the agent team's review sets ([CI and the gate](implementation/testing/ci-and-the-gate.md#ci)), and `--admin` cannot pass `dev`'s protection, so the PR waits for that review.
    The release commit exists only on `main`; until `dev` has it, the next promotion is not a fast-forward, and Promote refuses it, saying to merge `main` back into `dev` first ([how a promotion proves itself](#how-a-promotion-proves-itself)).
 
@@ -171,7 +173,7 @@ Name a change unproven until a promotion has moved `main` under it whenever it w
    - `main` is its ancestor: the compare of `main...<sha>` says `ahead`, so the move is a fast-forward.
      Already there: "main is already at `<short>`; nothing to promote."
      Older than `main`: "`<short>` is older than main (`<main short>`); nothing to promote."
-     `main` has commits the commit lacks, most often the release commit not yet merged back into `dev`: "main (`<main short>`) has commits `<short>` lacks, so main cannot be fast-forwarded to it. If it is the release commit, merge main back into dev first (docs/RELEASING.md, step 6), then promote a dev commit that has it."
+     `main` has commits the commit lacks, most often the release commit not yet merged back into `dev`: "main (`<main short>`) has commits `<short>` lacks, so main cannot be fast-forwarded to it. If it is the release commit, merge main back into dev first (docs/RELEASING.md, step 7), then promote a dev commit that has it."
 
    The check exits 0 when the commit may be promoted, 1 when it refuses and 2 on a usage error; it needs `GITHUB_REPOSITORY` and `GITHUB_TOKEN`, `GITHUB_API_URL` defaults to `https://api.github.com`, and nothing it prints holds the token.
    Any error reading GitHub refuses at once, with no retry: "Could not read `<what>` from GitHub (`<status or error type>`), so nothing was promoted."

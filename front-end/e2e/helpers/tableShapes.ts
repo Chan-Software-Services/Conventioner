@@ -1,14 +1,8 @@
-/**
- * Tables as shapes, for a spec that reads a stored layout (T257): a turned table's corners and
- * how far apart two shapes stand, reckoned here on their own, so a spec judges what the editor
- * placed by arithmetic that is not the editor's.
- */
 export interface PointMm {
   xMm: number;
   yMm: number;
 }
 
-/** A table's four corners as it stands turned, clockwise about its centre. */
 export function cornersOf(
   table: PointMm & { rotation: number },
   size: { widthMm: number; depthMm: number },
@@ -30,11 +24,6 @@ function toSegment(point: PointMm, a: PointMm, b: PointMm): number {
   return Math.hypot(point.xMm - (a.xMm + dx * t), point.yMm - (a.yMm + dy * t));
 }
 
-/**
- * How far apart two convex shapes stand, each its corners in order: their distance where they are
- * apart, 0 where they touch, and less than nothing, by how deep one is in the other, where they
- * overlap.
- */
 export function apart(a: PointMm[], b: PointMm[]): number {
   let widest = -Infinity;
   for (const shape of [a, b]) {
@@ -42,7 +31,6 @@ export function apart(a: PointMm[], b: PointMm[]): number {
       const to = shape[(i + 1) % shape.length];
       const length = Math.hypot(to.xMm - from.xMm, to.yMm - from.yMm);
       if (!length) return;
-      // The line across this edge: how far the shapes' shadows on it are from each other.
       const axis = { x: (to.yMm - from.yMm) / length, y: (from.xMm - to.xMm) / length };
       const shadow = (corners: PointMm[]) => {
         const on = corners.map((corner) => corner.xMm * axis.x + corner.yMm * axis.y);

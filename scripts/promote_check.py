@@ -78,7 +78,7 @@ def promote_check(sha: str, api: str, repository: str, token: str) -> int:
     if from_main["status"] == "diverged":
         return refuse(
             f"main ({main}) has commits {short(sha)} lacks, so main cannot be fast-forwarded to it."
-            " If it is the release commit, merge main back into dev first (docs/RELEASING.md, step 6),"
+            " If it is the release commit, merge main back into dev first (docs/RELEASING.md, step 7),"
             " then promote a dev commit that has it."
         )
 
