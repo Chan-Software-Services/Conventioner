@@ -64,9 +64,11 @@ describes:
   - front-end/src/components/charts/
   - front-end/src/components/elements/ElementSettingContainer.vue
   - front-end/src/components/icons/
+  - front-end/src/utils/organizationLook.ts
   - front-end/src/utils/splitBar.ts
   - front-end/src/utils/useFold.ts
   - front-end/src/utils/useGroupFolds.ts
+  - front-end/src/utils/useOrganizationLook.ts
   - front-end/src/utils/utils.ts#getDateRange
   - front-end/src/utils/utils.ts#getDatesInWords
   - front-end/src/utils/utils.ts#getFormattedDate
@@ -569,7 +571,7 @@ The test reads an alias through to its literal, so the contracts above hold for 
 Two literal colour tokens may not hold the same value, and no two opaque ones may stand closer than a CIE76 distance of 2, which is under the faintest step the palette ships on purpose, the secondary button's pressed fill from its hover, at 3.08.
 A pair under it is made one literal with an alias, or is named in the test with the reason the two stand: a list of pairs the test holds to the pairs that really are that near, so a pair that is moved apart or aliased has to leave it.
 These groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`; the green edge, `--bar-sign` and the brand's fill, line, words and sign are `--mm-green`; `--mark` and, through it, `--focus-border` are `--mm-grey`; `--on-fill` is `--mm-beige`; the attention chip's ground and the gold fill are `--mm-gold-tint`; the positive chip's ground and the green fill are `--mm-green-tint`; and `--color-background`, `--brand-ink`, `--bar-ink` and `--look-ground` are `--mm-white`.
-The other `--brand-*`, `--bar-*` and `--look-*` colours and `--on-fill-hover` each alias the colour they draw today, but `--brand-edge` and `--bar-edge`, which are `transparent`; `--on-fill-pressed` is a value of its own ([a colour is asked for by its role](#a-colour-is-asked-for-by-its-role)).
+The other `--brand-*`, `--bar-*` and `--look-*` colours and `--on-fill-hover` each alias the colour they draw today, but `--brand-edge`, `--brand-strip` and `--bar-edge`, which are `transparent`; `--on-fill-pressed` is a value of its own ([a colour is asked for by its role](#a-colour-is-asked-for-by-its-role)).
 **A colour a section fill shares with a chip is a primitive named for the colour, and each of the two aliases it.**
 `--mm-gold-tint` and `--mm-green-tint` name no use, so moving a chip's ground means pointing the chip at another colour, and the section palette keeps its own; a section fill that aliased the chip's token would be retinted by that move with no edit to the palette, and the figures stated beside it would go stale unseen.
 `contrast.test.ts` holds each of the four to its primitive and every section fill to a literal or one of the two.
@@ -691,6 +693,20 @@ One green did three jobs, so a rule now names the job, and each role is a token 
 A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red fills no button, and is for a refusal, an error, a warning, what is required, a chip, a chart and the cross that removes a question's option.
 A menu's removing item, such as Remove, is written in the menu's own black like its other items, and a removal that stands alone is a plain compact button.
 `theGreenSaysOneThing.test.ts` lists each file that may name `--mm-green` outside the style sheets, with what it says there, and fails on any other.
+
+### An organization's colour
+
+An organization may pick one colour, and its markets' pages wear it in place of Conventioner's green.
+
+- **One function computes it**: `lookTokens(colour)` in [`organizationLook.ts`](../front-end/src/utils/organizationLook.ts) answers every brand, bar and look token from the colour, and nothing else in the front end computes one.
+  The fill is the colour as picked; the ink on it, hover, pressed, the page's ground and its line, the strip, the edge, the words and the signs are worked out from its contrast, and `theColourRule.test.ts` holds the result for twelve colours.
+- **A colour too faint for 3 to 1 against the ground** takes the thin dark edge `--mm-border` on its fill and draws its signs in `--mm-black`.
+- **The tokens are set on the document's root**, since dialogs are drawn outside the page's own element, by [`useOrganizationLook`](../front-end/src/utils/useOrganizationLook.ts).
+  It takes them off only for the caller that set them, because Vue sets the next screen up before it tears the last one down.
+- **The workspace wears it**: `useOpenMarket`, through which every workspace screen opens its market, calls it, so no screen calls it itself.
+  Markets, Organizations, Invitations, Approvals and sign-in never call it and stay green, and Conventioner's top bar wears the colour only in a market's workspace ([the app bar](implementation/modules/app-bar.md)).
+- **With no colour, a logo alone included, no token is set.**
+- **A logo** is drawn by [`OrganizationLogo`](../front-end/src/components/OrganizationLogo.vue), and the head of a page that wears a look by [`OrganizationBand`](../front-end/src/components/OrganizationBand.vue), with its strip of `--brand-strip` along the foot.
 
 ### Two grounds, not one
 

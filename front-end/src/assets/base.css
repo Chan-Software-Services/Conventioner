@@ -92,6 +92,7 @@
   --brand-words: var(--mm-green);
   --brand-sign: var(--mm-green);
   --brand-focus: var(--focus-border-on-fill);
+  --brand-strip: transparent;
 
   --bar-fill: var(--mm-black);
   --bar-edge: transparent;

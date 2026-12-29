@@ -133,7 +133,7 @@ onUnmounted(stopWatchingTheWindow);
 </script>
 
 <template>
-  <div class="app-bar" data-testid="app-bar">
+  <div class="app-bar" :class="{ 'app-bar-outside-market': !market }" data-testid="app-bar">
     <div class="app-bar-row">
       <template v-if="organizer">
         <template v-if="market">
@@ -375,6 +375,10 @@ onUnmounted(stopWatchingTheWindow);
   overflow: hidden;
   visibility: hidden;
   font-weight: 600;
+}
+
+.app-bar-outside-market {
+  --brand-words: var(--mm-green);
 }
 
 .app-bar-link:hover {

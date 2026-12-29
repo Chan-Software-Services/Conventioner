@@ -12,6 +12,7 @@ describes:
   - front-end/e2e/helpers/exampleCollegeMarket.ts
   - front-end/e2e/helpers/grantMarketRole.ts
   - front-end/e2e/helpers/invitations.ts
+  - front-end/e2e/helpers/organizationLook.ts
   - front-end/e2e/helpers/putVerdict.ts
   - front-end/e2e/helpers/saveApplicationForm.ts
   - front-end/e2e/helpers/savePlan.ts
@@ -123,6 +124,14 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
 - Notes:
   - what an organizer has the moment the new-market dialog closes
   - its review setup undecided, as a new market's is
+
+**`seedMarketWithALook()`** ([file](../../../front-end/e2e/helpers/organizationLook.ts))
+
+- Leaves: an approved organization wearing the look given, `colour`, `logoPath` or both, and a `form` market of it in draft
+- Notes:
+  - makes an owner and an organization of its run's own, so the shared fixture organization never takes a look
+  - answers the owner's sign-in, which the spec signs in with
+  - writes the look through `PUT /organizations/{id}/look`
 
 **`seedPhaseMarket()`, `seedFormlessPhaseMarket()`** ([file](../../../front-end/e2e/helpers/seedPhaseMarket.ts))
 

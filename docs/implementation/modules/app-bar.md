@@ -50,6 +50,7 @@ On Markets the link says nothing of being current, `aria-current-value="false"`,
 
 **Markets and Organizations are links in a `nav` named "Main", and Approvals a third for Conventioner's site admin alone.**
 Each is the band's full height; the current one is `--brand-words`, semibold, with a 2px underline over the band's line, and carries `aria-current="page"`.
+In a market's workspace `--brand-words` is [its organization's colour](../../design-system.md#an-organizations-colour), when it has one; everywhere else the bar sets the token back to the green on itself (`.app-bar-outside-market`).
 Every link holds its heavier words' width open, so moving between the places never nudges the link beside it.
 A link's words take `line-height: normal`, the line box `main.css` gives a control, so they stand level with the account button's words.
 

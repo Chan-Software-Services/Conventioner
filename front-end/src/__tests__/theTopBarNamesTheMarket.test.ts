@@ -65,6 +65,7 @@ async function read(id: string): Promise<void> {
 }
 
 const part = (id: string) => wrapper!.find(`[data-testid="${id}"]`);
+const keepsItsOwnGreen = () => part('app-bar').classes().includes('app-bar-outside-market');
 
 function expectTheName(name: string) {
   expect(part('market-bar-title').text()).toBe(name);
@@ -118,6 +119,7 @@ describe("in a market's workspace", () => {
     expectTheName('Harbour Makers');
     expect(wrapper!.findAll('h1')).toHaveLength(1);
     expect(part('market-bar-title').element.tagName).toBe('H1');
+    expect(keepsItsOwnGreen()).toBe(false);
     expect(part('market-bar-title').attributes('title')).toBe('Harbour Makers');
     expect(part('app-bar').element.contains(part('market-bar-title').element)).toBe(true);
   });
@@ -260,12 +262,14 @@ describe('everywhere else', () => {
     await read('m1');
 
     expectTheLogo();
+    expect(keepsItsOwnGreen()).toBe(true);
   });
 
   it("has the logo on a vendor's page, a signed-in organizer's too", async () => {
     await open('/spring-market/vendor');
 
     expectTheLogo();
+    expect(keepsItsOwnGreen()).toBe(true);
   });
 });
 
