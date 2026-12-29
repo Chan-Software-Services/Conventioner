@@ -34,6 +34,7 @@ import { IntakeMode } from '@/assets/types/datatypes';
 import type {
   ApplicationForm,
   EssentialFormOptions,
+  FormField,
   Market,
   SetupObject,
 } from '@/assets/types/datatypes';
@@ -77,14 +78,20 @@ const essentialOptions = computed<EssentialFormOptions>(() => {
   return unasked.length ? { ...base, unasked } : base;
 });
 
+function writtenQuestion({ key, label, type, required, options, helpText, order }: FormField) {
+  return JSON.stringify([key, label, type, required, options, helpText ?? null, order]);
+}
+
+const writtenQuestions = (fields: FormField[]) => JSON.stringify(fields.map(writtenQuestion));
+
 function adoptApplicationForm(form: ApplicationForm | null) {
   applicationForm.value = form;
   storedForm.value = form ? (JSON.parse(JSON.stringify(form)) as ApplicationForm) : null;
-  storedFields.value = JSON.stringify(form?.fields ?? []);
+  storedFields.value = writtenQuestions(form?.fields ?? []);
 }
 
 const unsaved = computed(
-  () => JSON.stringify(applicationForm.value?.fields ?? []) !== storedFields.value,
+  () => writtenQuestions(applicationForm.value?.fields ?? []) !== storedFields.value,
 );
 
 useUnsavedWork({
@@ -141,8 +148,11 @@ const formAutosave = useAutosave({
   takesBackOnFailure: true,
 });
 
+const saveLeftQuestionsUnsaved = ref(false);
+
 const formSaveStatus = computed<'idle' | 'saving' | 'saved' | 'error'>(() => {
   const status = formAutosave.status.value;
+  if (status === 'saved' && saveLeftQuestionsUnsaved.value && unsaved.value) return 'idle';
   return status === 'failed' || status === 'refused' ? 'error' : status;
 });
 
@@ -173,6 +183,21 @@ function savedForm(form: ApplicationForm) {
   return { ...form, formRevision: formRevision.value };
 }
 
+const asWritten = (field: FormField) => writtenQuestion({ ...field, order: 0 });
+
+function questionsChangedSince(
+  sent: string[],
+  now: FormField[],
+  stored: FormField[],
+): FormField[] | null {
+  const written = now.map(asWritten);
+  if (written.length === sent.length && written.every((q, i) => q === sent[i])) return null;
+  return now.map((field, order) => {
+    const at = sent.indexOf(written[order]!);
+    return at < 0 ? field : { ...stored[at]!, order };
+  });
+}
+
 async function sendForm() {
   if (!market.value?.id) throw new Error('No market is loaded.');
   const working = applicationForm.value;
@@ -183,6 +208,7 @@ async function sendForm() {
     ? working
     : { ...(storedForm.value ?? { fields: [] }), unaskedEssentials };
   const ticksAtSend = ticks;
+  const questionsAtSend = body.fields.map(asWritten);
   formErrorMessage.value = null;
   let response;
   try {
@@ -197,7 +223,16 @@ async function sendForm() {
   adoptApplicationForm(stored);
   const kept = ticks !== ticksAtSend && formEditable.value ? now?.unaskedEssentials : undefined;
   if (carriesQuestions) {
-    if (kept) applicationForm.value = { ...stored, unaskedEssentials: kept };
+    const newer =
+      now && formEditable.value
+        ? questionsChangedSince(questionsAtSend, now.fields, stored.fields)
+        : null;
+    saveLeftQuestionsUnsaved.value = newer !== null;
+    applicationForm.value = {
+      ...stored,
+      ...(newer && { fields: newer }),
+      ...(kept && { unaskedEssentials: kept }),
+    };
   } else if (now) {
     applicationForm.value = { ...now, unaskedEssentials: kept ?? stored.unaskedEssentials ?? [] };
   }
@@ -236,6 +271,7 @@ function handleToggleUnasked(key: string, unasked: boolean) {
   }
   applicationForm.value = { ...working, unaskedEssentials: [...next] };
   ticks += 1;
+  saveLeftQuestionsUnsaved.value = false;
   formAutosave.edited();
 }
 
