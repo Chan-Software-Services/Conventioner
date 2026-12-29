@@ -342,7 +342,7 @@ function statusWords(row: RosterRow): ChipWords {
 function status(row: RosterRow): string {
   const at = getTimestampTime(row.checkedInAt ?? '');
   const where = elsewhere(row);
-  return chipText(arrival(row, at, '')) + (where ? `, ${where}` : '');
+  return chipText(arrival(row, at, '')) + (where ? `, ${where.replaceAll(' ', '\u00a0')}` : '');
 }
 
 function arrival(row: RosterRow, at: string, said: string): ChipWords {
@@ -352,7 +352,7 @@ function arrival(row: RosterRow, at: string, said: string): ChipWords {
 
 function elsewhere(row: RosterRow): string {
   if (row.state !== 'here_elsewhere') return '';
-  return `at table ${row.checkedInTableCode}`.replaceAll(' ', '\u00a0');
+  return `at table ${row.checkedInTableCode}`;
 }
 
 function byWhom(organizer: string | null | undefined): string {
@@ -737,9 +737,11 @@ const drawer = useVendorDrawer();
                             ><EmailAddress
                               v-if="statusWords(row).by"
                               :words="statusWords(row).by + (statusWords(row).where ? ',' : '')"
-                            /><span v-if="statusWords(row).where" class="door-chip-where"
+                            /><span v-if="statusWords(row).where" class="door-chip-rest"
                               >{{ statusWords(row).by ? ' ' : ''
-                              }}{{ statusWords(row).where }}</span
+                              }}<span class="door-chip-where">{{
+                                statusWords(row).where
+                              }}</span></span
                             ></span
                           >
                         </span>
@@ -979,9 +981,14 @@ const drawer = useVendorDrawer();
   white-space: normal;
 }
 
-.door-chip-where {
+.door-chip-rest {
   white-space: normal;
+}
+
+.door-chip-where {
+  display: inline-block;
   overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .door-line,

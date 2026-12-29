@@ -74,6 +74,9 @@ async function ok(response: Promise<{ ok(): boolean; text(): Promise<string> }>,
  */
 async function seedTheDoor(
   request: APIRequestContext,
+  // A long table code, so the moved vendor's line after their chip, "by you, at table" it, is
+  // long on a phone (T501).
+  sectionName = 'North Gallery Annex',
 ): Promise<{ marketId: string; movedFrom: string }> {
   const { marketId } = await seedPublishedMarketWithAssignments(
     request,
@@ -85,9 +88,7 @@ async function seedTheDoor(
       intakeMode: 'form',
       vendors: [COMES, MOVED, FREED, WAITING],
       namePrefix: 'E2E Door Widths',
-      // A long table code, so the moved vendor's line after their chip, "by you, at table" it, is
-      // long on a phone (T501).
-      sectionName: 'North Gallery Annex',
+      sectionName,
     },
   );
   const attendance = `${BACKEND_URL}/markets/${marketId}/attendance`;
@@ -304,6 +305,37 @@ const TIMES_OF_DAY = [
 /** An organizer whose address is long, as served for the check-in and the check-out: no account is needed for it. */
 const LONG_ORGANIZER = 'e2e-the-door-organizer-of-long@example.com';
 
+type ServedArrival = {
+  checkedInAt: string;
+  checkedInBy: string;
+  checkedOutAt?: string;
+  checkedOutBy?: string;
+};
+
+/** The roster as read, with what `served` answers laid over the moved vendor's row. */
+async function serveTheMovedVendor(
+  page: Page,
+  marketId: string,
+  served: () => ServedArrival | null,
+): Promise<void> {
+  await page.route(
+    (url) => url.pathname.endsWith(`/markets/${marketId}/attendance`),
+    async (route) => {
+      const arrival = served();
+      if (route.request().method() !== 'GET' || !arrival) return route.fallback();
+      const response = await route.fetch();
+      if (!response.headers()['content-type']?.includes('application/json')) {
+        return route.fulfill({ response });
+      }
+      const body = (await response.json()) as { roster: { vendorEmail: string }[] };
+      for (const row of body.roster) {
+        if (row.vendorEmail === MOVED) Object.assign(row, arrival);
+      }
+      await route.fulfill({ response, json: body });
+    },
+  );
+}
+
 const STATUS_WINDOWS = [
   {
     width: 320,
@@ -342,32 +374,8 @@ for (const size of STATUS_WINDOWS) {
     }) => {
       const { marketId, movedFrom } = await seedTheDoor(request);
       const [year, month, day] = TODAY.split('-').map(Number) as [number, number, number];
-      let served: {
-        checkedInAt: string;
-        checkedInBy: string;
-        checkedOutAt?: string;
-        checkedOutBy?: string;
-      } | null = null;
-      await page.route(
-        (url) => url.pathname.endsWith(`/markets/${marketId}/attendance`),
-        async (route) => {
-          if (route.request().method() !== 'GET' || !served) return route.fallback();
-          const response = await route.fetch();
-          const body = (await response.json()) as {
-            roster: {
-              vendorEmail: string;
-              checkedInAt?: string;
-              checkedInBy?: string;
-              checkedOutAt?: string;
-              checkedOutBy?: string;
-            }[];
-          };
-          for (const row of body.roster) {
-            if (row.vendorEmail === MOVED) Object.assign(row, served);
-          }
-          await route.fulfill({ response, json: body });
-        },
-      );
+      let served: ServedArrival | null = null;
+      await serveTheMovedVendor(page, marketId, () => served);
       const door = new AttendanceStatusPage(page);
       await door.goto(marketId);
       await expect(door.rows).toHaveCount(4);
@@ -515,5 +523,49 @@ test.describe('a desk, a section with a long name', () => {
       starts.push((await door.vendor(email).boundingBox())!.x);
     }
     expect(starts[1], 'the vendors start in one column').toBe(starts[0]);
+  });
+});
+
+test.describe('a narrow desk, a section with a long name', () => {
+  const size = { phone: false, use: { viewport: { width: 1125, height: 800 } } };
+  test.use(size.use);
+  const { expectFits, expectInside } = inTheWindow(size);
+
+  test('keeps every button in the window when the table a vendor checked in at has a long name', async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const { marketId } = await seedTheDoor(
+      request,
+      'Mezzanine and the long gallery by the loading doors',
+    );
+    await serveTheMovedVendor(page, marketId, () => ({
+      checkedInAt: new Date().toISOString(),
+      checkedInBy: LONG_ORGANIZER,
+    }));
+    const door = new AttendanceStatusPage(page);
+    await door.goto(marketId);
+    await expect(door.rows).toHaveCount(4);
+    await expect(door.statusBy(MOVED)).toContainText(LONG_ORGANIZER);
+
+    await toTheMiddle(door.row(MOVED));
+    await settle(page);
+    await expectInsideTheRow(
+      door.row(MOVED),
+      {
+        'line after the pill': 'attendance-row-status-by',
+        'Check out button': 'attendance-check-out',
+      },
+      'the vendor at another table',
+    );
+    await expectInsideTheRow(
+      door.row(COMES),
+      { 'Check in button': 'attendance-check-in' },
+      'the vendor yet to come',
+    );
+    await expectInside(door.action(MOVED, 'check-out'), 'Check out');
+    await toTheMiddle(door.row(COMES));
+    await expectInside(door.action(COMES, 'check-in'), 'Check in');
+    await expectFits(page, 'the door');
   });
 });
