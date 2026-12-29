@@ -197,7 +197,7 @@ describe("the bar's link to the vendor page", () => {
 describe('the market the top bar names', () => {
   const first = Symbol('first frame');
   const second = Symbol('second frame');
-  const harbour = { marketId: 'm1', name: 'Harbour Makers' };
+  const harbour = { marketId: 'm1', name: 'Harbour Makers', logo: null };
   const shown = (path: string) => shownMarketFor(loadedRoute(router, path));
 
   afterEach(() => {
@@ -216,8 +216,8 @@ describe('the market the top bar names', () => {
   });
 
   it('has no name while it is read', () => {
-    marketShown(first, { marketId: 'm1', name: null });
-    expect(shown('/markets/m1/setup')).toEqual({ marketId: 'm1', name: null });
+    marketShown(first, { marketId: 'm1', name: null, logo: null });
+    expect(shown('/markets/m1/setup')).toEqual({ marketId: 'm1', name: null, logo: null });
   });
 
   it.each(['/markets/m2/setup', '/markets', '/organizations', '/login', '/some-market'])(

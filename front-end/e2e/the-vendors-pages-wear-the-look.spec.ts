@@ -2,7 +2,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect, BACKEND_URL, VendorPage } from './fixtures';
 import { MarketPage } from './pages/MarketPage';
 import { PublicMapPage } from './pages/PublicMapPage';
-import { seedMarketWithALook } from './helpers/organizationLook';
+import { seedOrganizationMarket } from './helpers/organizationLook';
 import {
   anApplicantEmail,
   createApplicantLoginChallenge,
@@ -58,7 +58,7 @@ async function aPublicMarket(
   request: APIRequestContext,
   look: { colour?: string; logoPath?: string },
 ) {
-  const organization = await seedMarketWithALook(request, look);
+  const organization = await seedOrganizationMarket(request, look);
   const market = await seedApplicantMarket(
     request,
     BACKEND_URL,
@@ -376,7 +376,7 @@ test.describe('The vendor’s pages wear the organization’s look', () => {
     page,
     request,
   }) => {
-    const organization = await seedMarketWithALook(request, {
+    const organization = await seedOrganizationMarket(request, {
       colour: '#c8102e',
       logoPath: LOGO,
     });

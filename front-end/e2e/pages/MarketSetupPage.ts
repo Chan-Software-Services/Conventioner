@@ -32,6 +32,8 @@ export class MarketSetupPage {
   readonly setupTab: Locator;
   readonly formTab: Locator;
   readonly applicationsTab: Locator;
+  readonly marketBar: Locator;
+  readonly currentTabDot: Locator;
 
   readonly phaseControlPanel: Locator;
   readonly currentPhase: Locator;
@@ -65,6 +67,8 @@ export class MarketSetupPage {
     this.setupTab = page.getByTestId('market-bar-tab-setup');
     this.formTab = page.getByTestId('market-bar-tab-form');
     this.applicationsTab = page.getByTestId('market-bar-tab-applications');
+    this.marketBar = page.getByTestId('market-bar');
+    this.currentTabDot = page.getByTestId('market-bar-current-dot');
 
     this.phaseControlPanel = page.getByTestId('phase-rail');
     this.currentPhase = page.getByTestId('phase-rail-current');
@@ -87,6 +91,10 @@ export class MarketSetupPage {
 
   async chooseIntake(mode: 'csv' | 'form'): Promise<void> {
     await this.page.getByTestId(`setup-intake-mode-${mode}`).click();
+  }
+
+  marketTab(name: string): Locator {
+    return this.page.getByTestId(`market-bar-tab-${name}`);
   }
 
   async openSetupTab(): Promise<void> {

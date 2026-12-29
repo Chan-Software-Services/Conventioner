@@ -125,11 +125,12 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - what an organizer has the moment the new-market dialog closes
   - its review setup undecided, as a new market's is
 
-**`seedMarketWithALook()`** ([file](../../../front-end/e2e/helpers/organizationLook.ts))
+**`seedOrganizationMarket()`** ([file](../../../front-end/e2e/helpers/organizationLook.ts))
 
 - Leaves: an approved organization wearing the look given, `colour`, `logoPath`, both or neither, and a `form` market of it in draft
 - Notes:
-  - makes an owner and an organization of its run's own, so the shared fixture organization never takes a look
+  - makes an organization of its run's own, so the shared fixture organization never takes a look
+  - makes an owner for it, or takes the one an earlier seed answered, for a second organization of theirs
   - answers the owner's sign-in, which the spec signs in with
   - writes the look, when it is given one, through `PUT /organizations/{id}/look`
 

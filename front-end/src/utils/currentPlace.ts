@@ -35,9 +35,15 @@ export function standsApart(
   return isVendorFacing(route) && route.params.marketSlug !== absentVendorPage.value;
 }
 
+export interface ShownLogo {
+  organizationName: string;
+  version: string;
+}
+
 export interface ShownMarket {
   marketId: string;
   name: string | null;
+  logo: ShownLogo | null;
 }
 
 const shownMarkets = shallowRef<readonly { frame: symbol; market: ShownMarket }[]>([]);
