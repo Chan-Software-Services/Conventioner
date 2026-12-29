@@ -40,7 +40,6 @@ describes:
   - front-end/e2e/serialSpecs.ts
   - front-end/e2e/tables.spec.ts
   - front-end/e2e/the-app-bar.spec.ts
-  - front-end/e2e/the-assignment-history.spec.ts
   - front-end/e2e/the-component-library-combobox.spec.ts
   - front-end/e2e/the-component-library-components.spec.ts
   - front-end/e2e/the-component-library-folds.spec.ts
@@ -386,9 +385,6 @@ It also moves the pointer to the window's corner before it sweeps a question in 
 
 **A spec that checks no letter is lost while the address catches up types the search key by key** (`pressSequentially`), since `fill` sets the whole value at once and would not show it, as [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) types its first search on Applications and on Vendors, for a name past the first page; its other searches use `fill`.
 
-**A spec opens a market's History, after a placement, only once the result strip is drawn** (`result-approved-assigned`), as [`the-assignment-history.spec.ts`](../../../front-end/e2e/the-assignment-history.spec.ts) does.
-The re-read the placement sets off makes the market assigned and swaps the History button for the one in the strip, and a dialog opened on the old button finds it gone when it closes, so focus has nowhere to return to.
-
 **A spec counts a wrapped flex item's lines by measuring a range over its text** (`range.selectNodeContents`, then `range.getClientRects()`), as [`the-component-library-folds.spec.ts`](../../../front-end/e2e/the-component-library-folds.spec.ts) does: the item's own client rects stay one however its text wraps.
 
 **A spec that must see a brief "Loading…" line settles a promise from a `MutationObserver` once the line says it**, as [`the-component-library-list-frame.spec.ts`](../../../front-end/e2e/the-component-library-list-frame.spec.ts) does, so a short read cannot pass before a poll sees it.
@@ -426,7 +422,7 @@ A spec takes the follow-ups into the walk only once the save is done, when Appro
 [`the-export-dialogs-filters-fold.spec.ts`](../../../front-end/e2e/the-export-dialogs-filters-fold.spec.ts) waits for the summary of the words it typed in the same way.
 
 **Headless Chromium hides scrollbars**, so a width that a scrollbar would change does not show there.
-[`the-market-frame-holds-still.spec.ts`](../../../front-end/e2e/the-market-frame-holds-still.spec.ts) asserts the rule that prevents it, `scrollbar-gutter: stable` on the root element, and not the widths.
+[`the-market-frame-holds-still.spec.ts`](../../../front-end/e2e/the-market-frame-holds-still.spec.ts) asserts the rule that prevents it, `scrollbar-gutter: stable` on the root element, since the boxes it compares from page to page would match without it.
 
 **A drag inside a drawer waits for the drawer to be done sliding in** (`toBeInViewport({ ratio: 1 })`), or its middle lies past the window's edge, as [`the-door-on-a-phone.spec.ts`](../../../front-end/e2e/the-door-on-a-phone.spec.ts) does before its touch scroll.
 
@@ -439,8 +435,8 @@ A spec takes the follow-ups into the walk only once the save is done, when Appro
 [`the-frame-stays-put.spec.ts`](../../../front-end/e2e/the-frame-stays-put.spec.ts)'s `scrollToBottom` bounds that wait, since a screen shorter than the window does not scroll, and its caller says whether this one must.
 
 **Nothing inside a market screen scrolls or clips on its own**: the page is the scroller, so a box whose content is taller than it, with any overflow but `visible`, is a nested scroller or a clip.
-[`the-frame-stays-put.spec.ts`](../../../front-end/e2e/the-frame-stays-put.spec.ts) reads every screen for one, `.visually-hidden` excepted, which clips by design.
-Its Assignment options card once cut its second option off by 30px, under the 24px that the spec's looser check of Attendance and Vendors allows.
+[`the-frame-stays-put.spec.ts`](../../../front-end/e2e/the-frame-stays-put.spec.ts) reads ten of the market's screens for one, `.visually-hidden` excepted, which clips by design.
+Its Assignment options card once cut its second option off by 30px inside a scroller nobody could see.
 It runs one test a window size, since each opens all ten screens and both sizes in one test took two thirds of its 30 seconds.
 
 **An import dialog that a jump between markets closed stays hidden while the frame draws the other market**, so [`the-first-import-offers-the-reviewers.spec.ts`](../../../front-end/e2e/the-first-import-offers-the-reviewers.spec.ts) asserts the fresh Upload step first, then waits two frames for an answer just in to draw what it would, and only then that no dialog shows.
