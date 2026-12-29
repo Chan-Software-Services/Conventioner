@@ -1,9 +1,8 @@
 <script setup lang="ts" generic="T">
-import { nextTick, ref } from 'vue';
 import draggable from 'vuedraggable';
 import IconClickDrag from '@/components/icons/IconClickDrag.vue';
-import IconExpandDown from '@/components/icons/IconExpandDown.vue';
-import IconExpandUp from '@/components/icons/IconExpandUp.vue';
+import { movedItem } from '@/utils/movedItem';
+import MoveButtons from '@/components/MoveButtons.vue';
 
 const props = defineProps<{
   modelValue: T[];
@@ -17,28 +16,13 @@ const emit = defineEmits<{ 'update:modelValue': [value: T[]] }>();
 
 defineSlots<{ row?: (scope: { item: T; index: number }) => unknown }>();
 
-const root = ref<HTMLElement | null>(null);
-
-const buttonOf = (item: T, way: 'up' | 'down') =>
-  root.value?.querySelector<HTMLButtonElement>(
-    `[data-testid="${CSS.escape(`${props.testid}-${way}-${props.itemKey(item)}`)}"]`,
-  );
-
-async function move(index: number, by: -1 | 1): Promise<void> {
-  const to = index + by;
-  const item = props.modelValue[index]!;
-  const next = props.modelValue.slice();
-  next.splice(index, 1);
-  next.splice(to, 0, item);
-  emit('update:modelValue', next);
-  await nextTick();
-  const button = buttonOf(item, by < 0 ? 'up' : 'down');
-  (button && !button.disabled ? button : buttonOf(item, by < 0 ? 'down' : 'up'))?.focus();
+function move(index: number, by: -1 | 1): void {
+  emit('update:modelValue', movedItem(props.modelValue, index, by));
 }
 </script>
 
 <template>
-  <div ref="root" class="ordered-list-box">
+  <div class="ordered-list-box">
     <draggable
       :model-value="modelValue"
       :item-key="itemKey"
@@ -61,26 +45,14 @@ async function move(index: number, by: -1 | 1): Promise<void> {
           <span class="ordered-list__words">
             <slot name="row" :item="element" :index="index">{{ itemLabel(element) }}</slot>
           </span>
-          <button
-            type="button"
-            class="ordered-list__move"
-            :aria-label="`Move ${itemLabel(element)} up`"
-            :disabled="index === 0"
-            :data-testid="`${testid}-up-${itemKey(element)}`"
-            @click="move(index, -1)"
-          >
-            <IconExpandUp aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            class="ordered-list__move"
-            :aria-label="`Move ${itemLabel(element)} down`"
-            :disabled="index === modelValue.length - 1"
-            :data-testid="`${testid}-down-${itemKey(element)}`"
-            @click="move(index, 1)"
-          >
-            <IconExpandDown aria-hidden="true" />
-          </button>
+          <MoveButtons
+            :item-label="itemLabel(element)"
+            :first="index === 0"
+            :last="index === modelValue.length - 1"
+            :up-testid="`${testid}-up-${itemKey(element)}`"
+            :down-testid="`${testid}-down-${itemKey(element)}`"
+            @move="(by) => move(index, by)"
+          />
         </li>
       </template>
     </draggable>
@@ -142,36 +114,5 @@ async function move(index: number, by: -1 | 1): Promise<void> {
   overflow-wrap: anywhere;
   font-size: var(--text-sm);
   color: var(--mm-black);
-}
-
-.ordered-list__move {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--target-min);
-  min-height: var(--target-min);
-  padding: var(--space-hairline);
-  border: 1px solid var(--mm-border);
-  border-radius: var(--radius-control);
-  background: var(--mm-white);
-  color: var(--mm-black);
-  cursor: pointer;
-}
-
-.ordered-list__move svg {
-  width: var(--space-4);
-  height: var(--space-4);
-}
-
-.ordered-list__move:hover:not(:disabled) {
-  border-color: var(--mark);
-  color: var(--mark);
-}
-
-.ordered-list__move:disabled {
-  background: var(--mm-beige);
-  color: var(--mm-text-muted-on-beige);
-  cursor: not-allowed;
 }
 </style>

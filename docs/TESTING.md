@@ -248,10 +248,13 @@ The application form builder is covered by three suites:
 field the organizer has not started filling in - versus a validation error such as a bad,
 blank, or duplicate key or option), `formBuilder.test.ts` (the `FormBuilder` component:
 auto-deriving a field key from the label until the organizer hand-edits the key,
-renumbering `order` contiguously as fields are added and removed, and hiding every editing
-affordance when read-only), and `marketSetupForm.test.ts` (the `MarketSetupView` wiring:
-the builder stays read-only until the server reports the lock state, never offers to edit
-a locked form even for a frame, and keeps auto-derived keys auto-derived across a save).
+renumbering `order` contiguously as fields are added and removed, putting questions in order
+by keyboard, and hiding every editing affordance when read-only), and `marketSetupForm.test.ts`
+(the `MarketSetupView` wiring: the builder stays read-only until the server reports the lock
+state, never offers to edit a locked form even for a frame, and treats every key of a form
+loaded from the server as the organizer's own).
+That a saved question keeps its key, whatever its label becomes, is
+`theFormTabSendsOneSaveAtATime.test.ts`'s.
 `BlockerPanel.test.ts` covers the panel that renders a blocked phase transition: it lists
 every blocker the server returned, links to the guard's `resolutionLink` when there is one
 and the person may take its `resolutionAction`, and renders nothing when there are no
@@ -396,7 +399,10 @@ labels) on a market created through the API path, watches the live preview, save
 reloads to confirm it persisted; a second test seeds an application straight into Mongo
 and asserts the D9 lock then renders the builder read-only with its lock banner, that
 `PUT /markets/{id}/application-form` refuses with 409, and that no whole-market PUT exists to
-smuggle one past it (405). A location's layout's specs, which replaced the floorplan beta's, are
+smuggle one past it (405).
+Another of its tests saves two questions, relabels one and moves it down by keyboard: the saved key
+goes with it, and the focus goes to its Move up.
+A location's layout's specs, which replaced the floorplan beta's, are
 [the layout's E2E](implementation/testing/floorplan-e2e.md)'s.
 The access-control suite (`access-control.spec.ts`) covers who can see a market: an org
 member with no explicit market role, a user granted an explicit role but no org membership,

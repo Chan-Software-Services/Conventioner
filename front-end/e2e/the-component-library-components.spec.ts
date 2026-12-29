@@ -35,6 +35,7 @@ const COMPONENTS = [
   'InvitationsWaiting',
   'InvitationSent',
   'NewerNote',
+  'MoveButtons',
 ];
 
 /**

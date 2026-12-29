@@ -46,6 +46,7 @@ describes:
   - front-end/src/components/FileDropZone.vue
   - front-end/src/components/FilterToggles.vue
   - front-end/src/components/ListFrame.vue
+  - front-end/src/components/MoveButtons.vue
   - front-end/src/components/NameList.vue
   - front-end/src/components/OrderedList.vue
   - front-end/src/components/PagedList.vue
@@ -991,12 +992,13 @@ On a question that has a label, its fold button ends in a hidden "for <label>", 
 Its option rows stand first in their list, before the fold's button and "Add option", since `useFold` finds the row to focus by its place among the list's children.
 
 A list someone puts in order is [`OrderedList.vue`](../front-end/src/components/OrderedList.vue) (T200), generic over the item: each row has the `.drag-handle` and its own move up and move down buttons, named by `itemLabel`, so the keyboard can do what the mouse can, the first's up and the last's down disabled.
-A move keeps the focus on the moved row's button, or on its other button once that one is disabled.
+The two buttons are [`MoveButtons.vue`](../front-end/src/components/MoveButtons.vue), which emits the step and keeps the focus on the moved row's button, or on its other button once that one is disabled, so whoever mounts it keys its rows by the item and only moves the item.
 A row takes its container's width, its words wrapping and its buttons never shrinking, so nothing is clipped on the right inside a dialog's scrolling body or tray; its words are the `row` slot's when given.
 It holds nothing itself: `modelValue` is the order, and each change emits a new array.
 A move button is drawn as the application form's order arrows are ([`RankedChoiceInput.vue`](../front-end/src/components/application/RankedChoiceInput.vue)), and disabled it is the one disabled state, `--mm-beige`.
 The first and last rows take the list's corners, since a row is filled white and would square them, and an empty list draws nothing, its box being a border around no row.
-The assignment priority, the tier setup and the form builder do not mount it: their rows are ordered by drag alone.
+The form builder's question cards take its buttons without the list: a list row is one line of words beside its buttons, and a card holds a question's whole editor.
+The assignment priority and the tier setup mount neither: their rows are ordered by drag alone.
 Export vendors' cart mounts it, and the library's `export-vendors` entry shows it alone.
 
 A row's few actions stand behind one button in [`RowMenu.vue`](../front-end/src/components/RowMenu.vue), so a list of lines does not repeat a row of buttons on each: three dots named by `label`, which open a `role="menu"` list of the same name.
