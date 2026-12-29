@@ -4,16 +4,6 @@ import { savePlan } from './helpers/savePlan';
 import { marketSetupPath } from './helpers/marketScreens';
 import type { Page } from '@playwright/test';
 
-/**
- * The market dates sit beside their calendar (E23/F02/S01, from the-plan-uses-its-space ticket
- * 02), a row each under their month (E28/F01/S01).
- *
- * The chosen dates used to be chips centred under a 420px calendar in a 1,330px card, leaving most
- * of its width empty, then chips on one line per month. They are one row per date now, flowing top
- * to bottom into columns no taller than the calendar, and every month says its year.
- */
-
-/** Twenty Saturdays and Sundays from October 2026 into February 2027: five months, two years. */
 const DATES = Array.from({ length: 20 }, (_, i) => {
   const day = new Date(Date.UTC(2026, 9, 3 + i * 7 + (i % 5 === 4 ? 1 : 0)));
   return { date: day.toISOString().slice(0, 10) };
@@ -90,7 +80,6 @@ test.describe('The market dates, a row each beside the calendar', () => {
       'January 2027',
       'February 2027',
     ]);
-    // A day reads short, and says the whole date on hover.
     await expect(page.getByTestId('setup-dates-date-display-0')).toContainText('Sat 3');
     await expect(page.getByTestId('setup-dates-date-display-0')).toHaveAttribute(
       'title',
@@ -116,7 +105,6 @@ test.describe('The market dates, a row each beside the calendar', () => {
     }
     const lefts = g.columns.map((column) => column.left);
     expect(lefts, 'then the next column, to the right').toEqual([...lefts].sort((a, b) => a - b));
-    // Read in order, the rows are the dates in order.
     expect(
       lines
         .filter((line) => !line.month)
@@ -144,10 +132,6 @@ test.describe('The market dates, a row each beside the calendar', () => {
     await expect(page.getByTestId('setup-dates-day-2026-10-03')).toHaveCount(0);
   });
 
-  /**
-   * The app holds a 1000px minimum width, at which the dates card still has room for both, so the
-   * room is narrowed directly: the rule follows the room the card has, not the window.
-   */
   test('with too little room beside the calendar, the list goes under it', async ({
     authenticatedPage: page,
   }) => {

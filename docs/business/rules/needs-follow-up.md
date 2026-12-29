@@ -8,6 +8,7 @@ describes:
   - back-end/application_status.py#deal_follow_up
   - back-end/application_status.py#hand_on_follow_up
   - back-end/guards.py#AllApplicationsReviewedGuard
+  - front-end/e2e/needs-a-follow-up.spec.ts
   - front-end/src/assets/types/datatypes.ts#ApplicationStatus
   - front-end/src/components/application/FollowUpDialog.vue
 sources:
@@ -43,6 +44,7 @@ An organization's admins run its markets, so they review them too; an owner draw
 Members are included, as an explicit Viewer is.
 **Who is offered them depends on who asks** ([decision of 2026-10-22](../../records/DECISION_2026-10-22.md)): someone in the organization - its owner, an admin or a member - is offered everyone above, while an Editor from outside it, there by a role on the market alone, is offered only the people the market's roles name, so the organization's addresses never reach a volunteer given one market.
 The server takes as owner only the people that requester is offered.
+[`needs-a-follow-up.spec.ts`](../../../front-end/e2e/needs-a-follow-up.spec.ts) drives such an Editor on the stack: the dialog offers the market's people alone, and a follow-up an organization admin owns still names them on the card.
 Nothing is sent to the owner; the All view's "Mine" filter is how they find their follow-ups.
 
 **A follow-up owned by a reviewer who is removed goes to another reviewer** ([the review is dealt among chosen reviewers](the-review-is-dealt-among-chosen-reviewers.md)): it is dealt with the open applications and handed to the reviewer it goes to, still needing a follow-up, and the history names who held it before; one whose owner was never a reviewer stays with them.

@@ -4,17 +4,6 @@ import { barsDrawn, barWidth, pageBarWidth, withClassicBars } from './helpers/cl
 import { openEntry } from './helpers/componentLibrary';
 import { seedPublishedMarketWithAssignments } from './helpers/seeds';
 
-/**
- * Nothing in the app draws a scroll bar but the page itself and a text field (T217).
- *
- * A browser that draws classic bars gave a dialog's bar the room inside its window, which squared its
- * right corners and lay over the export dialog's list. Each of these opens something that overflows
- * on such a browser, and finds no room given to a bar on its scroller or anywhere else. Behind a
- * picker's list the page's own bar is still drawn; behind a dialog or the drawer the page is held
- * still, so its bar is gone and its gutter kept (T473).
- */
-
-/** Scrolls and overflows: a test that measured a box with nothing to scroll would pass on nothing. */
 async function expectOverflowing(page: Page, testid: string) {
   const scroller = page.getByTestId(testid);
   await expect
@@ -30,15 +19,10 @@ async function expectNoBarButThePage(page: Page, scrollerTestid: string) {
   await expect.poll(() => pageBarWidth(page), "the page's own bar").toBeGreaterThan(0);
 }
 
-/** The page's own box, which keeps the bar's room whether a bar is drawn there or not. */
 function pageBoxWidth(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.getBoundingClientRect().width);
 }
 
-/**
- * As `expectNoBarButThePage`, behind a modal: it holds the page still (`html.holds-still`), so the
- * page's bar is gone too, by design, while its gutter is kept and nothing behind moves sideways.
- */
 async function expectNoBarAndThePageHeld(
   page: Page,
   scrollerTestid: string,
@@ -136,10 +120,8 @@ test.describe('on a browser that draws classic scroll bars', () => {
         return { width: style.scrollbarWidth, gutter: style.scrollbarGutter };
       });
       expect(html).toEqual({ width: 'auto', gutter: 'stable' });
-      // Once the entry has drawn: a page with nothing to scroll keeps a bar's room but draws none.
       await expect.poll(() => pageBarWidth(page), "the page's own bar").toBeGreaterThan(0);
 
-      // The one kind of field that scrolls, overflowing here whatever a screen happens to hold.
       const barOfAField = await page.evaluate(() => {
         const field = document.createElement('textarea');
         field.rows = 2;
@@ -149,7 +131,6 @@ test.describe('on a browser that draws classic scroll bars', () => {
         field.remove();
         return bar;
       });
-      // More than its two borders.
       expect(barOfAField).toBeGreaterThan(2);
     });
   });

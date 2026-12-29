@@ -7,14 +7,6 @@ import { OpenApplicationsDialog } from './pages/OpenApplicationsDialog';
 import { ChoiceField } from './pages/ChoiceField';
 import { saveApplicationForm } from './helpers/saveApplicationForm';
 
-/**
- * Every market screen shows the market as the server last reported it (E21/F02).
- *
- * The market is held once, fetched on arrival, and re-read when the organizer comes back to the
- * browser tab - so a change made somewhere else is on screen without a reload.
- */
-
-/** What a browser does when the organizer switches back to this tab. */
 async function returnToThisTab(page: Page): Promise<void> {
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', {
@@ -46,7 +38,6 @@ test.describe('One market, from the server', () => {
     });
     await expect(page.getByTestId('phase-rail-frozen')).toHaveCount(0);
 
-    // Somewhere else - another tab, another device - the market is archived.
     const archived = await request.post(`${BACKEND_URL}/markets/${seeded.marketId}/transition`, {
       headers: { 'Content-Type': 'application/json' },
       data: { toPhase: 'archived' },
@@ -72,12 +63,6 @@ test.describe('One market, from the server', () => {
     }
   });
 
-  /**
-   * The two defects the-market-frame ticket 02 reproduced, where the organizer met them: the form
-   * tab fetched the form for itself and its siblings borrowed the answer (E21/F02/S03). A move now
-   * lands on its phase's page (E32/F01/S01), so the organizer returns to the form by its tab, and
-   * the form there is the market's as the move left it.
-   */
   test('the form builder follows an open and a reopen', async ({
     authenticatedPage: page,
     request,
@@ -86,7 +71,6 @@ test.describe('One market, from the server', () => {
       intakeMode: 'form',
     });
     await page.goto(marketSetupPath(seed.marketId, 'form'));
-    // The builder is the form tab's second step (E33/F01/S01).
     const questions = page.getByTestId('form-step-questions');
     await questions.click();
     const addField = page.getByTestId('form-builder-add-field-button');
@@ -94,7 +78,6 @@ test.describe('One market, from the server', () => {
     await expect(addField).toBeEnabled({ timeout: 15000 });
     await expect(lockBanner).toHaveCount(0);
 
-    // Opening offers the reviewers first (E38/F07/S02); no one chosen opens as before.
     await new OpenApplicationsDialog(page).openWith();
     await expect(page.getByTestId('phase-rail-current')).toHaveText('Applications', {
       timeout: 10000,
@@ -135,7 +118,6 @@ test.describe('One market, from the server', () => {
       ],
     });
 
-    // Straight to the Assignment tab, the way Assign and the links back from Tables arrive.
     await page.goto(marketSetupPath(seed.marketId, 'settings'));
     await page.getByTestId('priority-add-rule').click({ timeout: 15000 });
 

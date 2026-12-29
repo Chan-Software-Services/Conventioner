@@ -1,13 +1,3 @@
-/**
- * Manage organization shows the organization as it is when it opens.
- *
- * It opened on the organizations list's copy and read the organization again only after a write of
- * its own. Closing it reads the list again, so one reopened before that read answered listed the
- * admins as they were before, and kept them for that opening.
- *
- * Why E2E: the stack together, an invitation accepted on the server while the page holds its list's
- * copy, with the page's reads of it held in the browser.
- */
 import type { Page } from '@playwright/test';
 import { test, expect, TEST_USER, BACKEND_URL, APP_API, OrganizationsPage } from './fixtures';
 import { loginViaApi } from './helpers/seeds';
@@ -21,7 +11,6 @@ test.beforeAll(() => {
   ensureVerifiedUser(INVITED.email, INVITED.password);
 });
 
-/** Holds every read of the organizations list the page asks from now on, until released. */
 async function holdTheListsReads(page: Page): Promise<() => void> {
   let release = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
@@ -56,7 +45,6 @@ test('reopened before the read closing started has answered, it lists the admin 
   await manage.click();
   await expect(orgs.manageWindow).toBeVisible();
 
-  // Nothing of the copy it was opened on is listed as the admins while the read is out.
   await expect(page.getByTestId('manage-org-admin-list-loading')).toHaveText('Loading admins…');
   await expect(page.getByTestId('manage-org-admin-list-empty')).toHaveCount(0);
   await expect(orgs.addAdminButton).toBeFocused();

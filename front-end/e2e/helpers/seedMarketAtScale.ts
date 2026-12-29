@@ -3,7 +3,6 @@ import { BACKEND_URL, TEST_USER } from '../fixtures';
 import { planSetupObject, seedApplicantMarket } from './seedApplicantMarket';
 import { transitionMarket } from './seedPhaseMarket';
 
-/** The reserved domain of every applicant here, so no address is anyone's. */
 export const MARKET_AT_SCALE_DOMAIN = 'market-at-scale.test';
 
 const APPLICATIONS = 120;
@@ -15,7 +14,6 @@ const SECTIONS = [
   { name: 'Example Silver Hall', tier: 1, count: 28 },
 ];
 
-/** Made-up family names, ten of them, so words find a family's twelve across every page. */
 const FAMILIES = [
   'Ashgrove',
   'Birchwell',
@@ -28,9 +26,7 @@ const FAMILIES = [
   'Ironbrook',
   'Juniperly',
 ];
-/** How often an applicant also gave the name they go by, which their row then calls them. */
 const PREFERRED_EVERY = 10;
-/** What a table costs with `pays`, in the tiers' order. */
 const PRICING = {
   currency: 'CAD',
   halfTablePercent: 50,
@@ -42,34 +38,25 @@ const PRICING = {
 
 export interface ApplicantAtScale {
   email: string;
-  /** The name on their identification. */
   fullName: string;
-  /** The name they go by, on every tenth. */
   preferredName: string | null;
-  /** What their row calls them. */
   shownName: string;
-  /** What they paid with `pays`: a dollar for each place in the order they came, so none is alike. */
   paysCents: number;
 }
 
 export interface MarketAtScaleSeed {
   marketId: string;
   marketName: string;
-  /** In arrival order, the order the All view lists them. */
   applicants: ApplicantAtScale[];
-  /** The one market date. */
   date: string;
-  /** Each section's name and table count, on the one date. */
   sections: { name: string; count: number }[];
   counts: {
     applications: number;
-    /** Every one but the rejected: still open with `assign: false`, else approved. */
     undecidedOrApproved: number;
     rejected: number;
   };
 }
 
-/** The `n`th applicant, from 1. */
 function applicantAtScale(n: number): ApplicantAtScale {
   const number = String(n).padStart(3, '0');
   const family = FAMILIES[(n - 1) % FAMILIES.length]!;
@@ -107,7 +94,6 @@ const MAPPING = {
   essential_section_ranking: 8,
 };
 
-/** One row of the export, each a minute after the last, so the arrival order is theirs. */
 function exportRow(applicant: ApplicantAtScale, at: number): string {
   const minutes = String(at % 60).padStart(2, '0');
   const hours = String(9 + Math.floor(at / 60)).padStart(2, '0');
@@ -157,18 +143,6 @@ async function give(
   expect(written).toHaveLength(applications.length);
 }
 
-/**
- * One market of a real size (T223), for the specs of long lists: 120 applications of a Google Form
- * market, read in through the real import, the last 10 rejected as a reviewer rejects a selection,
- * then, unless `assign` is false, the other 110 approved and an assignment run by the real solver
- * over a section of 31 tables and one of 28, on one date. With `assign: false` the review is still
- * open and those 110 are undecided, which is the market a spec of giving verdicts wants. With `pays`
- * the plan sets prices and every applicant has recorded a payment, so the Payments page lists all
- * 120, whether or not they hold a table.
- *
- * Under the signed-in seed owner, whose session `request` carries afterwards; fixture values only. A
- * spec asserts against what this answers, never a number typed twice.
- */
 export async function seedMarketAtScale(
   request: APIRequestContext,
   { assign = true, pays = false }: { assign?: boolean; pays?: boolean } = {},

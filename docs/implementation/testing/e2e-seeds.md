@@ -40,7 +40,10 @@ describes:
   - front-end/e2e/helpers/seeds.ts#seedPublishedMarketWithAssignments
   - front-end/e2e/helpers/seeds.ts#seedSettledLayout
   - front-end/e2e/helpers/seeds.ts#startLayout
+  - front-end/e2e/helpers/selfCheckIn.ts
   - front-end/e2e/helpers/verifiedUser.ts
+  - front-end/e2e/needs-a-follow-up.spec.ts
+  - front-end/e2e/new-market-org.spec.ts
 sources:
   - E02
   - E11/F01/S01
@@ -81,10 +84,12 @@ A spec that needs an account not yet verified signs up through the real route, `
 So anything that creates a market attaches one: [`helpers/seeds.ts`](../../../front-end/e2e/helpers/seeds.ts) exports `ensureTestOrgAuthenticated()` (for a request context already signed in, by `loginViaApi()` or, on `page.request`, by the page's own sign-in) and `ensureTestOrg()` (which logs in first), both reusing the user's first organization or creating `E2E Test Org`, under the stack's lock after reading again, so two workers that both find none make one ([E2E patterns](e2e-patterns.md#specs-that-need-the-stack-to-themselves)); the seed helpers return it as `orgId`.
 A spec that creates a market through the UI calls `ensureTestOrg()` in `beforeAll`, or the create dialog's organization list is empty and its submit stays disabled.
 `ensureTestOrgs(count)` is for a spec whose subject is a choice of organization, which a split run (CI shards) no longer guaranteed by accident; it reads the user's organizations and creates the rest under the stack's lock, so two workers that both find too few make the rest once.
+With one organization the create-market dialog names it instead of offering a dropdown, so [`new-market-org.spec.ts`](../../../front-end/e2e/new-market-org.spec.ts), one of whose tests reads the dropdown, asks for two in its `beforeAll`.
 `ensureOrganizationAdmin(orgId, person)` ([`helpers/grantMarketRole.ts`](../../../front-end/e2e/helpers/grantMarketRole.ts)) makes a verified user an admin of that organization, through the owner's session the request carries, and so Admin on every market it holds.
 It is idempotent across runs, so it reads the organization first: an admin already is left as they are, a member is made an admin by the place change their row's "Make admin" sends, and anyone else is invited and accepts, as below.
 Every spec using it adds its own account to the shared `E2E Test Org`, so that account is Admin on every market seeded there and no other spec signs in as it.
 Such a spec takes the account off again with `removeFromOrganization(orgId, email)` in a teardown (`afterEach`, or `afterAll` for a grant made in `beforeAll`), which runs however the test ends: the CI shards are [dealt by time](ci-and-the-gate.md#the-e2e-shards), so any spec may run after it on the same database, and Manage market lists the organization's people, so one more of them moves what stands below the list.
+[`needs-a-follow-up.spec.ts`](../../../front-end/e2e/needs-a-follow-up.spec.ts) takes its organization admin off in an `afterEach`.
 A spec whose subject is that list, or the layout under it, seeds its market in an organization of its own, as `handing-a-market-on.spec.ts` and `the-markets-history.spec.ts` do.
 
 **Only an approved organization creates a market, and only the site admin's own is approved as it is made.**
@@ -124,6 +129,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - does not move the phase
   - its review setup decided, unless `reviewSetupUndecided: true`
   - `orgId` puts it in that organization, which the signed-in user runs, rather than their first
+  - `seedFormlessPhaseMarket()` saves no field of its own: with `withDates` its plan is complete, so the form asks the essential questions, and without it the market asks nothing, which is all that tells the two apart to the [guard](../modules/guards.md) that keeps a form asking nothing in Draft
   - `transitionMarket()` and `seedApplicationWithStatus()` beside them
   - `seedStoredAssignment()` beside them writes rows straight into Mongo as a run made before runs recorded what they were made from (`state: "run"` and the legacy `madeFrom` marker, T316), for the phase walks that reach market days by the legacy road through Offers, where no route publishes results
 
@@ -226,6 +232,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - a `form` one left a draft with `draft: true`, to be opened from the rail
 - Notes:
   - `fields` gives its form its own questions
+  - its own two fields (`APPLICATION_FIELDS`) are required, so a save that skipped validation would be noticed
   - its review setup decided before it opens, the drafts' too, unless `reviewSetupUndecided: true`
   - it creates no application
   - `seedApplicationDoc()` and `createApplicantLoginChallenge()` write one for the address they are given and a known sign-in code into Mongo, the code planted after the request it stands in for, with none of its five tries used unless `attempts` says how many
@@ -277,7 +284,11 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - a `seedSettledLayout()` market taking applications, its Upper Hall laid out in Draft, which the sweeps walk past Draft (T257)
 - Notes:
   - for the [sweeps](../../design-system.md#what-keeps-this-true)
-  - its applications go in with one `insertApplications()` per market
+  - its applications go in with one `insertApplications()` per market, since a container round trip for each would cost a sweep more than walking the screens it seeds
+  - the review divided with a Viewer is chosen in the draft, so no deal runs: its applications go in already dealt, every open or under-review one to the Viewer and the rest split between the two by their place in the list, so both shares have rows and the organizer's has nothing to hand out
+  - the export the first import reads (`FIRST_IMPORT`) is in that market's own dates, tiers, sections and categories, so its preview is clean
+  - the organizer's own organization is not the one the other markets are made in, which would make its admin an Admin on every one of them and change their people in every other state
+  - the draft in that organization is dated last so that a list sorted by date keeps it after every market another state opens first
 
 **`seedTheKeyScreens()`** ([file](../../../front-end/e2e/helpers/seedTheKeyScreens.ts))
 
