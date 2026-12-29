@@ -1,21 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 
-/**
- * Page object for the Login, Register, and OTP authentication views.
- * Encapsulates all selectors using data-testid attributes.
- */
 export class LoginPage {
   readonly page: Page;
 
-  // Mode tabs
   readonly tabLogin: Locator;
   readonly tabRegister: Locator;
   readonly tabOtp: Locator;
 
-  /** The bordered box of every field on the open tab, which holds its input and any Show button. */
   readonly fieldBoxes: Locator;
 
-  // Login form
   readonly loginForm: Locator;
   readonly emailInput: Locator;
   readonly passwordInput: Locator;
@@ -28,7 +21,6 @@ export class LoginPage {
   readonly forgotPasswordLink: Locator;
   readonly rememberMe: Locator;
 
-  // Register form
   readonly registerForm: Locator;
   readonly registerEmailInput: Locator;
   readonly registerPasswordInput: Locator;
@@ -38,7 +30,6 @@ export class LoginPage {
   readonly registerSuccessMessage: Locator;
   readonly registerSubmitButton: Locator;
 
-  // OTP form
   readonly otpForm: Locator;
   readonly otpEmailInput: Locator;
   readonly otpCodeInput: Locator;
@@ -123,30 +114,16 @@ export class LoginPage {
     await this.signIn(email, password);
   }
 
-  /** Sign in on the login page as it stands, keeping the address it was opened at (its `next`). */
   async signIn(email: string, password: string): Promise<void> {
     await this.fillEmail(email);
     await this.fillPassword(password);
     await this.clickSubmit();
   }
 
-  /**
-   * Where signing in lands. By the path, not a glob: `/login?next=/markets` ends in `/markets` too,
-   * so a glob would be met before the sign-in had happened.
-   */
   async waitForMarkets(): Promise<void> {
     await this.page.waitForURL((url) => url.pathname === '/markets', { timeout: 10000 });
   }
 
-  /**
-   * Sign in from the login page, and return once Markets, where it lands, has the answers to its
-   * three reads, the account's markets, its organizations and the invitations waiting for it.
-   *
-   * A seed that then signs in on this page's cookies (`page.request`) ends this sign-in first, as
-   * every sign-in ends the one its browser held, so a read of Markets still out then answers 401
-   * and the page signs out. A fixture account's sign-in takes a few milliseconds, its password
-   * hashed at bcrypt's lowest cost, so without this wait the seed's sign-in lands among those reads.
-   */
   async signInToMarkets(email: string, password: string): Promise<void> {
     const answered = (path: string) =>
       this.page.waitForResponse(
@@ -162,8 +139,6 @@ export class LoginPage {
       answered('/api/organizations'),
       answered('/api/invitations'),
     ]);
-    // Set before the submit, so its timers end first: a sign-in that never lands fails on the
-    // landing below, which says so, rather than on these waits.
     reads.catch(() => undefined);
     await this.clickSubmit();
     await this.waitForMarkets();

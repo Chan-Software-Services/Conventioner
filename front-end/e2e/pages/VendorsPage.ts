@@ -1,28 +1,20 @@
 import type { Locator, Page } from '@playwright/test';
 import { marketScreenPath } from '../helpers/marketScreens';
 
-/**
- * Page object for the vendor browsing view (`/markets/:marketId/vendors`).
- */
 export class VendorsPage {
   readonly page: Page;
 
   readonly searchInput: Locator;
   readonly vendorListItems: Locator;
-  /** The list frame's rows (T223), each holding one `vendorListItems`. */
   readonly listRows: Locator;
-  /** "Showing 50 of 120": there only while the cap leaves rows off. */
   readonly listCount: Locator;
   readonly showMore: Locator;
   readonly detailCloseButton: Locator;
   readonly detailPanel: Locator;
   readonly detailOverlay: Locator;
   readonly detailAssignmentItems: Locator;
-  /** The drawer's History tab: each entry's sentence, newest first (E40/F01/S04). */
   readonly detailHistorySentences: Locator;
-  /** The drawer's body, the one thing the History tab's entries scroll with (T224). */
   readonly detailContent: Locator;
-  /** The Assignments and Vendors pages' shared filter bar (E28/F02/S02). */
   readonly dateFilter: Locator;
   readonly choiceFilter: Locator;
   readonly dateFilterChip: Locator;
@@ -30,19 +22,16 @@ export class VendorsPage {
   readonly summary: Locator;
   readonly unassignedOnly: Locator;
   readonly exportButton: Locator;
-  /** Who is in the Discord server (E46/F01/S03): each row's state, the filter, and the check. */
   readonly discordStates: Locator;
   readonly discordRow: Locator;
   readonly discordFilter: Locator;
   readonly discordChecked: Locator;
   readonly checkDiscordButton: Locator;
   readonly discordError: Locator;
-  /** Giving the market's role (E46/F01/S04): the button, and the last run's report. */
   readonly giveRolesButton: Locator;
   readonly roleReport: Locator;
   readonly roleReportOpen: Locator;
   readonly roleReportWho: Locator;
-  /** The drawer's line under its name: who gave the verdict, or who added the vendor. */
   readonly detailGiver: Locator;
 
   constructor(page: Page) {
@@ -55,7 +44,6 @@ export class VendorsPage {
     this.showMore = page.getByTestId('vendors-list-more');
     this.detailCloseButton = page.getByTestId('vendors-detail-close');
     this.detailPanel = page.getByTestId('vendors-detail-panel');
-    /** The scrim. Clicking it dismisses the drawer, and it is what holds the mouse out. */
     this.detailOverlay = page.getByTestId('vendors-detail-overlay');
     this.detailAssignmentItems = page.getByTestId('vendors-detail-assignment-item');
     this.detailHistorySentences = page
@@ -90,7 +78,6 @@ export class VendorsPage {
     await this.searchInput.fill(term);
   }
 
-  /** The Discord state the row of the vendor with this address shows (E46/F01/S03). */
   discordStateOf(email: string): Locator {
     return this.vendorListItems.filter({ hasText: email }).getByTestId('vendors-list-discord');
   }
@@ -99,8 +86,6 @@ export class VendorsPage {
     await this.vendorListItems.nth(index).click();
   }
 
-  /** One of the drawer's tabs (E35/F01/S01): it opens on Application. */
-  /** Scrolls the drawer's body to its end, as far as it has read. */
   async scrollDetailToEnd(): Promise<void> {
     await this.detailContent.evaluate((body) => {
       body.scrollTop = body.scrollHeight;
