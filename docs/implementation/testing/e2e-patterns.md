@@ -339,7 +339,7 @@ The spec sets a timer of its own after the press and awaits it before it asserts
 It also moves the pointer to the window's corner before it sweeps a question in error: the submit press leaves the pointer on the button, whose hover darkens its fill, and a phone has no pointer to leave there.
 [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) moves it there before it reads a list's text at AA, since what it last pressed would still show its hover, a look of its own.
 
-**A search whose words are in the address is typed key by key** (`pressSequentially`), since `fill` sets the whole value at once and would not show a letter lost while the address catches up, as [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) types a name past the first page on Applications and on Vendors.
+**A spec that checks no letter is lost while the address catches up types the search key by key** (`pressSequentially`), since `fill` sets the whole value at once and would not show it, as [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) types its first search on Applications and on Vendors, for a name past the first page; its other searches use `fill`.
 
 **A computed size is compared to a tenth of a pixel.**
 CI's layout can read a 36px box as 36.00003, which is a flake and no difference ([`every-select-draws-one-chevron.spec.ts`](../../../front-end/e2e/every-select-draws-one-chevron.spec.ts)).
@@ -364,7 +364,7 @@ After the fix the same run passes 30 of 30 under the same load.
 
 **A held route makes a race certain.** A `page.route` handler that awaits a promise the test releases holds one read while the page goes on, which turns a suspected race into a yes or no, as the second test of [`undoing-a-verdict.spec.ts`](../../../front-end/e2e/undoing-a-verdict.spec.ts) does.
 Never unroute it with a request still held: unrouting lets the held request go on, and the test's later release then throws "Route is already handled".
-A hold takes whichever matching read comes next, so a spec first waits for what the change before it read to have all come, as [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) waits for the Place button to be enabled before it holds the read of the tables that the press makes.
+A hold takes whichever matching read comes next, so a spec first waits for the matching read of the change before it to have come, as [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) waits for the Place button to be enabled, in a dialog that opens only once the tables have been read again, before it holds the read of the tables that the press makes.
 
 **A timeout in a long loop of actions may be its count of actions, not the page.** Every Playwright action is at least one round trip to the browser, and each takes longer as the machine's load rises, so a loop of hundreds of them outgrows the 30-second default on a busy machine though the page's own script, layout and style add little to each.
 To tell which it is, read the page's CDP `Performance.getMetrics` (from `page.context().newCDPSession(page)`, after `Performance.enable`) before and after the loop, and time each pass of it.
