@@ -219,11 +219,8 @@ for (const size of PHONE_AND_DESK) {
       const map = new PublicMapPage(page);
       await map.goto(seeded.slug);
       const row = map.vendors.filter({ hasText: 'Ember Ceramics' });
-      expect(
-        await row.getByText('Ember Ceramics', { exact: true }).evaluate(linesOfText),
-        "the name's lines",
-      ).toBe(1);
-      const code = row.getByTestId('public-map-vendor-code');
+      expect(await map.vendorName(row).evaluate(linesOfText), "the name's lines").toBe(1);
+      const code = map.vendorCode(row);
       await expect(code).toHaveText(`${LONG_SECTION} 1`);
       await expectInside(code, row);
 
@@ -231,10 +228,8 @@ for (const size of PHONE_AND_DESK) {
       await expect(map.cardCode).toHaveText(`${LONG_SECTION} 1`);
       await expectInside(map.cardCode, map.card);
       await expectInside(map.cardClose, map.card);
-      expect(
-        await map.card.getByText('North Wing', { exact: true }).evaluate(linesOfText),
-        "the hall's lines on the card",
-      ).toBe(1);
+      await expect(map.cardHall).toHaveText('North Wing');
+      expect(await map.cardHall.evaluate(linesOfText), "the hall's lines on the card").toBe(1);
     });
 
     test('a section named in one long word leaves the zoom clear of the legend', async ({

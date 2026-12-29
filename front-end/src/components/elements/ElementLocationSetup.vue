@@ -75,7 +75,11 @@ async function removeAsked() {
 
 <template>
   <div class="container" ref="container">
-    <div class="column-titles row-container" ref="columnTitles">
+    <div
+      class="column-titles row-container"
+      ref="columnTitles"
+      data-testid="setup-location-headings"
+    >
       <h3>Location name</h3>
       <h3></h3>
     </div>
@@ -84,6 +88,7 @@ async function removeAsked() {
         class="row-container row setup-row"
         v-for="(item, index) in locationObjects"
         :key="index"
+        :data-testid="'setup-location-row-' + index"
         @mouseover="hoverIndex = index"
         @mouseleave="hoverIndex = null"
       >

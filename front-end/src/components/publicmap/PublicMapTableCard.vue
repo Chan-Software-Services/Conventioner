@@ -40,7 +40,7 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
             >{{ card.code }}</span
           >
         </h2>
-        <p class="public-map-card__hall">{{ hallName }}</p>
+        <p class="public-map-card__hall" data-testid="public-map-card-hall">{{ hallName }}</p>
       </div>
       <button
         type="button"

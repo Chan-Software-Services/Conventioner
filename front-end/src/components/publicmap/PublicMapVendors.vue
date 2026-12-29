@@ -103,7 +103,9 @@ function onScroll(event: Event) {
                 >{{ vendor.code }}</span
               >
               <span class="public-map-vendors__words">
-                <span class="public-map-vendors__name">{{ vendor.name }}</span>
+                <span class="public-map-vendors__name" data-testid="public-map-vendor-name">{{
+                  vendor.name
+                }}</span>
                 <span class="public-map-vendors__seat"
                   ><span class="visually-hidden">Table {{ vendor.code }}, </span
                   >{{ vendor.locationName }}</span

@@ -101,19 +101,13 @@ async function expectTierAndLocationRowsToMatch(page: Page) {
   await expect(page.getByTestId('setup-tier-name-input-0')).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId('setup-location-name-input-0')).toBeVisible();
 
-  const firstRow = (card: string, input: string) =>
-    page.getByTestId(card).evaluate((element, testId) => {
-      const heading = element.querySelector('h3')!.parentElement!.getBoundingClientRect();
-      const row = element
-        .querySelector(`[data-testid="${testId}"]`)!
-        .closest('.row-container')!
-        .getBoundingClientRect();
-      return { height: row.height, underHeading: row.top - heading.bottom };
-    }, input);
+  const firstRow = async (list: 'tier' | 'location') => {
+    const headings = (await page.getByTestId(`setup-${list}-headings`).boundingBox())!;
+    const row = (await page.getByTestId(`setup-${list}-row-0`).boundingBox())!;
+    return { height: row.height, underHeading: row.y - (headings.y + headings.height) };
+  };
 
-  expect(await firstRow('plan-card-tiers', 'setup-tier-name-input-0')).toEqual(
-    await firstRow('plan-card-locations', 'setup-location-name-input-0'),
-  );
+  expect(await firstRow('tier')).toEqual(await firstRow('location'));
 }
 
 test.describe('Plan cards share a row', () => {
@@ -211,7 +205,7 @@ test.describe('A settled plan', () => {
   }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto(marketSetupPath(marketId, 'setup'));
-    await expect(page.getByRole('button', { name: 'Remove tier 1' })).toBeHidden();
+    await expect(page.getByTestId('setup-tier-remove-0')).toBeHidden();
     await expectTierAndLocationRowsToMatch(page);
   });
 });

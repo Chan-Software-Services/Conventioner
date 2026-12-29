@@ -434,22 +434,22 @@ test('a long name keeps one line at a desk, the statuses of every row in one col
 
   await page.setViewportSize({ width: 1440, height: 810 });
   const all = new ApplicationsAllPage(page);
-  const names = all.rows.getByTestId('applications-all-name');
-  const statuses = all.rows.getByTestId('applications-all-status');
   const expectNamesOnOneLine = async (when: string) => {
     await expect(all.rows).toHaveCount(2);
     const [first, second] = await Promise.all(
-      (await names.all()).map((name) => name.boundingBox()),
+      (await all.rowNames.all()).map((name) => name.boundingBox()),
     );
     expect(first!.height, `${when}: both names are one line`).toBe(second!.height);
-    const [one, two] = await Promise.all((await statuses.all()).map((chip) => chip.boundingBox()));
+    const [one, two] = await Promise.all(
+      (await all.rowStatuses.all()).map((chip) => chip.boundingBox()),
+    );
     expect(one!.x, `${when}: the statuses line up`).toBe(two!.x);
   };
 
   await all.goto(marketId);
   await expectNamesOnOneLine('with nothing leading the card');
   const row = (await all.rows.first().boundingBox())!;
-  const status = (await statuses.first().boundingBox())!;
+  const status = (await all.rowStatuses.first().boundingBox())!;
   expect(
     (status.x - row.x) / row.width,
     'with nothing leading the card the name keeps a third of the row',

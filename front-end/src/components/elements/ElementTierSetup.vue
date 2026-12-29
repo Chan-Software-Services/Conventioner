@@ -98,7 +98,7 @@ const dragOptions = computed(() => ({
 
 <template>
   <div class="container" ref="container">
-    <div class="column-titles row-container" ref="columnTitles">
+    <div class="column-titles row-container" ref="columnTitles" data-testid="setup-tier-headings">
       <h3>Priority</h3>
       <h3>Tier name</h3>
       <h3></h3>
@@ -109,6 +109,7 @@ const dragOptions = computed(() => ({
           <div
             class="priority-row row-container setup-row"
             :key="element.id"
+            :data-testid="'setup-tier-row-' + parentIndex"
             @mouseover="hoverParentIndex = parentIndex"
             @mouseleave="hoverParentIndex = null"
           >
@@ -148,6 +149,7 @@ const dragOptions = computed(() => ({
               type="button"
               class="row-remove-button"
               :aria-label="`Remove tier ${parentIndex + 1}`"
+              :data-testid="'setup-tier-remove-' + parentIndex"
               @click="
                 () => {
                   removeTierRow(parentIndex);

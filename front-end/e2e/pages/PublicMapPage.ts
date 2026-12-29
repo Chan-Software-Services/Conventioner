@@ -129,6 +129,10 @@ export class PublicMapPage {
   }
 
   /** The card's Close button (T465 ticket 05). */
+  get cardHall(): Locator {
+    return this.card.getByTestId('public-map-card-hall');
+  }
+
   get cardClose(): Locator {
     return this.card.getByTestId('public-map-card-close');
   }
@@ -201,6 +205,14 @@ export class PublicMapPage {
   /** Each vendor's row, a button. */
   get vendors(): Locator {
     return this.page.getByTestId('public-map-vendor');
+  }
+
+  vendorName(row: Locator): Locator {
+    return row.getByTestId('public-map-vendor-name');
+  }
+
+  vendorCode(row: Locator): Locator {
+    return row.getByTestId('public-map-vendor-code');
   }
 
   /** The SVG map's view box, in millimetres of the hall. */
