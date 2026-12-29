@@ -248,10 +248,13 @@ The application form builder is covered by three suites:
 field the organizer has not started filling in - versus a validation error such as a bad,
 blank, or duplicate key or option), `formBuilder.test.ts` (the `FormBuilder` component:
 auto-deriving a field key from the label until the organizer hand-edits the key,
-renumbering `order` contiguously as fields are added and removed, and hiding every editing
-affordance when read-only), and `marketSetupForm.test.ts` (the `MarketSetupView` wiring:
-the builder stays read-only until the server reports the lock state, never offers to edit
-a locked form even for a frame, and keeps auto-derived keys auto-derived across a save).
+renumbering `order` contiguously as fields are added and removed, putting questions in order
+by keyboard, and hiding every editing affordance when read-only), and `marketSetupForm.test.ts`
+(the `MarketSetupView` wiring: the builder stays read-only until the server reports the lock
+state, never offers to edit a locked form even for a frame, and treats every key of a form
+loaded from the server as the organizer's own).
+That a saved question keeps its key, whatever its label becomes, is
+`theFormTabSendsOneSaveAtATime.test.ts`'s.
 `BlockerPanel.test.ts` covers the panel that renders a blocked phase transition: it lists
 every blocker the server returned, links to the guard's `resolutionLink` when there is one
 and the person may take its `resolutionAction`, and renders nothing when there are no

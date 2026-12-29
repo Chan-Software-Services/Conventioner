@@ -99,7 +99,7 @@ const labels = (list: ExportColumn[]) => list.map(columnLabel);
 
   <LibrarySection
     title="The ordered list"
-    about="OrderedList, which the cart is made of, on the export's own columns. Every row has the drag handle and its own move buttons, so the keyboard can do what the mouse can; the assignment priority, the tier setup and the form builder are drag alone today."
+    about="OrderedList, which the cart is made of, on the export's own columns. Every row has the drag handle and its own move buttons, so the keyboard can do what the mouse can; the form builder's question cards take the same buttons, and the assignment priority and the tier setup are drag alone today."
   >
     <LibraryPanel label="Several rows">
       <div class="library-demo" data-testid="library-order-several">

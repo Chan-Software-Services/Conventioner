@@ -24,6 +24,7 @@ import {
   type FormStepId,
 } from '@/utils/marketGuide';
 import { api, getApiErrorMessage, getApiErrorStatus, isMarketChanged } from '@/utils/api';
+import { newRow, type QuestionRow } from '@/utils/questionRows';
 import { applicationFormError, applicationFormHint } from '@/utils/applicationForm';
 import {
   EMPTY_ESSENTIAL_OPTIONS,
@@ -48,7 +49,7 @@ const market = computed(() => props.market);
 const applicationForm = ref<ApplicationForm | null>(null);
 const storedForm = ref<ApplicationForm | null>(null);
 const storedFields = ref('[]');
-const keyTouched = ref<boolean[]>([]);
+const rows = ref<QuestionRow[]>([]);
 const formRevision = ref<number | null>(null);
 const formErrorMessage = ref<string | null>(null);
 const formLoadStatus = ref<'loading' | 'loaded' | 'error'>('loading');
@@ -103,7 +104,7 @@ onBeforeUnmount(() => emit('unsaved', false));
 
 function adoptStoredApplicationForm(form: ApplicationForm | null) {
   adoptApplicationForm(form);
-  keyTouched.value = (form?.fields ?? []).map(() => true);
+  rows.value = (form?.fields ?? []).map(() => newRow(true));
 }
 
 async function loadApplicationForm() {
@@ -198,6 +199,18 @@ function questionsChangedSince(
   });
 }
 
+function holdingStoredKeys(sentRows: number[], now: FormField[], stored: FormField[]): FormField[] {
+  const held = now.map((field, at) => {
+    const row = rows.value[at];
+    const sentAt = row && !row.keyTouched ? sentRows.indexOf(row.id) : -1;
+    return sentAt < 0 ? field : { ...field, key: stored[sentAt]!.key };
+  });
+  rows.value = rows.value.map((row) =>
+    sentRows.includes(row.id) ? { ...row, keyTouched: true } : row,
+  );
+  return held;
+}
+
 async function sendForm() {
   if (!market.value?.id) throw new Error('No market is loaded.');
   const working = applicationForm.value;
@@ -209,6 +222,7 @@ async function sendForm() {
     : { ...(storedForm.value ?? { fields: [] }), unaskedEssentials };
   const ticksAtSend = ticks;
   const questionsAtSend = body.fields.map(asWritten);
+  const rowsAtSend = rows.value.map((row) => row.id);
   formErrorMessage.value = null;
   let response;
   try {
@@ -223,10 +237,10 @@ async function sendForm() {
   adoptApplicationForm(stored);
   const kept = ticks !== ticksAtSend && formEditable.value ? now?.unaskedEssentials : undefined;
   if (carriesQuestions) {
-    const newer =
-      now && formEditable.value
-        ? questionsChangedSince(questionsAtSend, now.fields, stored.fields)
-        : null;
+    const held =
+      now && formEditable.value ? holdingStoredKeys(rowsAtSend, now.fields, stored.fields) : null;
+    const newer = held && questionsChangedSince(questionsAtSend, held, stored.fields);
+    if (!newer) rows.value = rowsAtSend.map((id) => ({ id, keyTouched: true }));
     saveLeftQuestionsUnsaved.value = newer !== null;
     applicationForm.value = {
       ...stored,
@@ -425,12 +439,11 @@ watch(formLocked, (locked, wasLocked) => {
             <FormBuilder
               v-if="!formStateUnknown"
               :applicationForm="applicationForm"
-              :keyTouched="keyTouched"
+              v-model:rows="rows"
               :readonly="!formEditable"
               :forApplicants="forApplicants"
               :exampleColumns="market?.exampleColumns ?? []"
               @update:applicationForm="(form: ApplicationForm) => (applicationForm = form)"
-              @update:keyTouched="(touched: boolean[]) => (keyTouched = touched)"
             />
           </template>
 

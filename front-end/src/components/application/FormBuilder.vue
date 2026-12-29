@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import draggable from 'vuedraggable';
 import { type ApplicationForm, type ExampleColumn, type FormField } from '@/assets/types/datatypes';
 import { applicationFormRefusal } from '@/utils/applicationForm';
 import { columnOf, columnsToAdd, questionFrom } from '@/utils/exampleColumns';
 import ChoiceField from '@/components/ChoiceField.vue';
+import MoveButtons from '@/components/MoveButtons.vue';
 import type { PickerGroup } from '@/components/SearchPicker.vue';
 import { asksForDiscord, discordUsernameQuestion } from '@/utils/discordQuestion';
+import { newRow, type QuestionRow } from '@/utils/questionRows';
 import FormFieldEditor from './FormFieldEditor.vue';
 import IconAddRound from '@/components/icons/IconAddRound.vue';
 import IconClickDrag from '@/components/icons/IconClickDrag.vue';
@@ -14,18 +16,18 @@ import IconClickDrag from '@/components/icons/IconClickDrag.vue';
 const props = withDefaults(
   defineProps<{
     applicationForm: ApplicationForm | null;
-    keyTouched?: boolean[];
     readonly?: boolean;
     forApplicants?: boolean;
     exampleColumns?: ExampleColumn[];
   }>(),
-  { readonly: false, keyTouched: () => [], forApplicants: true, exampleColumns: () => [] },
+  { readonly: false, forApplicants: true, exampleColumns: () => [] },
 );
 
 const emit = defineEmits<{
   'update:applicationForm': [form: ApplicationForm];
-  'update:keyTouched': [touched: boolean[]];
 }>();
+
+const rows = defineModel<QuestionRow[]>('rows', { default: () => [] });
 
 const fields = computed<FormField[]>({
   get: () => props.applicationForm?.fields ?? [],
@@ -38,19 +40,17 @@ const fields = computed<FormField[]>({
   },
 });
 
-let lastId = 0;
-const ids = ref<number[]>([]);
-const newId = () => ++lastId;
 watch(
   () => fields.value.length,
   (count) => {
-    if (ids.value.length !== count) ids.value = Array.from({ length: count }, newId);
+    if (rows.value.length === count) return;
+    rows.value = Array.from({ length: count }, (_, at) => rows.value[at] ?? newRow(false));
   },
   { immediate: true },
 );
 function questionId(field: FormField): number | string {
   const at = fields.value.indexOf(field);
-  return ids.value[at] ?? `at-${at}`;
+  return rows.value[at]?.id ?? `at-${at}`;
 }
 
 const blankOption = computed(() =>
@@ -72,8 +72,7 @@ function addField() {
     helpText: undefined,
     order: fields.value.length,
   };
-  emit('update:keyTouched', [...props.keyTouched, false]);
-  ids.value = [...ids.value, newId()];
+  rows.value = [...rows.value, newRow(false)];
   fields.value = [...fields.value, newField];
 }
 
@@ -81,8 +80,7 @@ const discordOffered = computed(() => !fields.value.some(asksForDiscord));
 
 function addDiscordUsername() {
   if (props.readonly || !discordOffered.value) return;
-  emit('update:keyTouched', [...props.keyTouched, false]);
-  ids.value = [...ids.value, newId()];
+  rows.value = [...rows.value, newRow(false)];
   fields.value = [...fields.value, discordUsernameQuestion(fields.value)];
 }
 
@@ -94,18 +92,13 @@ const columnGroups = computed<PickerGroup[]>(() => [
 function addFromFile(key: string) {
   const column = columnsOffered.value.find((c) => c.key === key);
   if (props.readonly || !column) return;
-  emit('update:keyTouched', [...props.keyTouched, true]);
-  ids.value = [...ids.value, newId()];
+  rows.value = [...rows.value, newRow(true)];
   fields.value = [...fields.value, questionFrom(column, fields.value.length)];
 }
 
 function removeField(index: number) {
   if (props.readonly) return;
-  emit(
-    'update:keyTouched',
-    props.keyTouched.filter((_, i) => i !== index),
-  );
-  ids.value = ids.value.filter((_, i) => i !== index);
+  rows.value = rows.value.filter((_, i) => i !== index);
   fields.value = fields.value.filter((_, i) => i !== index);
 }
 
@@ -113,25 +106,26 @@ function updateField(index: number, field: FormField) {
   fields.value = fields.value.map((f, i) => (i === index ? field : f));
 }
 
-function updateKeyTouched(index: number, touched: boolean) {
+function updateKeyTouched(index: number, keyTouched: boolean) {
   if (props.readonly) return;
-  emit(
-    'update:keyTouched',
-    fields.value.map((_, i) => (i === index ? touched : (props.keyTouched[i] ?? false))),
-  );
+  rows.value = rows.value.map((row, i) => (i === index ? { ...row, keyTouched } : row));
+}
+
+function moved<T>(list: T[], from: number, to: number): T[] {
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+}
+
+function moveQuestion(from: number, by: -1 | 1) {
+  if (props.readonly) return;
+  rows.value = moved(rows.value, from, from + by);
+  fields.value = moved(fields.value, from, from + by);
 }
 
 function onDragChange(event: { moved?: { oldIndex: number; newIndex: number } }) {
   if (!event.moved) return;
-  const { oldIndex, newIndex } = event.moved;
-  const next = [...props.keyTouched];
-  const [moved] = next.splice(oldIndex, 1);
-  next.splice(newIndex, 0, moved ?? false);
-  emit('update:keyTouched', next);
-  const nextIds = [...ids.value];
-  const [movedId] = nextIds.splice(oldIndex, 1);
-  nextIds.splice(newIndex, 0, movedId ?? newId());
-  ids.value = nextIds;
+  rows.value = moved(rows.value, event.moved.oldIndex, event.moved.newIndex);
 }
 
 const fieldCount = computed(() => fields.value.length);
@@ -198,6 +192,15 @@ const fieldCount = computed(() => fields.value.length);
               <span class="field-label-preview">{{ element.label || '(untitled)' }}</span>
               <span class="field-type-badge">{{ element.type }}</span>
               <span v-if="element.required" class="required-badge">required</span>
+              <MoveButtons
+                v-if="!readonly"
+                :item-label="element.label || `question ${index + 1}`"
+                :first="index === 0"
+                :last="index === fields.length - 1"
+                up-testid="form-builder-move-up"
+                down-testid="form-builder-move-down"
+                @move="(by) => moveQuestion(index, by)"
+              />
               <button
                 v-if="!readonly"
                 type="button"
@@ -213,7 +216,7 @@ const fieldCount = computed(() => fields.value.length);
               :index="index"
               :readonly="readonly"
               :forApplicants="forApplicants"
-              :keyTouched="keyTouched[index] ?? false"
+              :keyTouched="rows[index]?.keyTouched ?? false"
               :column="columnOf(element, exampleColumns)"
               :blankOption="blankOptionOf(index)"
               @update:field="(f: FormField) => updateField(index, f)"
@@ -327,6 +330,7 @@ const fieldCount = computed(() => fields.value.length);
 .field-card-header {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -340,7 +344,9 @@ const fieldCount = computed(() => fields.value.length);
 .field-label-preview {
   font-size: var(--text-sm);
   color: var(--mm-black);
-  flex: 1;
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .field-type-badge {

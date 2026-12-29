@@ -147,26 +147,6 @@ describe('MarketSetupView application form', () => {
     expect(wrapper.find('[data-testid="form-builder-lock-banner"]').exists()).toBe(false);
   });
 
-  it('does not reclassify an auto-derived key as hand-edited when the form is saved', async () => {
-    storeMarket(null);
-    formApi.mockResolvedValue({ data: { application_form: null } });
-
-    const wrapper = await mountOnFormTab();
-    await flushPromises();
-
-    const typo = formWith('bsuiness_name', 'Bsuiness Name');
-    builderOf(wrapper).vm.$emit('update:keyTouched', [false]);
-    builderOf(wrapper).vm.$emit('update:applicationForm', typo);
-    await flushPromises();
-
-    api.put.mockResolvedValue({ data: { application_form: typo } });
-    await wrapper.get('[data-testid="form-builder-save-button"]').trigger('click');
-    await flushPromises();
-
-    expect(api.put).toHaveBeenCalledTimes(1);
-    expect(builderOf(wrapper).props('keyTouched')).toEqual([false]);
-  });
-
   it('keeps the confirmation up for a full 2s after a save that closely follows another', async () => {
     vi.useFakeTimers();
     const form = formWith('shop_name', 'Shop');
@@ -208,7 +188,7 @@ describe('MarketSetupView application form', () => {
     const wrapper = await mountOnFormTab();
     await flushPromises();
 
-    expect(builderOf(wrapper).props('keyTouched')).toEqual([true]);
+    expect(builderOf(wrapper).props('rows')).toMatchObject([{ keyTouched: true }]);
   });
 
   it('refuses a phase move while the form has questions not yet saved', async () => {
