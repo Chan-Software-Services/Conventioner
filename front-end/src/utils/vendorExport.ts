@@ -154,15 +154,6 @@ export function chosenColumns(order: ExportColumn[]): string[] {
   return order.map((column) => column.id);
 }
 
-export function movedColumn<T>(order: T[], index: number, by: number): T[] {
-  const to = index + by;
-  if (to < 0 || to >= order.length || by === 0) return order;
-  const next = order.slice();
-  const [moved] = next.splice(index, 1);
-  next.splice(to, 0, moved!);
-  return next;
-}
-
 const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 export function exportSummary(vendors: number, columns: number): string {

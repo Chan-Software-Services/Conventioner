@@ -199,14 +199,14 @@ function questionsChangedSince(
   });
 }
 
-function holdingStoredKeys(sentRows: number[], now: FormField[], stored: FormField[]): FormField[] {
+function holdStoredKeys(sentRowIds: number[], now: FormField[], stored: FormField[]): FormField[] {
   const held = now.map((field, at) => {
     const row = rows.value[at];
-    const sentAt = row && !row.keyTouched ? sentRows.indexOf(row.id) : -1;
+    const sentAt = row && !row.keyTouched ? sentRowIds.indexOf(row.id) : -1;
     return sentAt < 0 ? field : { ...field, key: stored[sentAt]!.key };
   });
   rows.value = rows.value.map((row) =>
-    sentRows.includes(row.id) ? { ...row, keyTouched: true } : row,
+    sentRowIds.includes(row.id) ? { ...row, keyTouched: true } : row,
   );
   return held;
 }
@@ -222,7 +222,7 @@ async function sendForm() {
     : { ...(storedForm.value ?? { fields: [] }), unaskedEssentials };
   const ticksAtSend = ticks;
   const questionsAtSend = body.fields.map(asWritten);
-  const rowsAtSend = rows.value.map((row) => row.id);
+  const rowIdsAtSend = rows.value.map((row) => row.id);
   formErrorMessage.value = null;
   let response;
   try {
@@ -238,9 +238,9 @@ async function sendForm() {
   const kept = ticks !== ticksAtSend && formEditable.value ? now?.unaskedEssentials : undefined;
   if (carriesQuestions) {
     const held =
-      now && formEditable.value ? holdingStoredKeys(rowsAtSend, now.fields, stored.fields) : null;
+      now && formEditable.value ? holdStoredKeys(rowIdsAtSend, now.fields, stored.fields) : null;
     const newer = held && questionsChangedSince(questionsAtSend, held, stored.fields);
-    if (!newer) rows.value = rowsAtSend.map((id) => ({ id, keyTouched: true }));
+    if (!newer) rows.value = rowIdsAtSend.map((id) => ({ id, keyTouched: true }));
     saveLeftQuestionsUnsaved.value = newer !== null;
     applicationForm.value = {
       ...stored,

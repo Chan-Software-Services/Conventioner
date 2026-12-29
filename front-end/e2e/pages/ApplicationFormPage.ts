@@ -170,6 +170,14 @@ export class ApplicationFormPage {
     return this.fieldCard(index).getByTestId('form-field-use-file-options-button');
   }
 
+  moveUpButton(index: number): Locator {
+    return this.fieldCard(index).getByTestId('form-builder-move-up');
+  }
+
+  moveDownButton(index: number): Locator {
+    return this.fieldCard(index).getByTestId('form-builder-move-down');
+  }
+
   removeFieldButton(index: number): Locator {
     return this.fieldCard(index).getByTestId('form-builder-remove-field-button');
   }

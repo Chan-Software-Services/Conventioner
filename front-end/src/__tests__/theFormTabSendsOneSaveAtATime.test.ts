@@ -628,6 +628,33 @@ describe('a saved question keeps its key, whatever its label becomes', () => {
     expect(keysSent(1)).toEqual(['shop_name', 'colours']);
   });
 
+  it('keeps one row to a question shown when the form locks while the save is out', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await addQuestion(wrapper, 'Table');
+    serve(form([SHOP]), LOCK);
+    formApi.mockReturnValue(new Promise(() => {}));
+    await useMarketStore().refresh();
+    await flushPromises();
+    await puts.answer();
+
+    expect(questionsShown(wrapper)).toEqual(['shop_name', 'stall_theme']);
+    expect(wrapper.findComponent(FormBuilder).props('rows')).toHaveLength(2);
+  });
+
+  it('gives a new question the label key of one relabelled while the save was out, and will not save both', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Table');
+    await save(wrapper);
+    await relabel(wrapper, 1, 'Chair');
+    await addQuestion(wrapper, 'Table');
+    await puts.answer();
+
+    expect(questionsShown(wrapper)).toEqual(['shop_name', 'table', 'table']);
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+  });
+
   it('leaves a review highlight on a saved question standing after a relabel and a save', async () => {
     const { wrapper, puts } = await writingQuestions([SHOP]);
     await addQuestion(wrapper, 'Stall theme');

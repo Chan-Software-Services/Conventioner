@@ -930,8 +930,9 @@ const RowsHost = defineComponent({
   props: { addable: { type: Boolean, default: true } },
   setup(props, { expose }) {
     const rows = ref(['a', 'b', 'c']);
-    expose({ rows });
-    return () =>
+    const asking = ref(false);
+    expose({ rows, asking });
+    return () => [
       h(
         AppDialog,
         { open: true, title: 'Table types', testid: 'types' },
@@ -950,13 +951,19 @@ const RowsHost = defineComponent({
               : []),
           ],
         },
-      );
+      ),
+      h(
+        AppDialog,
+        { open: asking.value, title: 'Remove the type?', testid: 'ask', confirmLabel: 'Remove' },
+        { default: () => [] },
+      ),
+    ];
   },
 });
 
 async function openRows(rows: string[], addable = true) {
   wrapper = mount(RowsHost, { attachTo: document.body, props: { addable } });
-  const state = wrapper.vm as unknown as { rows: string[] };
+  const state = wrapper.vm as unknown as { rows: string[]; asking: boolean };
   state.rows = rows;
   await flushPromises();
   return state;
@@ -1034,6 +1041,20 @@ describe('a row that goes from an open dialog', () => {
     await theNextFrame();
 
     expect(document.activeElement).toBe(byTestId('types-add'));
+  });
+
+  it('gets the focus back when its row went while a dialog over it held the focus', async () => {
+    const state = await openRows(['a', 'b']);
+    byTestId('types-menu-a')!.focus();
+    state.asking = true;
+    await flushPromises();
+
+    state.rows = ['b'];
+    await theNextFrame();
+    state.asking = false;
+    await theNextFrame();
+
+    expect(document.activeElement).toBe(byTestId('types-menu-b'));
   });
 
   it.each(['a', 'b'])('keeps the focus on row %s when the rows change places', async (row) => {

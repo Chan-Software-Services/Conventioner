@@ -15,6 +15,7 @@ import FileDropZone from '@/components/FileDropZone.vue';
 import InvitationSent from '@/components/InvitationSent.vue';
 import InvitationsWaiting from '@/components/InvitationsWaiting.vue';
 import ListFreshness from '@/components/ListFreshness.vue';
+import MoveButtons from '@/components/MoveButtons.vue';
 import NewerNote from '@/components/NewerNote.vue';
 import PhaseBadge from '@/components/PhaseBadge.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
@@ -86,6 +87,13 @@ const NEWER_NOTES = [
   },
 ];
 const newerChoice = ref('nothing yet');
+
+const MOVE_PLACES = [
+  { id: 'library-move-between', label: 'Between two items', first: false, last: false },
+  { id: 'library-move-first', label: 'First: Move up disabled', first: true, last: false },
+  { id: 'library-move-last', label: 'Last: Move down disabled', first: false, last: true },
+];
+const moveChoice = ref('nothing yet');
 
 const FAILURES = [
   { label: 'Failed: offline', message: OFFLINE_MESSAGE },
@@ -880,6 +888,25 @@ const invitee = people[1]!.email;
     </LibraryPanel>
     <LibraryPanel label="A choice, pressed">
       <ReadOut label="Chose" :value="newerChoice" />
+    </LibraryPanel>
+  </LibrarySection>
+
+  <LibrarySection
+    title="MoveButtons"
+    about="Used on: the form builder's question cards and the export dialog's chosen columns"
+  >
+    <LibraryPanel v-for="place in MOVE_PLACES" :key="place.id" :label="place.label">
+      <MoveButtons
+        item-label="Booth size"
+        :first="place.first"
+        :last="place.last"
+        :up-testid="`${place.id}-up`"
+        :down-testid="`${place.id}-down`"
+        @move="(by) => (moveChoice = by < 0 ? 'Move up' : 'Move down')"
+      />
+    </LibraryPanel>
+    <LibraryPanel label="A move, pressed">
+      <ReadOut label="Moved" :value="moveChoice" />
     </LibraryPanel>
   </LibrarySection>
 

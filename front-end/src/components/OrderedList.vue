@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T">
 import draggable from 'vuedraggable';
 import IconClickDrag from '@/components/icons/IconClickDrag.vue';
+import { movedItem } from '@/utils/movedItem';
 import MoveButtons from '@/components/MoveButtons.vue';
 
 const props = defineProps<{
@@ -16,10 +17,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: T[]] }>();
 defineSlots<{ row?: (scope: { item: T; index: number }) => unknown }>();
 
 function move(index: number, by: -1 | 1): void {
-  const next = props.modelValue.slice();
-  const [item] = next.splice(index, 1);
-  next.splice(index + by, 0, item!);
-  emit('update:modelValue', next);
+  emit('update:modelValue', movedItem(props.modelValue, index, by));
 }
 </script>
 

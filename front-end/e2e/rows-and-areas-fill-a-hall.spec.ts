@@ -2134,15 +2134,11 @@ test.describe('Types and zones shape a hall', () => {
     await page.keyboard.press('Escape');
     await expect(layout.settings).toBeHidden();
     await layout.openSettings();
-    await expect(
-      layout.typeRow('Standard 6 ft').getByRole('button', { name: 'Edit or remove Standard 6 ft' }),
-    ).toBeFocused();
+    await expect(layout.typeMenuButton('Standard 6 ft')).toBeFocused();
 
     release();
     await expect(layout.typeRows).toHaveCount(1);
-    await expect(
-      layout.typeRow('Square 4 ft').getByRole('button', { name: 'Edit or remove Square 4 ft' }),
-    ).toBeFocused();
+    await expect(layout.typeMenuButton('Square 4 ft')).toBeFocused();
   });
 
   test('a type added is offered for new tables and the selection, sizes its tables, and is kept while 12 tables are of it; types saved in one market are used in another', async ({

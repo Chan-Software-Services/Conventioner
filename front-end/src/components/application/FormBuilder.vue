@@ -5,6 +5,7 @@ import { type ApplicationForm, type ExampleColumn, type FormField } from '@/asse
 import { applicationFormRefusal } from '@/utils/applicationForm';
 import { columnOf, columnsToAdd, questionFrom } from '@/utils/exampleColumns';
 import ChoiceField from '@/components/ChoiceField.vue';
+import { movedItem } from '@/utils/movedItem';
 import MoveButtons from '@/components/MoveButtons.vue';
 import type { PickerGroup } from '@/components/SearchPicker.vue';
 import { asksForDiscord, discordUsernameQuestion } from '@/utils/discordQuestion';
@@ -111,21 +112,16 @@ function updateKeyTouched(index: number, keyTouched: boolean) {
   rows.value = rows.value.map((row, i) => (i === index ? { ...row, keyTouched } : row));
 }
 
-function moved<T>(list: T[], from: number, to: number): T[] {
-  const next = [...list];
-  next.splice(to, 0, ...next.splice(from, 1));
-  return next;
-}
-
 function moveQuestion(from: number, by: -1 | 1) {
   if (props.readonly) return;
-  rows.value = moved(rows.value, from, from + by);
-  fields.value = moved(fields.value, from, from + by);
+  rows.value = movedItem(rows.value, from, by);
+  fields.value = movedItem(fields.value, from, by);
 }
 
 function onDragChange(event: { moved?: { oldIndex: number; newIndex: number } }) {
   if (!event.moved) return;
-  rows.value = moved(rows.value, event.moved.oldIndex, event.moved.newIndex);
+  const { oldIndex, newIndex } = event.moved;
+  rows.value = movedItem(rows.value, oldIndex, newIndex - oldIndex);
 }
 
 const fieldCount = computed(() => fields.value.length);

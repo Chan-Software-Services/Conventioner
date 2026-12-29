@@ -35,6 +35,7 @@ const COMPONENTS = [
   'InvitationsWaiting',
   'InvitationSent',
   'NewerNote',
+  'MoveButtons',
 ];
 
 /**
@@ -180,6 +181,21 @@ eachWindow('the existing components entry', (size) => {
     await expect(chosen).toHaveText('Chose: Use theirs');
     await expect(page.getByTestId('library-newer-saving-newer-keep')).toBeDisabled();
     await expect(page.getByTestId('library-newer-saving-newer-theirs')).toBeDisabled();
+  });
+
+  test('MoveButtons reads out the move pressed, and takes none past an end', async ({ page }) => {
+    await openEntry(page, 'components');
+    const press = inTheWindow(size).press;
+    const moved = page
+      .getByRole('region', { name: 'A move, pressed', exact: true })
+      .getByTestId('read-out');
+
+    await press(page.getByTestId('library-move-between-up'));
+    await expect(moved).toHaveText('Moved: Move up');
+    await press(page.getByTestId('library-move-between-down'));
+    await expect(moved).toHaveText('Moved: Move down');
+    await expect(page.getByTestId('library-move-first-up')).toBeDisabled();
+    await expect(page.getByTestId('library-move-last-down')).toBeDisabled();
   });
 
   test('its drop zone reads out the file it takes, and takes none while reading one', async ({

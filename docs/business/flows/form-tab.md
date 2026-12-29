@@ -136,7 +136,7 @@ A question with more than 20 options shows its first 20 and "Show all 230 option
 "Add option" on a folded question unfolds it and brings the new row into view; removing an option leaves the fold as it is.
 A fold stays with its question when another question is removed or dragged past it.
 `FormBuilder.vue` keys each question's card by its row's `id`, and moves the rows as a question is added, removed, dragged or moved by a button; keyed by `order`, an editor and its fold stay at their place and pass to the neighbour.
-A form read again with another count of questions takes new ids, and a save, which answers the same questions in the same order, keeps them and every fold with them.
+A form read again takes new ids, and a save, which answers the same questions in the same order, keeps them and every fold with them.
 When "Save form" is refused for a blank option behind a question's fold, that question unfolds, so the blank row shows; a fold the organizer makes after that stays.
 A fold changes what is drawn and nothing the question holds, so "Save form" and "Use the answers in your file" reach the options behind it.
 Covered by:

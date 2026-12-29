@@ -151,13 +151,9 @@ test.describe('Application form builder', () => {
     await formPage.fillLabel(0, 'Stall theme and colours');
     await expect(formPage.keyInput(0)).toHaveValue('stall_theme');
 
-    await formPage.builder
-      .getByRole('button', { name: 'Move Stall theme and colours down' })
-      .press('Enter');
+    await formPage.moveDownButton(0).press('Enter');
     await expect(formPage.keyInput(1)).toHaveValue('stall_theme');
-    await expect(
-      formPage.builder.getByRole('button', { name: 'Move Stall theme and colours up' }),
-    ).toBeFocused();
+    await expect(formPage.moveUpButton(1)).toBeFocused();
   });
 
   test('a save from a tab opened before another saved is refused, and shows what that one saved', async ({
