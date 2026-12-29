@@ -1100,6 +1100,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   min-height: var(--target-min);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-control);
+  background: var(--mm-beige);
   font-size: var(--text-sm);
   color: var(--mm-black);
   text-align: center;
