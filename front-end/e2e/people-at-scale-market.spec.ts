@@ -21,21 +21,6 @@ import {
 import { loginViaApi } from './helpers/seeds';
 import { grantMarketRole } from './helpers/grantMarketRole';
 
-/**
- * Manage market's people at 100+ (T204).
- *
- * A market whose organization has 150 members read every person's account one database read at a
- * time, on every market read every screen makes. On the seed of 150 people the market read names
- * them all in one read of the accounts, and Manage market opens with as many requests as on a
- * market of one person.
- *
- * "Users with access" drew every one of the 154 people, about 4,900px before "Add user", now
- * "Invite someone", at a desk. It is a list frame now: a find field, a count line, 50 rows and
- * "Show N more".
- *
- * The history's "Who" finds a person by typing, among however many there are.
- */
-
 test.describe('Manage market at 150 people', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test.setTimeout(120_000);
@@ -74,8 +59,6 @@ test.describe('Manage market at 150 people', () => {
     const batches = reads.filter((read) => idsNamed(read).batch.some((id) => seededIds.has(id)));
     expect(batches).toHaveLength(1);
     expect(new Set(idsNamed(batches[0]).batch)).toEqual(seededIds);
-    // The one-person market's read names no one but its reader, so the batch is the one read the
-    // 150 people add, whatever filter a read per person would use.
     expect(readsMade(reads), 'the reads 153 people add').toHaveLength(readsMade(forOne).length + 1);
   });
 
@@ -149,7 +132,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(manage.peopleRows).toHaveCount(0);
       await manage.peopleFind.fill('');
       await expect(manage.peopleCount).toHaveText(`Showing 50 of ${whole}`);
-      // A passing search: it never reaches the address, which would outlive the dialog.
       await manage.peopleFind.fill('person');
       await expect(page).toHaveURL(new RegExp(`\\?q=${encodeURIComponent(seed.marketName)}$`));
 
@@ -192,7 +174,6 @@ for (const size of PHONE_AND_DESK) {
 
     const press = (locator: Locator) => (size.phone ? locator.tap() : locator.click());
 
-    /** The seed, with one of its admins having changed something too, History open. */
     async function openTheHistory(
       page: Page,
       request: APIRequestContext,
@@ -241,13 +222,11 @@ for (const size of PHONE_AND_DESK) {
       await expect(who.option(TEST_USER.email)).toContainText('You');
       await expectLaidOut(page, 'the filters, its list open');
 
-      // Words only search: the list narrows, and the history waits for a choice.
       await who.field.fill(admin.split('@')[0]!.toUpperCase());
       await expect(who.options).toHaveText([admin]);
       await expect(manage.historySentences).toHaveCount(everything);
       await expectLaidOut(page, 'one person found');
 
-      // The admin's two changes: inviting the member, and the role given once they accepted.
       await press(who.options.first());
       await expect(who.field).toHaveValue(admin);
       await expect(manage.historySentences).toHaveCount(2);
@@ -278,7 +257,6 @@ for (const size of PHONE_AND_DESK) {
         Promise.all(
           others.map((item) =>
             item.evaluate((element) => {
-              // Manage market scrolls only its body, so a place in it is the body's scroll too.
               const scroller = element.closest('[data-testid="manage-market-body"]')!;
               const { x, y } = element.getBoundingClientRect();
               return { x, y: y + scroller.scrollTop };
@@ -286,7 +264,6 @@ for (const size of PHONE_AND_DESK) {
           ),
         );
 
-      // "Who" and "Kind of change" stand as one row of two, one height.
       const whoBox = (await who.field.boundingBox())!;
       const kindBox = (await kind.boundingBox())!;
       expect(whoBox.y).toBeCloseTo(kindBox.y, 0);
@@ -298,7 +275,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(who.list).toBeVisible();
       expect(await where()).toEqual(before);
 
-      // Its list is as wide as the two columns, so an address reads on one line.
       const listBox = (await who.list.boundingBox())!;
       expect(listBox.x).toBeCloseTo(whoBox.x, 0);
       expect(listBox.x + listBox.width).toBeCloseTo(kindBox.x + kindBox.width, 0);
@@ -308,7 +284,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(manage.window).toBeVisible();
       expect(await where()).toEqual(before);
 
-      // The last row lies over the filters below, and a press takes it.
       await press(who.field);
       const last = who.options.last();
       await last.scrollIntoViewIfNeeded();
@@ -344,7 +319,6 @@ for (const size of PHONE_AND_DESK) {
 }
 
 test.describe('Counting the reads of accounts', () => {
-  /** The profiler's level and, when one is set, its filter. */
   function profilerStatus(): { was: number; filter?: unknown } {
     return JSON.parse(mongoEval('EJSON.stringify(db.getProfilingStatus())'));
   }

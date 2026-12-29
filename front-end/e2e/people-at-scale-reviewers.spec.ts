@@ -16,17 +16,6 @@ import {
 } from './helpers/seedPeopleAtScale';
 import { withUser } from './helpers/withUser';
 
-/**
- * The choosers of the review among 150 people (T204).
- *
- * Every chooser of a person finds them by typing, among however many there are: Choose reviewers,
- * "Who will follow up", the card's "Followed up by" and the All view's "Assigned to".
- *
- * The Reviewers panel names three of the 12 reviewers and "and 9 more", rather than listing them
- * above the work, and that button opens the Change dialog for the owner and a read-only list for
- * anyone else.
- */
-
 for (const size of PHONE_AND_DESK) {
   test.describe(`Choose reviewers among 150 people, ${size.name}`, () => {
     test.use(size.use);
@@ -90,7 +79,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(chooser.chips).toHaveCount(seed.counts.reviewers);
       await expectLaidOut(page, 'the chips changed, the list open');
 
-      // The list is still open: the press on Save lands all the same.
       await expect(chooser.list).toBeVisible();
       await press(reviewers.save);
       await expect(reviewers.dialog).toBeHidden();
@@ -112,7 +100,6 @@ for (const size of PHONE_AND_DESK) {
       await chooser.field.fill(added.split('@')[0]!);
       await press(chooser.option(added));
       await press(chooser.removeButton(removed));
-      // One in and one out: the line's count says the same before and after the re-read.
       await expect(chooser.chips).toHaveCount(seed.counts.reviewers);
 
       const box = (await reviewers.more.boundingBox())!;
@@ -130,7 +117,6 @@ for (const size of PHONE_AND_DESK) {
       expect((await written).ok()).toBe(true);
       await expect.poll(() => held.length).toBeGreaterThan(0);
 
-      // A real press where "and 9 more" stands, on whatever lies over it by now.
       if (size.phone) await page.touchscreen.tap(x, y);
       else await page.mouse.click(x, y);
       await expect(reviewers.dialog).toBeVisible();
@@ -145,7 +131,6 @@ for (const size of PHONE_AND_DESK) {
       expect(await disabledWithoutLine(page), 'the hold draws the one disabled state').toEqual([]);
       expect((await sweep(page)).failures, 'the hold has text below AA').toEqual([]);
 
-      // In this order: taking the route away first answers what it holds for it.
       await Promise.all(held.map((route) => route.continue()));
       await page.unroute(read);
       await expect(reviewers.dialog).toBeHidden();
@@ -157,7 +142,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(chooser.chip(removed)).toHaveCount(0);
     });
 
-    /** One in and one out, ready to save: the line's count says the same before and after. */
     async function swapOne() {
       const { chooser } = reviewers;
       const added = seed.members.at(-1)!.email;
@@ -188,7 +172,6 @@ for (const size of PHONE_AND_DESK) {
       expect((await written).ok()).toBe(true);
       await expect.poll(() => held.length).toBe(1);
 
-      // The tab coming back into view reads the market again, and the first answer is dropped.
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await expect.poll(() => held.length).toBe(2);
       await held[0]!.continue();
@@ -200,7 +183,6 @@ for (const size of PHONE_AND_DESK) {
       await page.keyboard.press('Escape');
       await expect(reviewers.dialog).toBeHidden();
 
-      // In this order: taking the route away first answers what it holds for it.
       await held[1]!.continue();
       await page.unroute(marketRead);
       await expect(reviewers.line).not.toContainText(removed);
@@ -210,7 +192,6 @@ for (const size of PHONE_AND_DESK) {
       authenticatedPage: page,
     }) => {
       const { chooser } = reviewers;
-      // Arrive from Tools, so that Back has a market tab to go to.
       await press(reviewers.cancel);
       await press(page.getByTestId('market-bar-tab-tools'));
       await expect(reviewers.panel).toHaveCount(0);
@@ -241,7 +222,6 @@ for (const size of PHONE_AND_DESK) {
         .not.toBe('BODY');
       expect(held, 'the second panel writes nothing of its own').toHaveLength(1);
 
-      // In this order: taking the route away first answers what it holds for it.
       await held[0]!.continue();
       await page.unroute(write);
       await expect(reviewers.dialog).toBeHidden();
@@ -277,9 +257,7 @@ for (const size of PHONE_AND_DESK) {
 
     let seed: PeopleAtScaleSeed;
     const press = (locator: Locator) => (size.phone ? locator.tap() : locator.click());
-    /** The widths the line and its dialogs must fit: the window's, and on a phone 320 too. */
     const fitWidths = size.phone ? [390, 320] : [size.use.viewport.width];
-    /** Each width in turn; sizing the window closes nothing here, since each state opens after. */
     async function atEachWidth(page: Page, check: (width: number) => Promise<void>) {
       for (const width of fitWidths) {
         await page.setViewportSize({ width, height: size.use.viewport.height });
@@ -381,7 +359,6 @@ for (const size of PHONE_AND_DESK) {
       request,
     }) => {
       const taken = seed.reviewers.slice(-5);
-      // No role of their own on the market, and none through its organization.
       for (const reviewer of taken) {
         for (const path of [
           `markets/${seed.marketId}/roles/${reviewer.id}`,
@@ -406,7 +383,6 @@ for (const size of PHONE_AND_DESK) {
         expect((await sweep(page)).failures, 'the line has text below AA').toEqual([]);
       });
 
-      // The owner, who must remove them, reads which they are, the folded two among them.
       await reviewers.more.click();
       await expect(reviewers.dialog).toBeVisible();
       await expect(
@@ -435,11 +411,6 @@ for (const size of PHONE_AND_DESK) {
           `applicant_email: ${JSON.stringify(applicant)} }).follow_up_owner.email`,
       );
 
-    // The follow-up's save goes on to hand the next card over, a round trip after the dialog shuts,
-    // and holds the card's verdicts until it has. Taking the follow-ups in before then asks for the
-    // hand-out again, and a late answer can put another card up after advanceTo has reached the
-    // marked one. Once the save is done, taking them in hands nothing out, since the walk keeps the
-    // card up, and the count says when the marked one is in the walk.
     const backToTheFollowUp = async (
       page: Page,
       monitor: ApplicationMonitorPage,
@@ -461,7 +432,6 @@ for (const size of PHONE_AND_DESK) {
       await monitor.waitForLoaded();
       const applicant = ((await monitor.email.textContent()) ?? '').trim();
 
-      // The dialog: the first page of everyone, then the one person the words find.
       await press(monitor.followUpButton);
       const followUp = new FollowUpDialog(page);
       await expect(followUp.owner).toHaveValue(seed.owner.email);
@@ -483,19 +453,16 @@ for (const size of PHONE_AND_DESK) {
       await followUp.confirm();
       expect(ownerOf(seed.marketId, applicant)).toBe(first);
 
-      // The card: its owner is one the first page never draws.
       await backToTheFollowUp(page, monitor, applicant);
       const { followUpOwner } = monitor;
       await expect(followUpOwner.field).toHaveValue(first);
       await expectLaidOut(page, 'the card with its chooser');
-      // No sweep walks a card that needs a follow-up: its label on the card's beige is measured here.
       expect((await sweep(page)).failures, 'the card has text below AA').toEqual([]);
 
       await press(followUpOwner.field);
       await expect(followUpOwner.options).toHaveCount(PAGE);
       await expectLaidOut(page, 'the card, its list open');
 
-      // Words let go leave the owner named, and hand it to no one.
       await followUpOwner.field.fill('person-1');
       await page.keyboard.press('Escape');
       await expect(followUpOwner.list).toBeHidden();
@@ -561,12 +528,10 @@ for (const size of PHONE_AND_DESK) {
       await expect(all.count).toHaveText('5 applications');
       await expectLaidOut(page, 'the filter row');
 
-      // The seed owner is no reviewer, so "Anyone" leads and every reviewer follows.
       await press(field);
       await expect(options).toHaveText(['Anyone', ...seed.reviewers.map(({ email }) => email)]);
       await expectLaidOut(page, 'the filter row, its list open');
 
-      // Someone with an application, read off a row: five are dealt among the twelve.
       const dealt = ((await all.rowReviewers.first().textContent()) ?? '').replace(
         'Reviewer: ',
         '',
@@ -609,14 +574,12 @@ for (const size of PHONE_AND_DESK) {
       landRead();
       await expect(page.getByTestId('applications-updated')).toBeVisible();
 
-      // The list lies over the rows, so neither the filters nor the rows move.
       const beside = [
         page.getByTestId('applications-all-filter-all'),
         all.mine,
         all.exportButton,
         all.rows.first(),
       ];
-      /** Where each stands on the page, since opening the field may scroll to it. */
       const where = () =>
         Promise.all(
           beside.map((item) =>
@@ -637,15 +600,12 @@ for (const size of PHONE_AND_DESK) {
       await expect(all.assignedTo.list).toBeHidden();
       expect(await where()).toEqual(before);
 
-      // The last row of the list is under no row of the page: a press takes it.
       await press(all.assignedTo.field);
       const last = seed.reviewers.at(-1)!.email;
       await all.assignedTo.option(last).scrollIntoViewIfNeeded();
       await press(all.assignedTo.option(last));
       await expect(all.assignedTo.field).toHaveValue(last);
 
-      // At a desk Export ends the toolbar over the filters line, at the same inner edge; on a phone
-      // the toolbar's end starts its own line at the start edge, as every toolbar's does (T466).
       const toolsEnd = await page
         .getByTestId('applications-all-list-tools')
         .evaluate(

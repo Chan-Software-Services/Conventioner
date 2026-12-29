@@ -9,23 +9,10 @@ import { grantMarketRole, placeInOrganization } from './helpers/grantMarketRole'
 import { hideDevToolsPanel } from './helpers/hideDevToolsPanel';
 import { expectWholeAddress } from './helpers/addressBreaks';
 
-/**
- * Removing someone asks first, and says what they lose (E38/F15/S01).
- *
- * Each row's Remove in Manage organization and Manage market removed at once, from a filled red
- * button on every row: one click took a member's access to every market of the organization. Each
- * now opens a confirmation naming the person and what they lose; Cancel and Escape leave everything
- * as it was, and confirming removes in place with the dialog open and focus on the list.
- *
- * Confirming the removal of someone another organizer removed meanwhile, in a window of their own,
- * is done as well (T181): the confirmation closes and the row is gone, with nothing said of it.
- */
 const PASSWORD = 'e2eremoveasks123';
 const ADMIN = 'e2e-remove-asks-admin@example.com';
 const MEMBER = 'e2e-remove-asks-member@example.com';
-// A member who also holds a role of their own on one of the organization's markets.
 const KEEPER = 'e2e-remove-asks-keeper@example.com';
-// Someone from outside the organization, given a role on one market.
 const OUTSIDER = 'e2e-remove-asks-outsider@example.com';
 
 const GREY = 'rgb(119, 116, 116)';
@@ -35,10 +22,6 @@ test.beforeAll(() => {
   for (const email of [ADMIN, MEMBER, KEEPER, OUTSIDER]) ensureVerifiedUser(email, PASSWORD);
 });
 
-/**
- * An organization of three markets, an admin and two members, one of whom is also Editor on the
- * first market; that market also has an outsider as Viewer and the admin as Editor.
- */
 async function seed(request: APIRequestContext) {
   await loginViaApi(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   const orgName = uniqueMarketName('Remove Org');
@@ -115,7 +98,6 @@ test.describe('Removing someone asks first', () => {
       page.getByRole('dialog', { name: `Remove ${MEMBER} from ${orgName}?` }),
     ).toBeVisible();
     await expect(orgs.removeConsequence).toHaveText('They lose access to its 3 markets.');
-    // The destructive dialog opens on Cancel, and its confirm is the filled destructive button.
     await expect(orgs.removeCancelButton).toBeFocused();
     await expect(orgs.removeConfirmButton).toHaveText('Remove');
     await expect(orgs.removeConfirmButton).toHaveCSS('background-color', GREY);
@@ -153,7 +135,6 @@ test.describe('Removing someone asks first', () => {
     await expect(orgs.manageWindow).toBeVisible();
     await expect(orgs.members).toBeFocused();
 
-    // The admin is Editor on one market of their own too.
     await memberRow(page, ADMIN).getByTestId('manage-org-remove-user-button').click();
     await expect(orgs.removeConsequence).toHaveText(
       'They lose access to 2 of its 3 markets, and keep the 1 they hold a role on of their own.',
@@ -187,7 +168,6 @@ test.describe('Removing someone asks first', () => {
     await expect(person(page, OUTSIDER)).toHaveCount(1);
     await expect(outsiderRemove).toBeFocused();
 
-    // A member of the organization keeps what it gives them.
     const keeperRemove = person(page, KEEPER).getByTestId('manage-market-remove-user-button');
     await keeperRemove.click();
     await expect(manage.removeConsequence).toHaveText('They lose their Editor role on it.');
@@ -197,13 +177,11 @@ test.describe('Removing someone asks first', () => {
     await manage.removeCancelButton.click();
     await expect(keeperRemove).toBeFocused();
 
-    // An organization admin's market role, which adds nothing: they still run it.
     await person(page, ADMIN).getByTestId('manage-market-remove-user-button').click();
     await expect(manage.removeConsequence).toHaveText('They lose their Editor role on it.');
     await expect(manage.removeKeeps).toHaveText(`They can still run it as an admin of ${orgName}.`);
     await manage.removeCancelButton.click();
 
-    // Confirmed: gone from the list in place, the dialog open, focus on the list.
     await manage.removeUser(OUTSIDER);
     await expect(manage.removeConfirm).toHaveCount(0);
     await expect(person(page, OUTSIDER)).toHaveCount(0);
@@ -215,7 +193,6 @@ test.describe('Removing someone asks first', () => {
 test.describe('Removing someone asks first, on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  /** The locator's box is inside the 390px screen. */
   async function expectInside(locator: Locator, what: string) {
     const box = await locator.boundingBox();
     expect(box, what).not.toBeNull();
@@ -262,11 +239,6 @@ test.describe('Removing someone asks first, on a phone', () => {
     await expect(manage.removeConfirm).toHaveCount(0);
   });
 
-  /*
-   * Each title names an address wider than a phone's line, so it breaks: before its "@" or a dot,
-   * never just after a hyphen, which read "e2e-remove-asks-" and "member@example.com" as two words
-   * (T315). As the phone draws each title, then in a line narrower than the address.
-   */
   test("each confirmation's title keeps the address whole at its hyphens", async ({
     authenticatedPage: page,
     request,
@@ -299,7 +271,6 @@ test.describe('Removing someone asks first, on a phone', () => {
   });
 });
 
-/** The organization's admin, signed in in a window of their own, as another organizer would be. */
 async function anotherOrganizer(browser: Browser, viewport: { width: number; height: number }) {
   const context = await browser.newContext({ viewport });
   await hideDevToolsPanel(context);

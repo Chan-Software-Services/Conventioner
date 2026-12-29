@@ -6,16 +6,6 @@ import { mongoEval } from './helpers/mongo';
 import { connectToFakeDiscord, fakeDiscordId, seedFakeDiscordServer } from './helpers/fakeDiscord';
 import { VendorsPage } from './pages/VendorsPage';
 
-/**
- * Possible matches, confirmed into an update (E46/F01/S05): a vendor "Not found" whose answer is a
- * display name is offered the member with that name; confirming saves the member's username as an
- * update of their answer, so the next check finds them "In the server"; declining leaves the vendor
- * "Not found".
- *
- * Every step is the stack's own: the check runs against a fake Discord server the stack answers for
- * (`DISCORD_FAKE`, `back-end/discord_fake.py`), through the bot client's real requests, and the
- * offers, "Check again" and the next check are the back end's.
- */
 const QUESTION = 'discord_username';
 
 test('a member offered as a possible match is confirmed into an update, or declined', async ({
@@ -62,7 +52,6 @@ test('a member offered as a possible match is confirmed into an update, or decli
   await expect(page).toHaveURL(/[?&]discord=possible_match/);
   await expect(vendors.discordStates).toHaveCount(2);
 
-  // Confirming: the dialog says what they wrote and what it becomes, and saves the update.
   await row('e2e-discord-fern@example.com').click();
   const offer = vendors.detailPanel.getByTestId('vendors-detail-discord');
   await expect(offer.getByTestId('vendors-detail-discord-match')).toHaveText(
@@ -90,7 +79,6 @@ test('a member offered as a possible match is confirmed into an update, or decli
   expect(stored.answer_updates[QUESTION].value).toBe('fern_studio_42');
   expect(stored.answer_updates[QUESTION].by.email).toBe(TEST_USER.email);
 
-  // Declining: the vendor stays not found, and the member is not offered again.
   await vendors.closeDetail();
   await row('e2e-discord-oak@example.com').click();
   await vendors.detailPanel.getByTestId('vendors-detail-discord-decline').click();
@@ -106,7 +94,6 @@ test('a member offered as a possible match is confirmed into an update, or decli
   await expect(chip('e2e-discord-fern@example.com')).toHaveText('Discord: In the server');
   await expect(chip('e2e-discord-oak@example.com')).toHaveText('Discord: Not found');
 
-  // Both are in the vendor's own history, with who, beside the checks that changed them.
   await row('e2e-discord-fern@example.com').click();
   await vendors.openTab('history');
   await expect(vendors.detailHistorySentences).toHaveText([

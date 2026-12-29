@@ -356,6 +356,7 @@ It used to be `GET /markets/{id}/assignment`, which only computes, followed by a
 **Publishing is `assignment -> market_days`**, and that move's entry invariant is a table allocation with someone seated ([the guards](../modules/guards.md)), so `seedPublishedMarketWithAssignments()` allocates tables before it publishes.
 A market must publish its results first, on either path ([publish results waits for the allocation](../../business/rules/publish-results-waits-for-the-allocation.md)), so the helper calls `POST /markets/{id}/publish-results` in between.
 Publish results waits for a table allocation that was run (T316), so a spec that seats its vendors by hand and then publishes calls `allocateThenFreeEverySeat()` first ([`seeds.ts`](../../../front-end/e2e/helpers/seeds.ts)): it allocates tables and frees every seat the run gave, each free also removing the seat from what its vendor owes, so the seats the spec gives are hand edits of a run and its money is what it seats.
+A spec that walks a market through offers has no route that publishes its results, which Publish results takes in `assignment` only, so it writes them into Mongo as Publish results stores them, `resultsPublished` beside `assignmentObject.publishedRevision` ([`phase-state-machine.spec.ts`](../../../front-end/e2e/phase-state-machine.spec.ts)'s `publishedBehindThePagesBack`).
 It returns the `marketSlug` of the market's vendor page, where its vendors check in.
 
 ## Checking a vendor in

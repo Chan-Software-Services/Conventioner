@@ -8,19 +8,8 @@ import { savePlan } from './helpers/savePlan';
 import { mongoEval } from './helpers/mongo';
 import { marketScreenPath } from './helpers/marketScreens';
 
-/**
- * Anyone may be seated by hand, warned (E36/F02/S02).
- *
- * The review and the automatic rules govern the run, never the organizer's hand: a rejected
- * applicant is offered in the place dialog under "Not approved", the warning says who rejected
- * them, and the seat is a pin the next run keeps - nobody else is put in it.
- */
 const GOLD = { id: 1, name: 'Gold' };
 
-/**
- * Alice and Bob approved, Reza rejected by a reviewer, three Gold tables, assigned: so one table is
- * free, and the run seats Alice and Bob and never Reza.
- */
 async function aMarketWithARejectedApplicant(request: APIRequestContext): Promise<string> {
   const { marketId } = await seedMarketWithVendors(
     request,
@@ -69,7 +58,6 @@ test('a rejected applicant is offered apart, warned about, and kept by the next 
 
   await tables.pick('vendor', 'reza@example.com');
   await expect(tables.dialogWarning).toContainText('Not approved: Rejected by alex@market.test');
-  // Said, never refused.
   await tables.dialog.getByTestId('placement-dialog-confirm').click();
   await expect(tables.dialog).toBeHidden();
   await expect(tables.occupiedSeat('Hall A 3')).toHaveAttribute(
@@ -77,7 +65,6 @@ test('a rejected applicant is offered apart, warned about, and kept by the next 
     'reza@example.com',
   );
 
-  // The next run keeps the seat they were given, and puts nobody else in it.
   const again = await request.post(`${BACKEND_URL}/markets/${marketId}/assignment`);
   expect(again.ok(), await again.text()).toBeTruthy();
   await page.reload();
@@ -87,7 +74,6 @@ test('a rejected applicant is offered apart, warned about, and kept by the next 
   );
   await expect(page.locator('[data-vendor-email="reza@example.com"]')).toHaveCount(1);
 
-  // Marked wherever the other overrides show (E36/F02/S03): the seat, the drawer, the download.
   const seat = tables.occupiedSeat('Hall A 3');
   await expect(seat.getByTestId('tables-seat-not-approved')).toHaveText('Not approved');
   await seat.getByTestId('tables-seat-vendor').click();
@@ -107,11 +93,6 @@ test('a rejected applicant is offered apart, warned about, and kept by the next 
   expect(text).toMatch(/alice@example\.com,Approved,/);
 });
 
-/**
- * The Vendors page lists every applicant (E36/F02/S04): Reza with his verdict, "Rejected only"
- * beside "Unassigned only" and kept by a refresh, and the count still of who needs a table, so it
- * agrees with Assignments.
- */
 test('the Vendors page lists the rejected too, and counts only the run', async ({
   authenticatedPage: page,
   request,
@@ -132,7 +113,6 @@ test('the Vendors page lists the rejected too, and counts only the run', async (
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Reza Example');
 
-  // Unassigned is a vendor who needs a table and has none: Reza needs none, and nobody else is unseated.
   await page.getByTestId('vendors-filter-unassigned').click();
   await expect(rows).toHaveCount(0);
   await expect(page.getByText('Every vendor has a table.')).toBeVisible();
