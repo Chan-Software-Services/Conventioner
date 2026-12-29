@@ -323,7 +323,7 @@ To prove that nothing happens in a quiet, it stops the clock with `pauseAt` once
 A request's own timeout, an axios `timeout`, is the XHR's and runs on no clock a test moves, so a spec meets a failed read through a route instead, and the bound itself is a unit test's ([`applicantReads.test.ts`](../../../front-end/src/__tests__/applicantReads.test.ts)).
 
 **A jump of the clock runs every timer that came due, the screen's own re-read among them.**
-A spec that jumps a minute to age the words for when a screen last read its list also sends that screen's re-read, whose answer stamps the list read just now, sometimes before the spec has read the aged words.
+On a screen that re-reads its list on a timer, a spec that jumps a minute to age the words for when the list was last read also sends that re-read, whose answer stamps the list read just now, sometimes before the spec has read the aged words.
 [`the-review-tools-hold-still.spec.ts`](../../../front-end/e2e/the-review-tools-hold-still.spec.ts) keeps that re-read out, never continuing its route, and waits until it was sent before it reads them.
 
 **A spec of an emailed link stubs no `/check-session`.**
