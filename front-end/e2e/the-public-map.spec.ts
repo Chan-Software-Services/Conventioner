@@ -386,6 +386,19 @@ for (const size of WINDOWS) {
   });
 }
 
+test.describe("the legend beside the zoom on a phone's targets, over the hall", () => {
+  test.use({ viewport: { width: 560, height: 900 } });
+
+  test('stands as tall as the zoom at the other corner', async ({ page }) => {
+    const map = new PublicMapPage(page);
+    await map.goto(seeded.slug);
+    await expect(map.mapImage).toHaveAttribute('href', /^blob:/);
+    const { hall, legend, zoom } = await sheetBoxes(map);
+    expect(hall.y + hall.height, 'the pills over the hall').toBeGreaterThan(zoom.y);
+    expect(legend.height, 'the legend as tall as the zoom').toBeCloseTo(zoom.height, 0);
+  });
+});
+
 /**
  * North Wing's answer as the server sent it, its four tables dealt between sections of these
  * names, two each, and its free table given a fixture vendor today, so the legend names the
@@ -463,7 +476,13 @@ test.describe("the phone's legend beside the zoom", () => {
     ];
     expect(b.y, 'both on one line').toBeCloseTo(a.y, 0);
     expect(b.x).toBeGreaterThan(a.x + a.width);
-    await expectTheZoomInPlace(map);
+    const zoom = await expectTheZoomInPlace(map);
+    const legend = await box(map.sectionLegend);
+    expect(legend.height, 'the legend as tall as the zoom beside it').toBeCloseTo(zoom.height, 0);
+    expect(a.y - legend.y, 'the line in the middle of the legend').toBeCloseTo(
+      bottomOf(legend) - bottomOf(a),
+      0,
+    );
   });
 
   test('a long section name wraps the legend whole, each swatch on its first line', async ({

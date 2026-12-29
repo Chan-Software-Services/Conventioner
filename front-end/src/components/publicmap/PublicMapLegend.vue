@@ -46,6 +46,7 @@ defineProps<{ items: readonly PublicMapLegendItem[] }>();
 .public-map-legend {
   display: flex;
   flex-wrap: wrap;
+  align-content: center;
   gap: var(--space-1) var(--space-4);
   margin: 0;
   padding: var(--space-2) var(--space-4);
