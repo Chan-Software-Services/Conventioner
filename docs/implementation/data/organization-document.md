@@ -2,11 +2,13 @@
 layer: implementation
 kind: data
 describes:
+  - back-end/api/applicants.py#public_logo
   - back-end/api/markets.py#create_market
   - back-end/api/markets.py#create_owned_market
   - back-end/api/markets.py#get_markets_for_user
   - back-end/api/markets.py#give_role_by_invitation
   - back-end/api/markets.py#organization_refusal
+  - back-end/api/markets.py#read_market_logo
   - back-end/api/markets.py#remove_market_role
   - back-end/api/markets.py#update_market_role
   - back-end/api/organizations.py#_refuse_a_name_you_already_hold
@@ -14,13 +16,16 @@ describes:
   - back-end/api/organizations.py#create_organization
   - back-end/api/organizations.py#get_default_permission_history
   - back-end/api/organizations.py#get_history
+  - back-end/api/organizations.py#get_market_organization
   - back-end/api/organizations.py#get_organizations_for_user
   - back-end/api/organizations.py#organization_documents_of
+  - back-end/api/organizations.py#read_look_logo
   - back-end/api/organizations.py#read_organization
   - back-end/api/organizations.py#remove_org_user
   - back-end/api/organizations.py#reset_default_permission
   - back-end/api/organizations.py#reset_default_permissions
   - back-end/api/organizations.py#set_default_permission
+  - back-end/api/organizations.py#set_look
   - back-end/api/organizations.py#transfer_org_ownership
   - back-end/api/organizations.py#update_organization
   - back-end/api/permissions.py
@@ -29,6 +34,7 @@ describes:
   - back-end/datatypes.py#OrganizationRole
   - back-end/datatypes.py#organization_people_of
   - back-end/migrations/migrate_drop_organization_lists.py
+  - back-end/organization_look.py
   - back-end/organization_people.py#of_person
   - back-end/tests/real_mongo/test_the_organization_lists_migration_on_the_server.py
   - back-end/tests/test_a_persons_organizations_in_either_shape.py
@@ -68,7 +74,7 @@ The glossary concept: [Organization and roles](../../business/concepts/organizat
 | `people`                     | its people, user id to `owner`, `admin` or `member`, exactly one `owner`, so a person has one place ([one map of people](#one-map-of-people))                                                                                                                                                                                                                                                         |
 | `owner`, `admins`, `members` | the lists it kept its people in before `people`, which no rule or screen reads and no request writes; [the lists migration](#migrations) removes them, and only a rollback to the release before puts some back                                                                                                                                                                                       |
 | `markets`                    | the ids of its markets, added when a market is created and pulled when one is deleted                                                                                                                                                                                                                                                                                                                 |
-| `theme`                      | carried, never applied                                                                                                                                                                                                                                                                                                                                                                                |
+| `look`                       | the one colour and the logo it sets, each optional ([the look](#the-look))                                                                                                                                                                                                                                                                                                                            |
 | `default_permissions`        | the rows of the table it sets for the markets it will hold: row id to `{role}`, absent, or an empty map after a reset, when it sets none ([its default table](#its-default-table))                                                                                                                                                                                                                    |
 | `deleting`                   | `{at, by, trail_id}` while its deletion runs, absent on a live organization ([the tombstone](../modules/market-deletion.md#the-tombstone))                                                                                                                                                                                                                                                            |
 | `approval`                   | `{at, by, via, link_id?}` once the organization may create markets, absent while it may not; absent reads as unapproved; one made by an approval link is stored with its `id` as `_id` too, so a retry of the same redemption cannot store it twice ([organization approval](../modules/organization-approval.md), [the rule](../../business/rules/only-an-approved-organization-creates-markets.md)) |
@@ -84,7 +90,7 @@ Manage organization draws its rows from the pairs, each section a [list frame](.
 It serves each with what removing someone from it takes (E38/F15/S01): `marketCount`, its markets counted from the markets themselves by their indexed `organizationId`, since `markets` is kept in step only at best effort, and `marketsWithOwnRole`, for each admin and member whom any of those markets' own `roles` name, how many do, since removing them from the organization leaves those roles; Manage organization's Remove says both ([remove a person](../../business/flows/organizations.md#b3-remove-a-person)), and the organization's card says `marketCount`; the front end reads no organization's `markets` list.
 Each also carries the person's own place as `userRole` and `user_role` (`owner`, `admin` or `member`), so the front end knows what to offer the person, Manage and the default table's controls among it.
 
-**Who changes an organization**: only the owner renames it, invites an admin, changes someone's place between admin and member, or transfers ownership; the owner or an admin invites a member or changes its default table; the owner removes anyone but themselves, an admin only members.
+**Who changes an organization**: only the owner renames it, invites an admin, changes someone's place between admin and member, or transfers ownership; the owner or an admin invites a member, changes its default table or [its look](#the-look); the owner removes anyone but themselves, an admin only members.
 A person's place changes only through [the organization's people](../modules/organization-people.md), whose table says each of these and refuses the rest: the owner's `PUT /organizations/<org_id>/users/<user_id>` with `{"place": "admin" | "member"}` makes a member an admin or an admin a member (the place they hold already answers 200 and writes nothing, the owner's place is refused), and an invitation accepted places someone.
 **Inviting places nobody** (T538): an invitation to be an admin or a member waits in [`invitations`](../modules/invitations.md#inviting-to-an-organization), apart from this document, alike for an address with an account and one without, until someone signed in with the address accepts it, judged again then as the inviter's act through the same table; until then the document is unchanged.
 **An invitation accepted is the only way into an organization**: no route adds someone directly, and a POST to the removed `/organizations/<org_id>/admins` or `/members` answers 404 ([ADR 0047](../../adr/0047-a-person-joins-only-by-accepting-an-invitation.md)).
@@ -153,9 +159,42 @@ The dialog's body holds the read-only line, the rows and the changes in one box,
 It empties its changes and reads them afresh at each opening, so their box comes after the dialog has placed its focus, and a member, with no dropdown, opens on the dialog's body and not on the box.
 The reset's confirmation is destructive, since it throws away every row the organization set, so it opens on Cancel; after it "Reset to built-in defaults" is disabled, and focusing a disabled control does nothing, so the dialog takes focus in again.
 
+## The look
+
+**An organization's look is one colour and a logo, each optional, held on the organization and nowhere else** ([ADR 0058](../../adr/0058-an-organizations-look-lives-on-the-organization-alone.md)), as `look: {colour, logo}`.
+`colour` is `#rrggbb` in lower case, or null, and any such colour is taken, white and black among them.
+`logo` is `{id, version, width, height}` or null: its picture's id in `organization_logos`, the first 12 hex digits of the SHA-256 of the stored bytes, and its size.
+No `look`, or one with both null, is no look.
+[`back-end/organization_look.py`](../../../back-end/organization_look.py) is the one module of the running app that reads or writes `look` and `organization_logos`; [`back-end/reset_database.py`](../../../back-end/reset_database.py) empties the collection.
+A stored part it cannot read reads as absent for that part, and is logged with the organization's id and no value.
+A look is served as `{organizationName, colour, logoVersion}`, or null, and never with the logo's id: both organization reads serve it as `look`, and its markets' reads [as below](#a-market-serves-it).
+
+**One request changes it**: `PUT /organizations/<org_id>/look` (`set_look`), a multipart form of `colour` (empty for none), a `logo` file and `remove_logo` (`true`), which answers the served `look`.
+A part the form leaves out stays as stored, so a logo sent alone keeps a colour another admin set since the page was opened.
+A form with none of the three, with a logo beside a removal or with any other field, and a colour that is not one, are refused 400.
+Its owner and its admins may, and anyone else is refused 403 before the file is read, a site admin who is none of its people too.
+The write holds the `look` it read, so of two changes at once the second is answered the 409 a change of [its people](#one-map-of-people) answers.
+A change that leaves the look as it was writes and records nothing; one that changes it records one `look_changed` entry in [its history](#the-organizations-history), with the colour and the logo's version before and after.
+
+**The logo stored is a PNG the server draws, never the upload** ([ADR 0059](../../adr/0059-an-uploaded-logo-is-stored-as-our-own-png.md)): a PNG, JPEG or WebP by its first bytes, of at most 1,000,000 bytes and 5,000 pixels a side, becomes its first picture, turned as its EXIF says, in sRGB, fitted within 256 by 256 without enlarging, with its transparency and nothing else of the file.
+The new picture is stored before the organization names it, and removed when that write is lost.
+A write that fails may still have landed, so the new picture is then removed only when the organization read back does not name it, and kept when it cannot be read.
+The one it replaces is deleted once the write has landed, and a delete that fails is logged.
+Deleting the organization deletes every picture under its id, one it no longer names included.
+A logo does not count toward the [floorplan bytes](../modules/usage-limits.md).
+`GET /organizations/<org_id>/look/logo` (`read_look_logo`) answers its people the picture, `image/png`, under `private, no-cache` with the version as its tag ([ADR 0041](../../adr/0041-a-signed-in-floorplan-image-is-cached-by-the-browser-alone.md)), so a tag the browser already holds is answered 304 after the same check; anyone else signed in, and a person of an organization with no logo, is answered 404.
+
+### A market serves it
+
+**A market serves its organization's look, read from the organization at each read** (`served_look`), so a change shows in the next read of every market of the organization, an archived one's included, and writes nothing to a market.
+The market read serves it as `organizationLook` and the vendor page's public read ([applying online](../../business/flows/applying-online.md)) as `look`, null for no look, no organization and one that is deleted or being deleted; the organization's name reaches a stranger only inside a look.
+Each has the logo beside it, and neither route takes a logo's id.
+`GET /markets/<market_id>/organization-logo` (`read_market_logo`) asks the market's Read row, refuses as the market read does, and answers the picture as the organization's own logo route does.
+`GET /public/markets/<slug>/logo` (`public_logo` in [`back-end/api/applicants.py`](../../../back-end/api/applicants.py)) answers a stranger the PNG under `public, max-age=300` for exactly the markets the vendor page's read serves ([a gated market answers as absent](../../business/rules/a-gated-market-answers-as-absent.md)); a market it does not serve, and one with no organization or no logo, are answered one same 404 body.
+
 ## The organization's history
 
-**Every change to the organization but an account deletion's, and its creation and deletion (below), is recorded in [the history](history.md#what-an-organization-records)**, keyed by `organization_id` where a market's entry holds `market_id`: renaming it, an admin or a member added, a member made an admin or an admin a member, either removed, an invitation to either place sent, withdrawn or declined, a place given by an invitation accepted (its actor the inviter, `"by_invitation": true` in its detail), ownership transferred, a market created in it or deleted from it, a floorplan template filed under it added, changed, removed, or moved out of it or into it, and a row of its default table set or reset, or every row reset.
+**Every change to the organization but an account deletion's, and its creation and deletion (below), is recorded in [the history](history.md#what-an-organization-records)**, keyed by `organization_id` where a market's entry holds `market_id`: renaming it, an admin or a member added, a member made an admin or an admin a member, either removed, an invitation to either place sent, withdrawn or declined, a place given by an invitation accepted (its actor the inviter, `"by_invitation": true` in its detail), ownership transferred, its look changed (one entry for its colour and logo together), a market created in it or deleted from it, a floorplan template filed under it added, changed, removed, or moved out of it or into it, and a row of its default table set or reset, or every row reset.
 Each is recorded once its change has landed, a market Delete's before the market's own document goes, never fails it, and records nothing when nothing changed: a rename to the name it has; an admin added again is refused, 400, and records nothing either.
 An organization has no table of who may do what, so its actions are the history's own verbs, one per kind of change; a change with an admin on either side of it is `manage-organization-admins`, a member added or removed `manage-organization-members`, as a market's role changes go under the row their check asked, and ownership transferred is `transfer-organization`.
 Creating the organization and deleting it record nothing here: its history starts empty, and the deletion takes the history with it after the [deletion trail](../../business/rules/when-an-organization-may-be-deleted.md) is written.
@@ -166,7 +205,7 @@ A change made in the dialog shows in its History as it lands: the section reads 
 Its box is drawn only with entries to stand in it, so it goes while a first page is read and the new first page starts it at its top.
 The section has no filters, since an organization's changes are few.
 A first page that fails says so in its place, "The history could not be loaded." unless the failure says more, with "Try again", which reads it again ([`ReadFailed`](../../../front-end/src/components/ReadFailed.vue)), as the market's history does.
-**The organization itself is its people's too**: `GET /organizations/:id` (`read_organization`) answers its owner, admins and members, and anyone else 403, an organization nobody has 404, as its other routes do; it answered anyone signed in who had its id, its people's ids among it. It serves `approved` and none of the stored `approval`, as the organizations list does.
+**The organization itself is its people's too**: `GET /organizations/:id` (`read_organization`) answers its owner, admins and members, and anyone else 403, an organization nobody has 404, as its other routes do; it answered anyone signed in who had its id, its people's ids among it. It serves `approved` and none of the stored `approval`, and `look` [as it is served](#the-look), as the organizations list does.
 The screens read an organization only through the list, `get_organizations_for_user`, which was always scoped.
 The first page also names every row of the market's table by its label, for the changes to its default table, recorded under `change-the-default`.
 Those changes alone are also read in the default table's dialog, through `get_default_permission_history` (`GET /organizations/:id/default-permission-history`), by the same people.

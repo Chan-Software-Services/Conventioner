@@ -10,6 +10,7 @@ describes:
   - back-end/app.py#configure_public_endpoint_defenses
   - back-end/app.py#hold_a_restored_session_to_its_browser
   - back-end/connected_apps/client_documents.py
+  - back-end/organization_look.py
   - back-end/organizer_sessions.py
   - back-end/tests/test_a_changed_network_keeps_the_session.py
   - back-end/tests/test_every_route_asks.py
@@ -158,6 +159,17 @@ A connected app names itself by the address of its own document, and the request
 - **The document is validated down to what a consent screen shows**: its `client_id` is the address it was fetched from, a name of 1 to 100 characters with the control and format characters dropped, 1 to 20 redirect addresses that are `https://` or loopback `http://`, no client secret method but `none`, and `authorization_code` among its grant types.
   A refusal names the rule's kind, never the document's words, and is not cached.
 - **`CLIENT_DOCUMENT_FAKE` replaces the fetch only under the hatch**, and a deployed host refuses it ([the one escape hatch](#the-one-escape-hatch)).
+
+## A logo is never served as uploaded
+
+**The app stores its own drawing of an organization's logo, never the file that was sent** ([ADR 0059](../../adr/0059-an-uploaded-logo-is-stored-as-our-own-png.md)), since strangers can download it.
+[`organization_look.py`](../../../back-end/organization_look.py) reads it, and [the look](../data/organization-document.md#the-look) says what it takes and refuses.
+
+- **Who may is asked before the file is read**, and a request longer than a logo and its form is refused by its length.
+- **The kind is read from the first bytes**, never from the name or the declared type, and only the PNG, JPEG and WebP decoders are opened.
+- **The size in pixels is read from the header and held to the limit before the picture is decoded.**
+- **What is stored and served is a new PNG of its pixels**: no text chunk, profile, EXIF field or trailing byte of the upload, so a file that is also something else does not survive.
+- **A stranger reads it only through a market's address**, behind the vendor page's own gate, never by the picture's id ([a market serves it](../data/organization-document.md#a-market-serves-it)).
 
 ## A connected app's tool signs in only in process
 
@@ -380,7 +392,7 @@ VITE_ALLOW_INSECURE_LOCAL_DEV=true npm run build-only && VITE_BACKEND_URL="https
 **Every API answer carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and `Strict-Transport-Security: max-age=63072000; includeSubDomains`**, added by one `after_request`, [`install_security_headers()`](../../../back-end/utils/security_headers.py), so a route added later, an error answer and a CORS preflight carry them without doing anything.
 The transport-security header is the front end's value, sent by the API itself so that its HTTPS-only stance does not rest on the `max-age=63072000` Vercel adds on its own.
 A browser ignores it on plain HTTP, on an IP address and over a certificate it does not trust, so the local stack, at `127.0.0.1` with a self-signed certificate, is untouched by it.
-The API answers JSON, a CSV export and floorplan images, never a page, so it sends no policy of its own.
+The API's own routes answer JSON, CSV exports and pictures (floorplans and logos), never a page, though Werkzeug's own error answers, such as an unknown path's 404, are HTML; it sends no policy of its own.
 It is installed after the [error answers](an-exception-never-reaches-a-client.md), outside `configure_public_endpoint_defenses()`, because it depends on no configuration; it only adds headers, so it leaves the order of the defenses above, flask-cors's `after_request` among them, as it was.
 [`test_security_headers.py`](../../../back-end/tests/test_security_headers.py) reads all three on a JSON answer, a 401, a 404 and a preflight that CORS still answers; the Deploy workflow checks `/healthz` for all three on the staged back end before it is promoted, and on `api.conventioner.io` once it serves the new commit.
 `nosniff` keeps a browser from reading a JSON answer as something it can run, and `no-referrer` keeps an API address, which can carry a market's id, out of anything it links to.

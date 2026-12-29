@@ -1,6 +1,7 @@
 import uuid
 from collections import Counter
 from typing import Optional, Dict, Any, Iterable, List, Tuple
+from flask import Request, Response
 from pymongo.errors import DuplicateKeyError
 from pymongo.results import UpdateResult, DeleteResult
 import api.market_actions as Actions
@@ -24,6 +25,7 @@ import history as History
 import invitations as Invitations
 import market_deletion as MarketDeletion
 import organization_approval as OrganizationApproval
+import organization_look as OrganizationLook
 import organization_people as OrganizationPeople
 import site_admin as SiteAdmin
 import usage_limits as UsageLimits
@@ -75,7 +77,6 @@ def create_organization(owner_email: str, name: str, org_id: Optional[str] = Non
         "name": name,
         "people": {owner_id: OrganizationRole.OWNER.value},
         "markets": [],
-        "theme": None
     }
     if SiteAdmin.is_site_admin(owner_email):
         org_dict[OrganizationApproval.APPROVAL] = OrganizationApproval.approval_of(
@@ -103,6 +104,11 @@ def get_organization(org_id: str) -> Optional[Dict[str, Any]]:
     if org:
         org['_id'] = str(org['_id'])
     return org
+
+
+def get_market_organization(market_doc: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    organization_id = market_doc_field(market_doc, "organization_id")
+    return get_organization(organization_id) if organization_id else None
 
 
 def _what_removing_takes(org: Dict[str, Any]) -> Dict[str, Any]:
@@ -161,8 +167,7 @@ def get_organizations_for_user(user_email: str) -> List[Dict[str, Any]]:
         org["defaultPermissionTable"] = Actions.default_table(org.get(DEFAULT_PERMISSIONS))
         org.update(_what_removing_takes(org))
         org["userRole"] = org["user_role"] = _role_in(org, user_id) or "member"
-        org["approved"] = OrganizationApproval.is_approved(org)
-        org.pop(OrganizationApproval.APPROVAL, None)
+        _serve_approval_and_look_in(org)
         result.append(org)
 
     return result
@@ -209,13 +214,48 @@ def _readable(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
     return org
 
 
+def _serve_approval_and_look_in(org: Dict[str, Any]) -> None:
+    org["approved"] = OrganizationApproval.is_approved(org)
+    org.pop(OrganizationApproval.APPROVAL, None)
+    org.pop("theme", None)
+    OrganizationLook.serve_look_in(org)
+
+
 def read_organization(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
     org = _readable(org_id, requesting_user_email)
     if "_id" in org:
         org["_id"] = str(org["_id"])
-    org["approved"] = OrganizationApproval.is_approved(org)
-    org.pop(OrganizationApproval.APPROVAL, None)
+    _serve_approval_and_look_in(org)
     return org
+
+
+NOT_THE_LOOK_TO_CHANGE = "Only the organization's owner or its admins may change its look."
+
+
+def set_look(
+    org_id: str, requesting_user_email: str, request: Request
+) -> Tuple[Dict[str, Any], int]:
+    org = _owner_or_admin_of(org_id, requesting_user_email, NOT_THE_LOOK_TO_CHANGE)
+    change = OrganizationLook.read_change(request)
+    written = OrganizationLook.write_look(organizations_collection, org, change)
+    if written is None:
+        if organizations_collection.find_one(live({"id": org_id})):
+            raise OrganizationPeople.OrganizationChanged()
+        raise NotFoundError("Organization not found")
+    detail = History.changes(written.before, written.after)
+    if detail:
+        History.record_for_organization(
+            org_id, requesting_user_email, History.CHANGE_ORGANIZATION, kind=History.LOOK_CHANGED,
+            detail=detail)
+    return {"look": written.served}, 200
+
+
+def read_look_logo(org_id: str, requesting_user_email: str, request: Request) -> Response:
+    try:
+        org = _readable(org_id, requesting_user_email)
+    except ForbiddenError:
+        raise NotFoundError("Organization not found")
+    return OrganizationLook.logo_response(org, request)
 
 
 def get_history(
@@ -247,13 +287,14 @@ NOT_THE_DEFAULTS_TO_CHANGE = (
 NO_SUCH_DEFAULT_ROW = "The default table has no such row."
 
 
-def _default_to_change(org_id: str, requesting_user_email: str) -> Dict[str, Any]:
+def _owner_or_admin_of(org_id: str, requesting_user_email: str, refusal: str) -> Dict[str, Any]:
     org = organizations_collection.find_one(live({"id": org_id}))
     if not org:
         raise NotFoundError("Organization not found")
     requesting_user = UsersApi.get_user(requesting_user_email)
-    if not requesting_user or _role_in(org, requesting_user.id) not in ("owner", "admin"):
-        raise ForbiddenError(NOT_THE_DEFAULTS_TO_CHANGE)
+    if not requesting_user or _role_in(org, requesting_user.id) not in (
+            OrganizationRole.OWNER, OrganizationRole.ADMIN):
+        raise ForbiddenError(refusal)
     return org
 
 
@@ -279,7 +320,7 @@ def _record_default(
 def set_default_permission(
     org_id: str, action_id: Any, role: Any, requesting_user_email: str,
 ) -> List[Dict[str, Any]]:
-    org = _default_to_change(org_id, requesting_user_email)
+    org = _owner_or_admin_of(org_id, requesting_user_email, NOT_THE_DEFAULTS_TO_CHANGE)
     row = _default_row(action_id)
     if not isinstance(role, str) or role not in {r.value for r in MarketRole}:
         raise BadRequestError(Actions.NOT_A_ROLE)
@@ -304,7 +345,7 @@ def set_default_permission(
 def reset_default_permission(
     org_id: str, action_id: Any, requesting_user_email: str,
 ) -> List[Dict[str, Any]]:
-    org = _default_to_change(org_id, requesting_user_email)
+    org = _owner_or_admin_of(org_id, requesting_user_email, NOT_THE_DEFAULTS_TO_CHANGE)
     row = _default_row(action_id)
     stored = org.get(DEFAULT_PERMISSIONS)
     rows = Actions.organization_rows(stored)
@@ -321,7 +362,7 @@ def reset_default_permission(
 
 
 def reset_default_permissions(org_id: str, requesting_user_email: str) -> List[Dict[str, Any]]:
-    org = _default_to_change(org_id, requesting_user_email)
+    org = _owner_or_admin_of(org_id, requesting_user_email, NOT_THE_DEFAULTS_TO_CHANGE)
     stored = org.get(DEFAULT_PERMISSIONS)
     rows = Actions.organization_rows(stored)
     if not rows:
@@ -437,6 +478,7 @@ def delete_organization(org_id: str, requesting_user_email: str) -> DeleteResult
 
     History.delete_for_organization(org_id)
     Invitations.delete_for_organization(org_id)
+    OrganizationLook.delete_logos_of(org_id)
 
     return organizations_collection.delete_one({"id": org_id})
 

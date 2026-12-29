@@ -71,7 +71,7 @@ def mail(monkeypatch):
 
 def an_organization(**overrides):
     return {
-        "id": ORG_ID, "name": "Ember Markets", "people": dict(PLACES), "markets": [], "theme": None,
+        "id": ORG_ID, "name": "Ember Markets", "people": dict(PLACES), "markets": [],
         **overrides,
     }
 

@@ -86,7 +86,7 @@ def people(monkeypatch):
 def organization(monkeypatch, people):
     return install_organizations(monkeypatch, FakeOrganizations({
         "_id": "mongo-org-1", "id": ORG_ID, "name": "Ember Markets",
-        "markets": [MARKET_ID], "theme": None,
+        "markets": [MARKET_ID],
         "people": {ORG_OWNER.id: "owner", ORG_MEMBER.id: "member"},
     }))
 

@@ -19,6 +19,7 @@ describes:
   - back-end/services/gridfs_service.py
   - back-end/services/placement_service.py
   - back-end/utils/pdf_converter.py
+  - back-end/utils/picture_type.py
   - front-end/src/__tests__/helpers/drawnByHand.ts
   - front-end/src/assets/types/datatypes.ts#FloorplanObject
   - front-end/src/assets/types/datatypes.ts#TableTypeObject
@@ -651,6 +652,7 @@ The settled-setup refusal stays on save alone, and past draft only for a save th
 **An image belongs to the market it was uploaded for.**
 `POST /floorplans/upload` ([`back-end/api/floorplans.py`](../../../back-end/api/floorplans.py)) takes a `market_id` form field beside the file, needs an editor of that market on a market that is not archived, and checks it before it reads the file.
 **An upload's type is read from its own first bytes** (`uploaded_type()`), never from the type or the name the client sent with it: a PNG, JPEG or WebP signature, or a PDF header within the first 1024 bytes, where PDF readers look for it.
+The three picture signatures are [`utils/picture_type.py`](../../../back-end/utils/picture_type.py)'s, which [an organization's logo](../data/organization-document.md#the-look) is read by too.
 So the bytes decide what is stored and whether the file is drawn as a PDF, and bytes that are none of the four are refused 400 "This file is not a PNG, JPG, WebP or PDF.", the uploader's own sentence, or "<file name> could not be read as a PDF." when the client called the file a PDF, by its type or its `.pdf` name.
 The client's file name also names the stored file, a drawn PDF page's with `_page_<n>.png` after it.
 **An upload is held to production's limits** (T257): Vercel's functions refuse a request body over 4.5 MB, multipart overhead included, before Flask sees it ([Vercel's function limits](https://vercel.com/docs/functions/limitations), and the back end's own `MAX_CONTENT_LENGTH` since T315: [the host's limits](../../OPERATIONS.md#the-hosts-limits)), so a request whose `Content-Length` passes `MAX_UPLOAD_BYTES` (4,000,000) and the form's 64,000-byte allowance is refused 413 "This file is larger than 4 MB." before its body is read, ahead of the market check, and a file over `MAX_UPLOAD_BYTES` by its own length once read.

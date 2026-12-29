@@ -35,7 +35,7 @@ PEOPLE = (OWNER, ADMIN, MEMBER, SECOND_ADMIN, SECOND_MEMBER, OUTSIDER)
 FOLDED = {
     "id": ORG, "name": "Ember Markets",
     "people": {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "member"},
-    "markets": [], "theme": None,
+    "markets": [],
 }
 
 

@@ -102,7 +102,7 @@ def invited_to_an_organization(boot_indexes, signed_in, real_db, mail):
     org_id = "org-invited"
     people = {owner.account_id: "owner", admin.account_id: "admin"}
     real_db["organizations"].insert_one({
-        "id": org_id, "name": "Invited Markets", "people": people, "markets": [], "theme": None})
+        "id": org_id, "name": "Invited Markets", "people": people, "markets": []})
     response = admin.post(f"/organizations/{org_id}/invitations",
                           json={"email": INVITED, "place": "member"})
     assert response.status_code == 200, response.get_json()

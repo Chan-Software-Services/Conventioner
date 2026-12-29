@@ -162,6 +162,7 @@ describe('a request answering after the vendor signed out', () => {
       ended: false,
       rememberUntil: '2099-08-01',
       mapOpen: false,
+      look: null,
     };
     const read = held<Application>();
     applicantApi.fetchApplicantApplication.mockReturnValue(read.promise);
@@ -194,6 +195,7 @@ describe('a request answering after the vendor signed out', () => {
       ended: false,
       rememberUntil: '2099-08-01',
       mapOpen: false,
+      look: null,
     };
     applicantApi.fetchApplicantApplication.mockResolvedValue(null);
     fetchPublicApplicationForm.mockResolvedValue({

@@ -179,7 +179,7 @@ def market_doc_projection(fields: Sequence[str]) -> Dict[str, Any]:
     return {market_doc_key(field): 1 for field in fields}
 
 
-NEVER_SERVED_FIELDS: Tuple[str, ...] = ("door_code",)
+NEVER_SERVED_FIELDS: Tuple[str, ...] = ("door_code", "theme")
 SAVE_ID_KEY = "saveId"
 
 

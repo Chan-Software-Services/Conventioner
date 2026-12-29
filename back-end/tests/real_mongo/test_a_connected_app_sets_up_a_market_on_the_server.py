@@ -77,7 +77,7 @@ def the_app_served(boot_indexes, signed_in, connected_apps_held, monkeypatch, re
     first, second = signed_in(FIRST), signed_in(SECOND)
     real_db["organizations"].insert_one({
         "id": ORG, "name": "First Organizers", "people": {first.account_id: "owner"},
-        "markets": [], "theme": None,
+        "markets": [],
         "approval": {"at": "2026-01-01T00:00:00Z", "by": None, "via": "operator"}})
 
     thread = threading.Thread(target=server.serve_forever, daemon=True)

@@ -32,7 +32,7 @@ def people(real_db):
 def organization(real_db, people):
     doc = {"id": ORG, "name": "Race Markets",
            "people": {people[OWNER]: "owner", people[ADMIN]: "admin", people[MEMBER]: "member"},
-           "markets": [], "theme": None}
+           "markets": []}
     real_db["organizations"].insert_one(doc)
     harness.warm(real_db["organizations"], 2)
     return lambda: real_db["organizations"].find_one({"id": ORG}, {"_id": 0})

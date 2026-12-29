@@ -648,6 +648,19 @@ def update_organization(org_id: str) -> Response:
     }), 200
 
 
+@app.route('/organizations/<org_id>/look', methods=['PUT'])
+@login_required
+def set_organization_look(org_id: str) -> Response:
+    result, status_code = OrgsApi.set_look(org_id, authenticated_email(), request)
+    return answered(result, status_code)
+
+
+@app.route('/organizations/<org_id>/look/logo', methods=['GET'])
+@login_required
+def get_organization_logo(org_id: str) -> Response:
+    return OrgsApi.read_look_logo(org_id, authenticated_email(), request)
+
+
 @app.route('/organizations/<org_id>/history', methods=['GET'])
 @login_required
 def get_organization_history(org_id: str) -> Response:
@@ -895,7 +908,13 @@ def get_market(market_id: str) -> Response:
     market = MarketsApi.get_market_for_user(user_email, market_id)
     if market:
         return jsonify({"market": market}), 200
-    return jsonify({"error": "Market not found or access denied"}), 404
+    return jsonify({"error": MarketsApi.MARKET_NOT_READABLE}), 404
+
+
+@app.route('/markets/<market_id>/organization-logo', methods=['GET'])
+@login_required
+def get_market_organization_logo(market_id: str) -> Response:
+    return MarketsApi.read_market_logo(market_id, authenticated_email(), request)
 
 
 @app.route('/markets', methods=['GET'])
@@ -1468,6 +1487,14 @@ def applicant_login_sign_out(market_slug: str) -> Response:
 def public_get_vendor_page(market_slug: str) -> Response:
     result, status_code = ApplicantsApi.get_vendor_page(market_slug)
     return jsonify(result), status_code
+
+
+@app.route('/public/markets/<market_slug>/logo', methods=['GET'])
+def public_get_logo(market_slug: str) -> Response:
+    found = ApplicantsApi.public_logo(market_slug)
+    if found is None:
+        return jsonify({"error": ApplicantsApi.MARKET_NOT_FOUND}), 404
+    return found
 
 
 @app.route('/public/markets/<market_slug>/map', methods=['GET'])

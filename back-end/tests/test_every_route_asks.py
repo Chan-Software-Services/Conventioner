@@ -82,6 +82,9 @@ PUBLIC = {
     ("DELETE", "/public/markets/<market_slug>/vendor/check-out"): APPLICANT_SURFACE,
     ("GET", "/public/markets/<market_slug>/map"): PUBLIC_MAP,
     ("GET", "/public/markets/<market_slug>/map/image/<location_id>"): PUBLIC_MAP,
+    ("GET", "/public/markets/<market_slug>/logo"): (
+        "the organization's logo on the vendor page, served to exactly whom that page's read serves"
+    ),
 }
 
 CALLERS_OWN = {
@@ -183,6 +186,8 @@ BODIES = {
     ("POST", "/markets/<market_id>/applications-stopped"): {"json": {"stopped": True}},
     ("POST", "/markets/<market_id>/hand-on"): {"json": {"userId": "user-someone"}},
     ("PUT", "/organizations/<org_id>/users/<user_id>"): {"json": {"place": "member"}},
+    ("PUT", "/organizations/<org_id>/look"): {
+        "data": {"colour": "#1d3557"}, "content_type": "multipart/form-data"},
     ("POST", "/organizations/<org_id>/invitations"): {
         "json": {"email": "nobody@example.com", "place": "member"}},
     ("PUT", "/markets/<market_id>/plan"): {"json": {"setupObject": {}}},

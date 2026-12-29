@@ -16,6 +16,7 @@ import history as History
 import usage_limits as UsageLimits
 from services.gridfs_service import bytes_held_for_markets, delete_image, get_image, upload_image
 from utils.pdf_converter import TooManyPages, UnreadablePdf, pdf_to_images
+from utils.picture_type import picture_type
 
 logger = logging.getLogger(__name__)
 
@@ -50,15 +51,7 @@ NOT_A_FLOORPLAN = "This file is not a PNG, JPG, WebP or PDF."
 
 
 def uploaded_type(data: bytes) -> Optional[str]:
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if data.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    if b"%PDF-" in data[:PDF_HEADER_WITHIN]:
-        return PDF
-    return None
+    return picture_type(data) or (PDF if b"%PDF-" in data[:PDF_HEADER_WITHIN] else None)
 
 
 def _sent_as_pdf(file) -> bool:

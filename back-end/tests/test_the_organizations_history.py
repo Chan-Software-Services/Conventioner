@@ -49,7 +49,7 @@ def org(monkeypatch, history):
     organizations = install_organizations(monkeypatch, FakeOrganizations({
         "_id": "org-object-id", "id": ORG, "name": "Ember Markets",
         "people": {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "member"},
-        "markets": [], "theme": None,
+        "markets": [],
     }))
     by_email = {person.email: person for person in PEOPLE}
     by_id = {person.id: person for person in PEOPLE}
@@ -378,6 +378,7 @@ NOT_RECORDED = {
 RECORDED = {
     ("POST", "/organizations"): "a site admin's organization approved as it is made",
     ("PUT", "/organizations/<org_id>"): "a rename",
+    ("PUT", "/organizations/<org_id>/look"): "the look changed",
     ("DELETE", "/organizations/<org_id>/users/<user_id>"): "a person removed",
     ("PUT", "/organizations/<org_id>/users/<user_id>"): "a person's place changed",
     ("POST", "/organizations/<org_id>/transfer"): "ownership transferred",

@@ -156,7 +156,7 @@ These stored shapes on this folder's pages have none, sorted by collection:
 - markets, `applicationForm` past its keys and `publishedAt`: its questions are held to their rules as they are saved, and an older form is served as it stands
 - markets, `applicationsStopped`, `resultsPublished` and `vendorSelfCheckIn`: switches, where absent is off, but for a form market still stored in the retired `applications_closed` or `review`, whose absent `applicationsStopped` reads as on
 - markets, `assignmentObject`: `madeFrom` is required on a run, but one stored before the field lacks it until [its migration](../../RELEASING.md#migrate_assignment_statepy) is run, and the rest is what a run worked out from the plan of its moment
-- markets, `creationDate`, `modificationList` and `theme`: carried on every market, with no rule stated of them
+- markets, `creationDate` and `modificationList`: carried on every market, with no rule stated of them
 - markets, `deleting`: a deletion under way
 - markets, `discord`, `doorCode`, `publicMap` and `reviewTeam`: settings, where absent is none
 - markets, `formRevision` and `planRevision`: counts, where absent is none yet
@@ -165,12 +165,14 @@ These stored shapes on this folder's pages have none, sorted by collection:
 - markets, `permissions`: a row this build cannot read reads as the default
 - markets, `phaseHistory`: a market older than it holds a part of its phases
 - markets, `setupObject` past its prices and half-table share: a plan half made is no fault
+- organization logos: one the organization no longer names, left where its deletion failed ([the look](organization-document.md#the-look))
 - organizations, `approval`: absent reads as not approved
 - organizations, `default_permissions`: rows as a market's `permissions`
 - organizations, `deleting`: a deletion under way
+- organizations, `look`: a part that cannot be read reads as absent
 - organizations, `markets`: the ids of its markets, kept in step at best effort, while the app counts them by each market's `organizationId`
 - organizations, `name`: unique only among those of whoever creates or renames it, at that moment
-- organizations, `owner`, `admins`, `members` and `theme`: the lists no rule reads any more, and a theme never applied
+- organizations, `owner`, `admins` and `members`: the lists no rule reads any more
 - payments, `kind`: none on an entry before refunds, which reads as a payment
 - payments, `note`, `recorded_by`, `recorded_at` and `changes`: what was said, by whom and when
 - the [sign-in records](lookup-indexes.md#what-is-not-here) (`applicant_login_challenges`, `organizer_sessions`, `sign_in_attempts`, `vendor_remembered_sign_ins`): each expires by itself

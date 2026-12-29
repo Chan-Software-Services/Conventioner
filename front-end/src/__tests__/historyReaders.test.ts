@@ -60,6 +60,7 @@ const SENTENCES = [
   'change-form/form',
   'change-form/rejection_rules',
   'change-form/review_highlights',
+  'change-organization/look_changed',
   'change-organization/renamed',
   'change-owed/owed_calculated',
   'change-owed/owed_set',
@@ -231,6 +232,44 @@ describe('the history readers', () => {
     expect(Object.keys(NAMED_VALUES).sort()).toEqual(['role', 'source', 'status']);
     expect(Object.keys(WORDED_VALUES).sort()).toEqual(['aisles', 'table_types']);
     expect(fieldValue('source', 'organization')).toBe('The organization’s default');
+  });
+});
+
+describe('a change of the organization’s look', () => {
+  function said(before: Record<string, unknown>, after: Record<string, unknown>): string {
+    const entry: MarketHistoryEntry = {
+      id: 'e1',
+      actor: 'dana@ember.test',
+      at: '2099-05-01T10:00:00+00:00',
+      action: 'change-organization',
+      kind: 'look_changed',
+      vendors: [],
+      subject: {},
+      detail: { before, after },
+    };
+    return entryParts(entry, {})
+      .map((part) => (part.kind === 'text' ? part.text : ''))
+      .join('');
+  }
+
+  it.each([
+    [{ colour: null }, { colour: '#1d3557' }, "set the organization's colour to #1d3557"],
+    [
+      { colour: '#1d3557' },
+      { colour: '#c8102e' },
+      "changed the organization's colour from #1d3557 to #c8102e",
+    ],
+    [{ colour: '#1d3557' }, { colour: null }, "removed the organization's colour"],
+    [{ logo: null }, { logo: '0a1b2c3d4e5f' }, "added the organization's logo"],
+    [{ logo: '0a1b2c3d4e5f' }, { logo: 'f5e4d3c2b1a0' }, "changed the organization's logo"],
+    [{ logo: '0a1b2c3d4e5f' }, { logo: null }, "removed the organization's logo"],
+    [
+      { colour: null, logo: '0a1b2c3d4e5f' },
+      { colour: '#c8102e', logo: null },
+      "set the organization's colour to #c8102e and removed the organization's logo",
+    ],
+  ])('says what changed from %o to %o', (before, after, words) => {
+    expect(said(before, after)).toBe(`dana@ember.test ${words}`);
   });
 });
 

@@ -15,7 +15,6 @@ class TestMarketRoleManagement:
             creation_date="2024-01-01",
             roles={"owner@example.com": MarketRole.OWNER},
             organization=None,
-            theme=None,
             setup_object=None,
             modification_list=[],
             assignment_object=AssignmentObject()
