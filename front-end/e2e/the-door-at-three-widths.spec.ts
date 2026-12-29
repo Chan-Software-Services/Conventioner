@@ -38,7 +38,6 @@ const FREED = `door-freed-${at}@example.com`;
 /** Never comes. */
 const WAITING = `door-waiting-${at}@example.com`;
 
-/** Each window, and the row layout the door gives it: a phone's (stacked) or a desk's (columns). */
 const THREE_WINDOWS = [
   { ...PHONE_AND_DESK[0], inColumns: false },
   {
@@ -139,7 +138,6 @@ async function expectNoLayoutFault(page: Page, what: string): Promise<void> {
 const toTheMiddle = (row: Locator) =>
   row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
 
-/** Whether a row's table stands in a column left of its vendor, as at a desk, not stacked under them. */
 async function tableIsBesideTheVendor(page: Page, email: string): Promise<boolean> {
   const door = new AttendanceStatusPage(page);
   const table = (await door.table(email).boundingBox())!;
@@ -312,7 +310,6 @@ type ServedArrival = {
   checkedOutBy?: string;
 };
 
-/** The roster as read, with what `served` answers laid over the moved vendor's row. */
 async function serveTheMovedVendor(
   page: Page,
   marketId: string,

@@ -100,7 +100,7 @@
     "front-end/e2e/the-component-library-toolbars.spec.ts": 20,
     "front-end/e2e/the-component-library.spec.ts": 5,
     "front-end/e2e/the-door-as-a-map.spec.ts": 55,
-    "front-end/e2e/the-door-at-three-widths.spec.ts": 67,
+    "front-end/e2e/the-door-at-three-widths.spec.ts": 65,
     "front-end/e2e/the-door-checks-a-vendor-out.spec.ts": 47,
     "front-end/e2e/the-door-code.spec.ts": 42,
     "front-end/e2e/the-door-keeps-its-own-day.spec.ts": 8,
