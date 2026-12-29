@@ -135,7 +135,7 @@ A state's `open` keeps to these, so that one walk does not spoil the next:
 - The state of verifying an email address with none typed moves the pointer off the button it clicked, since it is about the error and not the hover.
 - `openScreen` then waits for the network to go idle, the fonts and the transitions.
   A row can draw before its name arrives on a second request, and a sweep that measured it then would judge the box that follows as focus resizing it.
-- It finds a market's card by searching `/markets`, since the first card is not always that market.
+- `managing()` finds a market's card by searching `/markets`, since the first card is not always the market whose people the sweep must draw.
 - It clears what an earlier size left in the page: the layout editor's stored view choices, or a page that walks several states keeps the shortcuts shown over the table the next one clicks, and the vendor page's kept application draft, leaving the tab's sign-in.
 - It stays inside the sign-in limits (`sign_in_limits`), which count every open.
   The vendor page's email step uses a new address each time.
