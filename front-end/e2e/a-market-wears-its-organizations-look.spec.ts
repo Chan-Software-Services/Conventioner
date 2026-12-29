@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import { marketScreenPath } from './helpers/marketScreens';
-import { seedMarketWithALook } from './helpers/organizationLook';
+import { seedOrganizationMarket } from './helpers/organizationLook';
 import { withUser } from './helpers/withUser';
 
 const RED = 'rgb(200, 16, 46)';
@@ -12,7 +12,7 @@ test.describe('A market wears its organization’s look', () => {
     browser,
     request,
   }) => {
-    const seed = await seedMarketWithALook(request, {
+    const seed = await seedOrganizationMarket(request, {
       colour: '#c8102e',
       logoPath: 'e2e/fixtures/test-floorplan.png',
     });

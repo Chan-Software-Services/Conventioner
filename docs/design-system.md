@@ -706,7 +706,7 @@ An organization may pick one colour, and its markets' pages wear it in place of 
 - **The workspace wears it**: `useOpenMarket`, through which every workspace screen opens its market, calls it, so no screen calls it itself.
   Markets, Organizations, Invitations, Approvals and sign-in never call it and stay green, and Conventioner's top bar wears the colour only in a market's workspace ([the app bar](implementation/modules/app-bar.md)).
 - **With no colour, a logo alone included, no token is set.**
-- **A logo** is drawn by [`OrganizationLogo`](../front-end/src/components/OrganizationLogo.vue), and the head of a page that wears a look by [`OrganizationBand`](../front-end/src/components/OrganizationBand.vue), with its strip of `--brand-strip` along the foot.
+- **A logo** is drawn by [`OrganizationLogo`](../front-end/src/components/OrganizationLogo.vue), in a market's workspace before the market's name in [the top bar](implementation/modules/app-bar.md#the-markets-name), and at the head of a page that wears a look by [`OrganizationBand`](../front-end/src/components/OrganizationBand.vue), with its strip of `--brand-strip` along the foot.
 
 ### Two grounds, not one
 

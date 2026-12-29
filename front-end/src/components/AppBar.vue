@@ -1,5 +1,16 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, onUnmounted, ref, useId, watch, type Ref } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  h,
+  inject,
+  nextTick,
+  onUnmounted,
+  ref,
+  useId,
+  watch,
+  type Ref,
+} from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import RowMenu from '@/components/RowMenu.vue';
 import ScrollBox from '@/components/ScrollBox.vue';
@@ -50,6 +61,22 @@ const places = computed(() => (siteAdmin.value ? [...PLACES, APPROVALS] : PLACES
 const organizer = computed(() => (standsApart(route) ? null : user.value));
 
 const market = computed(() => shownMarketFor(route));
+const marketLogo = computed(() => {
+  const shown = market.value;
+  if (!shown?.logo) return null;
+  const id = encodeURIComponent(shown.marketId);
+  const version = encodeURIComponent(shown.logo.version);
+  return {
+    source: `/markets/${id}/organization-logo?v=${version}`,
+    alt: shown.logo.organizationName,
+  };
+});
+const OrganizationLogo = defineAsyncComponent({
+  loader: () => import('@/components/OrganizationLogo.vue'),
+  loadingComponent: () => h('span', { class: 'app-bar-logo-place' }),
+  errorComponent: () => null,
+  delay: 0,
+});
 
 const vendorLink = computed(() => {
   const link = vendorLinkFor(route);
@@ -145,6 +172,9 @@ onUnmounted(stopWatchingTheWindow);
           >
             <IconBack class="app-bar-back-arrow" aria-hidden="true" />
           </RouterLink>
+          <span v-if="marketLogo" class="app-bar-market-logo">
+            <OrganizationLogo v-bind="marketLogo" />
+          </span>
           <h1
             v-if="market.name !== null"
             class="app-bar-market"
@@ -328,6 +358,21 @@ onUnmounted(stopWatchingTheWindow);
 
 .app-bar-back {
   display: none;
+}
+
+.app-bar-market-logo {
+  display: flex;
+  flex: none;
+  margin-right: var(--space-2);
+}
+
+.app-bar-market-logo:empty {
+  display: none;
+}
+
+.app-bar-logo-place {
+  width: var(--space-8);
+  height: var(--space-8);
 }
 
 .app-bar-market {
