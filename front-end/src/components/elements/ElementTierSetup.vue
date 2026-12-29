@@ -107,7 +107,7 @@ const dragOptions = computed(() => ({
       <draggable class="priority-rows" v-model="tierObjects" item-key="id" v-bind="dragOptions">
         <template #item="{ element, index: parentIndex }">
           <div
-            class="priority-row row-container"
+            class="priority-row row-container setup-row"
             :key="element.id"
             @mouseover="hoverParentIndex = parentIndex"
             @mouseleave="hoverParentIndex = null"
@@ -191,7 +191,6 @@ h3 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
 }
 
 .input-container {
@@ -208,9 +207,6 @@ h3 {
 .priority-row {
   display: grid;
   grid-template-columns: var(--tier-columns);
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
-  min-height: 48px;
   overflow: visible;
 }
 
@@ -295,19 +291,6 @@ h3 {
   height: 24px;
   position: absolute;
   left: 0;
-}
-
-.row-remove-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
 }
 
 .icon-close-round {

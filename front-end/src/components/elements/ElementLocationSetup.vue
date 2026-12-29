@@ -81,7 +81,7 @@ async function removeAsked() {
     </div>
     <div class="rows" ref="rows">
       <div
-        class="row-container row"
+        class="row-container row setup-row"
         v-for="(item, index) in locationObjects"
         :key="index"
         @mouseover="hoverIndex = index"
@@ -151,7 +151,6 @@ async function removeAsked() {
 .column-titles {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 2rem;
-  margin-bottom: var(--space-4);
 }
 
 .rows {
@@ -167,8 +166,6 @@ async function removeAsked() {
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 2rem;
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
 }
 
 .row-item {
@@ -202,19 +199,6 @@ input::-webkit-inner-spin-button {
 
 input[type='number'] {
   -moz-appearance: textfield;
-}
-
-.row-remove-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
 }
 
 .remove-location-text {

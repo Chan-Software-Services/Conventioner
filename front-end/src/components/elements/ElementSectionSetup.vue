@@ -83,7 +83,7 @@ const countTables = () => {
     </div>
     <div class="rows" ref="rows">
       <div
-        class="row-container row"
+        class="row-container row setup-row"
         v-for="(item, index) in sections"
         :key="index"
         @mouseover="hoverIndex = index"
@@ -229,7 +229,6 @@ const countTables = () => {
   display: grid;
   grid-template-columns: var(--section-columns);
   width: 100%;
-  margin-bottom: var(--space-4);
 }
 
 .rows {
@@ -246,8 +245,6 @@ const countTables = () => {
   display: grid;
   grid-template-columns: var(--section-columns);
   width: 100%;
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
 }
 
 .row-item {
@@ -280,19 +277,6 @@ input::-webkit-inner-spin-button {
 
 input[type='number'] {
   -moz-appearance: textfield;
-}
-
-.row-remove-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
 }
 
 .icon-close-round {

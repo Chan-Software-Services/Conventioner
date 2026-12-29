@@ -4,6 +4,7 @@ import {
   loginViaApi,
   seedLayout,
   seedMarketWithVendors,
+  seedSettledLayout,
   UPPER_HALL_TABLES,
 } from './helpers/seeds';
 import { savePlan } from './helpers/savePlan';
@@ -96,6 +97,25 @@ async function truncatedSelects(page: Page): Promise<string[]> {
   });
 }
 
+async function expectTierAndLocationRowsToMatch(page: Page) {
+  await expect(page.getByTestId('setup-tier-name-input-0')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId('setup-location-name-input-0')).toBeVisible();
+
+  const firstRow = (card: string, input: string) =>
+    page.getByTestId(card).evaluate((element, testId) => {
+      const heading = element.querySelector('h3')!.parentElement!.getBoundingClientRect();
+      const row = element
+        .querySelector(`[data-testid="${testId}"]`)!
+        .closest('.row-container')!
+        .getBoundingClientRect();
+      return { height: row.height, underHeading: row.top - heading.bottom };
+    }, input);
+
+  expect(await firstRow('plan-card-tiers', 'setup-tier-name-input-0')).toEqual(
+    await firstRow('plan-card-locations', 'setup-location-name-input-0'),
+  );
+}
+
 test.describe('Plan cards share a row', () => {
   let marketId: string;
 
@@ -147,6 +167,14 @@ test.describe('Plan cards share a row', () => {
     });
   }
 
+  test('a tier row is as tall as a location row and starts as far under its heading', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(marketSetupPath(marketId, 'setup'));
+    await expectTierAndLocationRowsToMatch(page);
+  });
+
   test("at the app's 1000px floor the plan keeps two tracks, nothing truncated", async ({
     authenticatedPage: page,
   }) => {
@@ -162,6 +190,29 @@ test.describe('Plan cards share a row', () => {
     expect(b.intake.y).toBe(b.form.y);
     expect(b.tiers.w).toBeGreaterThanOrEqual(434);
     expect(await truncatedSelects(page)).toEqual([]);
+  });
+});
+
+test.describe('A settled plan', () => {
+  let marketId: string;
+
+  test.beforeAll(async ({ request }) => {
+    const seeded = await seedSettledLayout(
+      request,
+      BACKEND_URL,
+      TEST_USER.email,
+      TEST_USER.password,
+    );
+    marketId = seeded.marketId;
+  });
+
+  test('keeps a tier row as tall as a location row with no remove buttons to size them', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(marketSetupPath(marketId, 'setup'));
+    await expect(page.getByRole('button', { name: 'Remove tier 1' })).toBeHidden();
+    await expectTierAndLocationRowsToMatch(page);
   });
 });
 
