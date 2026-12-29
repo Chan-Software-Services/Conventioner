@@ -1,19 +1,24 @@
+import type { MarketHistoryEntry } from '@/assets/types/datatypes';
 import { getRoleDisplayName } from '@/utils/permissions';
 import {
   asDetail,
+  changedFields,
   invitationDeclined,
   invitationWithdrawn,
   invited,
   listed,
   permissionRows,
+  recordedFields,
   roleChanged,
   roleGiven,
   roleTaken,
   rowLabel,
   sentence,
   str,
+  type EntryChanges,
   type HistoryArea,
   type HistoryReaders,
+  type ReaderContext,
 } from './shared';
 
 const AISLES: Array<[string, string]> = [
@@ -40,6 +45,32 @@ function logoClause(before: unknown, after: unknown): string {
   return `${str(before) ? 'changed' : 'added'} the organization's logo`;
 }
 
+function withTheLogoInWords(look: unknown, held: string): Record<string, unknown> {
+  const stored = asDetail(look);
+  return 'logo' in stored ? { ...stored, logo: str(stored.logo) ? held : null } : stored;
+}
+
+function lookRows(entry: MarketHistoryEntry, context: ReaderContext): EntryChanges {
+  const { before, after } = asDetail(entry.detail);
+  const replaces = str(asDetail(before).logo) !== '';
+  return {
+    changed: changedFields(
+      withTheLogoInWords(before, 'a logo'),
+      withTheLogoInWords(after, replaces ? 'a new logo' : 'a logo'),
+      context.path,
+    ),
+    recorded: [],
+  };
+}
+
+function approvalRows(entry: MarketHistoryEntry, context: ReaderContext): EntryChanges {
+  const besideTheWay = Object.entries(asDetail(entry.detail)).filter(([key]) => key !== 'via');
+  return {
+    changed: [],
+    recorded: recordedFields(entry, Object.fromEntries(besideTheWay), context, false),
+  };
+}
+
 export const readers: HistoryReaders = {
   'approve-organization/approved': {
     parts(entry, context) {
@@ -54,12 +85,14 @@ export const readers: HistoryReaders = {
         ),
       ];
     },
+    changes: approvalRows,
   },
   'approve-organization/revoked': {
     parts(entry, context) {
       const { text } = sentence(entry, context);
       return [text("Conventioner withdrew the organization's approval to create markets")];
     },
+    changes: approvalRows,
   },
   'change-organization/look_changed': {
     parts(entry, context) {
@@ -70,6 +103,7 @@ export const readers: HistoryReaders = {
       ];
       return [actor, text(clauses.filter(Boolean).join(' and '))];
     },
+    changes: lookRows,
   },
   'change-organization/renamed': {
     parts(entry, context) {
