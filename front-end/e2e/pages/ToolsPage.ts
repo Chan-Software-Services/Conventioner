@@ -2,10 +2,6 @@ import { marketScreenPath } from '../helpers/marketScreens';
 import { ChoiceField } from './ChoiceField';
 import type { Locator, Page } from '@playwright/test';
 
-/**
- * Page object for a market's Tools tab (/markets/:marketId/tools): the manual tools an organizer
- * runs in any phase, Discord's card first (E46/F01/S02), then the Public map's (T422).
- */
 export class ToolsPage {
   readonly page: Page;
   readonly tools: Locator;
@@ -79,12 +75,10 @@ export class ToolsPage {
     await this.page.goto(marketScreenPath(marketId, 'tools'));
   }
 
-  /** On a small server, a select: the server's role, once the card has read the server's roles. */
   roleOption(roleId: string): Locator {
     return this.roleChoice.root.locator(`option[value="${roleId}"]`);
   }
 
-  /** Write in "Invite link" and leave the field, which saves it, until the server has answered. */
   async leaveInviteLink(text: string): Promise<void> {
     const answered = this.page.waitForResponse(
       (response) => response.request().method() === 'PUT' && response.url().endsWith('/discord'),
@@ -94,16 +88,10 @@ export class ToolsPage {
     await answered;
   }
 
-  /**
-   * Do one thing on the Public map card that saves, and wait until the server has answered it and
-   * the market read after it has come back, so the next step meets the card as stored.
-   */
   async savePublicMap(act: () => Promise<void>): Promise<void> {
     const saved = this.page.waitForResponse(
       (response) => response.request().method() === 'PUT' && response.url().endsWith('/public-map'),
     );
-    // Waited for from the start, so a read that answers quickly is not missed; a refused save
-    // reads nothing, so it is left to time out unheard.
     const reread = this.page.waitForResponse(
       (response) =>
         response.request().method() === 'GET' && /\/markets\/[^/?]+(\?|$)/.test(response.url()),
