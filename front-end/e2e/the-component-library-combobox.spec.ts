@@ -4,22 +4,7 @@ import { sweep } from './helpers/contrastSweep';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
 import { activeOption, groupLabels, optionLabel } from './helpers/pickerParts';
 
-/**
- * The component library's `combobox` entry (T200): `SearchPicker` grown with a cap, on the
- * fixture's 150 people and 228 options, at a desk and on a phone. The line under C7's capped list
- * counts what is left, stays in view as the list scrolls, and is never a choice. C5 chooses
- * reviewers as chips, removed by a chip's button and by Backspace, and C10 chooses among the 228
- * answers. C1 fixes the import's values through `ChoiceField` by typing and choosing, its words
- * clearing when they choose nothing, with every value still waiting shown and those already
- * decided behind "Show all". C2 draws a target another column holds muted, found by words and
- * taken by neither a press nor the keys. A field whose words are its value writes them as they are
- * typed and keeps them when it is left. What the picker chooses, apart from the real layout, focus
- * and keys these tests read, is `searchPicker.test.ts`'s, `choiceField.test.ts`'s and
- * `valueFixes.test.ts`'s.
- */
-
-/** Three people share this family name, all past the first 50. */
-const FAMILY_NAME = 'Phillips';
+const FAMILY_NAME_OF_THREE_PAST_THE_CAP = 'Phillips';
 
 const picker = (page: Page, testid: string) => ({
   field: page.getByTestId(`${testid}-input`),
@@ -65,14 +50,12 @@ eachWindow('the combobox entry', (size) => {
     const line = await box(c7.more);
     expect(line.y + line.height).toBeLessThanOrEqual(list.y + list.height + 1);
 
-    // Each row the keys reach sits above the line, down the part of the list that scrolls.
     for (let press = 0; press < 12; press++) {
       await c7.field.press('ArrowDown');
       const row = await box(active);
       expect(row.y + row.height, `row ${press + 2}`).toBeLessThanOrEqual(line.y + 1);
     }
 
-    // Held at the last row: the line is not a stop.
     for (let press = 0; press < 40; press++) await c7.field.press('ArrowDown');
     await expect(c7.options.last()).toHaveClass(/search-picker-option--active/);
     const lastRow = await box(c7.options.last());
@@ -89,7 +72,6 @@ eachWindow('the combobox entry', (size) => {
     await expect(bottom).toBeVisible();
     await expect(top).toHaveCount(0);
 
-    // Its foot stands on the line under the list, which no shade lies over.
     const shade = (await bottom.boundingBox())!;
     const line = (await c7.more.boundingBox())!;
     expect(shade.y + shade.height).toBeCloseTo(line.y, 0);
@@ -115,7 +97,6 @@ eachWindow('the combobox entry', (size) => {
     const list = await box(rows);
     const DEPTH = 12;
 
-    // Far enough to scroll, and short of the last row, where the bottom shade has gone.
     const down = 20;
     for (let press = 0; press < down; press++) {
       await c7.field.press('ArrowDown');
@@ -127,14 +108,12 @@ eachWindow('the combobox entry', (size) => {
     }
     expect(await rows.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 
-    // Back up, short of the first row, where the top shade has gone.
     for (let press = 0; press < down - 1; press++) {
       await c7.field.press('ArrowUp');
       const seen = await box(words);
       expect(seen.y, `row ${down - press}, going up`).toBeGreaterThanOrEqual(list.y + DEPTH - 0.5);
     }
 
-    // Held down to the last row, and held up to the first: the shade has gone at each end.
     for (let press = 0; press < 60; press++) await c7.field.press('ArrowDown');
     await expect(page.getByTestId('library-c7-list-shade-bottom')).toHaveCount(0);
     for (let press = 0; press < 60; press++) await c7.field.press('ArrowUp');
@@ -149,7 +128,6 @@ eachWindow('the combobox entry', (size) => {
     const list = (await rows.boundingBox())!;
     const scrolled = () => rows.evaluate((el) => el.scrollTop);
     const before = await scrolled();
-    // Moved a pixel at a time along the list's foot, under its shade.
     for (const x of [20, 21, 22, 23]) await page.mouse.move(list.x + x, list.y + list.height - 4);
     await expect(activeOption(c7.list)).toBeVisible();
     expect(await scrolled()).toBe(before);
@@ -177,7 +155,6 @@ eachWindow('the combobox entry', (size) => {
 
     await expect(grouped.options).toHaveCount(20);
     await expect(grouped.more).toHaveText('23 more, type to narrow');
-    // Vendor's 4, Answers' 15, and one of Assignment's; Payment and Discord wait for the words.
     const headings = groupLabels(grouped.list);
     await expect(headings).toHaveText(['Vendor', 'Answers', 'Assignment']);
     await expectLaidOut(page, size, 'the grouped list open');
@@ -186,7 +163,6 @@ eachWindow('the combobox entry', (size) => {
   test('a list over what follows moves nothing', async ({ page }) => {
     const over = picker(page, 'library-list-over');
     const readOut = readOutOf(page, 'library-list-over');
-    /** Where it stands on the page, since a click on the field may scroll to it. */
     const where = () =>
       readOut.evaluate((element) => {
         const { x, y } = element.getBoundingClientRect();
@@ -226,7 +202,6 @@ eachWindow('the combobox entry', (size) => {
     const readOut = readOutOf(page, 'library-c5');
     await c5.field.click();
 
-    // Three in a row, the list open throughout and every row where it was.
     const free = c5.list.getByRole('option', { selected: false });
     for (const expected of [13, 14, 15]) {
       await free.first().click();
@@ -241,14 +216,12 @@ eachWindow('the combobox entry', (size) => {
     await expectLaidOut(page, size, 'C5 with fifteen chips, open');
     await expectAccessible('C5 with fifteen chips, open');
 
-    // A chip's button: the list stays open and the field keeps its focus.
     await page.getByTestId('library-c5-chip-remove').nth(13).click();
     await expect(c5.chips).toHaveCount(14);
     await expect(readOut).not.toContainText(second);
     await expect(c5.list).toBeVisible();
     await expect(c5.field).toBeFocused();
 
-    // Backspace in the empty field takes the last chip.
     await page.keyboard.press('Backspace');
     await expect(c5.chips).toHaveCount(13);
     await expect(readOut).not.toContainText(third);
@@ -258,7 +231,7 @@ eachWindow('the combobox entry', (size) => {
   test('C5 finds people by the words and chooses several of them by the keys', async ({ page }) => {
     const c5 = picker(page, 'library-c5');
     await c5.field.click();
-    await c5.field.fill(FAMILY_NAME);
+    await c5.field.fill(FAMILY_NAME_OF_THREE_PAST_THE_CAP);
     await expect(c5.options).toHaveCount(3);
 
     const chosenBefore = await c5.chips.count();
@@ -271,15 +244,13 @@ eachWindow('the combobox entry', (size) => {
     await c5.field.press('ArrowDown');
     await c5.field.press('Enter');
 
-    // Each row toggled, the words still there and still finding the same three.
     const change = (chosen: boolean) => (chosen ? -1 : 1);
     const expected = change(firstIsChosen) + change(secondIsChosen);
     await expect(c5.chips).toHaveCount(chosenBefore + expected);
     await expect(selected).toHaveCount(selectedBefore + expected);
-    await expect(c5.field).toHaveValue(FAMILY_NAME);
+    await expect(c5.field).toHaveValue(FAMILY_NAME_OF_THREE_PAST_THE_CAP);
     await expect(c5.options).toHaveCount(3);
 
-    // The next word replaces them, and Backspace clears before it takes a chip.
     await page.keyboard.press('Backspace');
     await expect(c5.field).toHaveValue('');
     await expect(c5.chips).toHaveCount(chosenBefore + expected);
@@ -319,7 +290,6 @@ eachWindow('the combobox entry', (size) => {
 
     await c10.field.fill('no answer says this');
     await expect(c10.none).toHaveText('Nothing matches "no answer says this".');
-    // The line stands beside the list, not in it: a listbox holds options and groups only.
     await expect(c10.list.getByRole('listbox')).not.toContainText('Nothing matches');
     await expectAccessible('C10 open, nothing matches');
     await c10.field.blur();
@@ -348,7 +318,6 @@ eachWindow('the combobox entry', (size) => {
   }) => {
     await expect(page.getByTestId('library-c1-field')).toContainText('did not match');
     await picker(page, 'library-c1-fix-0').field.click();
-    // "Ignore this value" and 50 answers: it leads outside the cap.
     await expect(picker(page, 'library-c1-fix-0').options).toHaveCount(51);
     const { failures, checked } = await sweep(page);
     expect(checked).toBeGreaterThan(0);
@@ -365,8 +334,6 @@ eachWindow('the combobox entry', (size) => {
     await expect(readOut(0)).toHaveText('Fix: nothing');
     await expect(fixed).toHaveText('Fixed: 0 of 7');
 
-    // By the keys: the first match is the row the keys start on, past "Ignore this value", which
-    // leads whatever the words.
     await fix(0).field.fill('sticker');
     await expect(fix(0).options.first()).toHaveText('Ignore this value');
     const match = (await fix(0).options.nth(1).textContent())!.trim();
@@ -374,7 +341,6 @@ eachWindow('the combobox entry', (size) => {
     await expect(fix(0).field).toHaveValue(match);
     await expect(readOut(0)).toHaveText(`Fix: ${match}`);
 
-    // By a click, with the row's whole list capped until the words narrow it.
     await fix(1).field.click();
     await expect(fix(1).options).toHaveCount(51);
     await expect(fix(1).more).toHaveText('178 more, type to narrow');
@@ -386,8 +352,6 @@ eachWindow('the combobox entry', (size) => {
     await expect(fix(1).field).toHaveValue('Keychains');
     await expect(readOut(1)).toHaveText('Fix: Keychains');
 
-    // Words that are no answer offer no row of their own, only "Ignore this value", which is drawn
-    // whatever the words, and go on leaving the field.
     await fix(2).field.fill('Hand-poured soap');
     await expect(fix(2).options).toHaveText(['Ignore this value']);
     await expect(fix(2).none).toHaveText('Nothing matches "Hand-poured soap".');
@@ -459,14 +423,12 @@ eachWindow('the combobox entry', (size) => {
     const { failures } = await sweep(page);
     expect(failures).toEqual([]);
 
-    // Forced, since Playwright itself will not press what is `aria-disabled`; a person can.
     await taken.click({ force: true });
     await c2.field.press('Enter');
     await c2.field.press('Tab');
     await expect(c2.field).toHaveValue('Ignore this column');
     await expect(readOutOf(page, 'library-c2')).toHaveText('Maps to: Ignored');
 
-    // The first row these words find is taken, so Enter takes the first that is not.
     await c2.field.fill('an');
     await expect(c2.options.first()).toHaveAttribute('data-value', 'email');
     await c2.field.press('Enter');
@@ -554,13 +516,11 @@ eachWindow('the combobox entry', (size) => {
     page,
   }) => {
     const long = picker(page, 'library-long-chips');
-    // Past the cap until typed for: the longest answers, chosen, so their rows carry a tick.
     await expect(long.chips).toHaveCount(3);
     const [longest] = (await long.chips.allInnerTexts()).sort((a, b) => b.length - a.length);
     await long.field.fill(longest!.trim().slice(0, 20));
     const rows = long.options.filter({ has: page.getByTestId(/-option-tick$/) });
     await expect(rows.first()).toBeVisible();
-    // No answer in the fixture is long enough to wrap by itself, so the list is narrowed to make it.
     await long.list.evaluate((list) => {
       list.style.width = '140px';
     });

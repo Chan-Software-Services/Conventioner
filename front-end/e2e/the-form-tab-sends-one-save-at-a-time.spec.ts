@@ -4,16 +4,6 @@ import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { savePlan } from './helpers/savePlan';
 import { marketSetupPath } from './helpers/marketScreens';
 
-/**
- * The form tab sends one whole-form save at a time (T420).
- *
- * Each "Ask this" tick saved the whole form at once, its own `PUT`, and nothing held a second while
- * the first was out: two quick ticks went out at the same `formRevision`, the server refused the
- * second as "the market changed", and the tab read the form again, dropping the second tick's
- * choice. A tick made while a save is out now waits for its answer, and goes at the revision the
- * answer carried.
- */
-
 const FORM_WRITE = /\/markets\/[^/]+\/application-form$/;
 
 function isFormWrite(req: Request): boolean {
@@ -47,7 +37,6 @@ test('a second tick while the first saves is sent after it, at the revision it a
   );
   await savePlan(request, BACKEND_URL, TEST_USER.email, marketId, PLAN);
 
-  // The first save of the form is held on the wire until the test lets it go.
   let release: () => void = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
   let held = false;
@@ -72,7 +61,6 @@ test('a second tick while the first saves is sent after it, at the revision it a
   await section.uncheck();
   await firstSent;
   await vendorRequest.uncheck();
-  // Both boxes show their choice while the first save is out, and the second waits for it.
   await expect(section).not.toBeChecked();
   await expect(vendorRequest).not.toBeChecked();
   expect(writes).toHaveLength(1);
@@ -94,7 +82,6 @@ test('a second tick while the first saves is sent after it, at the revision it a
   await expect(page.getByTestId('form-builder-save-success')).toBeVisible();
   await expect(page.getByTestId('form-builder-save-error')).toHaveCount(0);
 
-  // Both choices are the server's.
   await page.reload();
   await expect(section).not.toBeChecked();
   await expect(vendorRequest).not.toBeChecked();

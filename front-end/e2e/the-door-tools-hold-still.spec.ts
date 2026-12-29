@@ -6,25 +6,11 @@ import { seedPublishedMarketWithAssignments } from './helpers/seeds';
 import { calendarToday } from './helpers/vendorSignIn';
 import { AttendanceStatusPage } from './pages/AttendanceStatusPage';
 
-/**
- * The door's tools hold still (T466, release walk F5).
- *
- * Attendance's dates, List and Map, Print roster, Door code and Refresh, and under them the count,
- * the list's Show buttons and the search, scrolled away with the roster as the organizer read down
- * it. From 1024px they are one block pinned under the market's frame from the start, so it never
- * moves as the list or the map scrolls, a failed refresh's line shown or not; on a phone the block
- * scrolls with the page, as the frame's rail does, every target a thumb's 44px and nothing past the
- * screen's edge.
- */
-
 const TODAY = calendarToday();
 const SCROLLS = [0, 5, 40, 200, 900];
 const DESKS = [1100, 1440, 1990];
-/** The roster's own read, not a write to it. */
 const THE_ROSTER = /\/markets\/[^/]+\/attendance$/;
 
-/** A market on its day, today, with 30 vendors seated: a list long enough to scroll 900px at a
- *  1990px desk, 900 tall. */
 async function aLongDoor(request: APIRequestContext): Promise<string> {
   const at = Date.now();
   const { marketId } = await seedPublishedMarketWithAssignments(
@@ -42,10 +28,6 @@ async function aLongDoor(request: APIRequestContext): Promise<string> {
   return marketId;
 }
 
-/**
- * In px from the window's top, unrounded, so a fraction of a pixel shows: the frame's bottom, the
- * pinned block's top, and the scroll.
- */
 function parts(page: Page) {
   return page.evaluate(() => {
     const edge = (testid: string, side: 'top' | 'bottom') =>
@@ -58,10 +40,8 @@ function parts(page: Page) {
   });
 }
 
-/** Two edges less than half a hundredth of a pixel apart stand at the same place. */
-const AT = 2;
+const HUNDREDTH_OF_A_PIXEL_DIGITS = 2;
 
-/** How far the page can scroll down. */
 const furthest = (page: Page) =>
   page.evaluate(() =>
     Math.floor(document.documentElement.scrollHeight - document.documentElement.clientHeight),
@@ -72,11 +52,6 @@ async function scrollTo(page: Page, y: number) {
   await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), `${y}px`).toBe(y);
 }
 
-/**
- * At every scroll the block's top is the frame's bottom and where it stood at rest: pinned from the
- * start, never moving, not by a fraction of a pixel. A page shorter than a scroll is scrolled as far
- * as it goes.
- */
 async function expectHeldStill(page: Page, at: string) {
   const most = await furthest(page);
   await scrollTo(page, 0);
@@ -84,10 +59,13 @@ async function expectHeldStill(page: Page, at: string) {
   for (const y of SCROLLS.map((y) => Math.min(y, most))) {
     await scrollTo(page, y);
     const now = await parts(page);
-    expect(now.tools, `${at}, ${y}px: the tools stand under the frame`).toBeCloseTo(now.frame, AT);
+    expect(now.tools, `${at}, ${y}px: the tools stand under the frame`).toBeCloseTo(
+      now.frame,
+      HUNDREDTH_OF_A_PIXEL_DIGITS,
+    );
     expect(now.tools, `${at}, ${y}px: the tools stand where they did at rest`).toBeCloseTo(
       rest.tools,
-      AT,
+      HUNDREDTH_OF_A_PIXEL_DIGITS,
     );
   }
   await scrollTo(page, 0);
@@ -108,8 +86,6 @@ test('the list: the toolbar and the count row never move at a desk, a failed ref
     expect(await furthest(page), `${at} scrolls 900px`).toBeGreaterThanOrEqual(900);
     await expectHeldStill(page, at);
 
-    // A refresh that cannot reach the server says so under Refresh, inside the block, which grows,
-    // and Print roster and Door code stay on Refresh's line.
     await page.route(THE_ROSTER, (route) =>
       route.request().method() === 'GET' ? route.abort() : route.continue(),
     );
@@ -131,10 +107,6 @@ test('the list: the toolbar and the count row never move at a desk, a failed ref
   }
 });
 
-/**
- * The map stands whole in a desk's window 900 tall (T422 ticket 11), so the page does not scroll
- * there; 600 tall, where the map keeps its 20rem floor, it does.
- */
 test('the map: the toolbar and the count row never move at a desk', async ({
   authenticatedPage: page,
   request,
@@ -213,7 +185,10 @@ test.describe('on a phone', () => {
     for (const y of SCROLLS) {
       await scrollTo(page, y);
       const now = await parts(page);
-      expect(now.tools, `${y}px: the tools went with the page`).toBeCloseTo(rest.tools - y, AT);
+      expect(now.tools, `${y}px: the tools went with the page`).toBeCloseTo(
+        rest.tools - y,
+        HUNDREDTH_OF_A_PIXEL_DIGITS,
+      );
     }
   });
 });

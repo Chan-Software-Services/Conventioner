@@ -8,16 +8,10 @@ import { seedFormlessPhaseMarket } from './helpers/seedPhaseMarket';
 import { marketScreenPath, marketSetupPath } from './helpers/marketScreens';
 import type { Page } from '@playwright/test';
 
-/**
- * The market frame stays put (E21/F04, variant A of the-market-frame ticket 01).
- *
- * On a desk the market's bar and its whole phase rail pin under the app bar as one block while
- * the PAGE scrolls - never a nested scroller - so the market's name, its tabs and the action that
- * moves it on stay in view at any scroll position. On a phone only the bar pins, and the rail
- * scrolls away with the page (T142): the whole block took half a phone's window at the door.
- */
+const PINS_AND_EVERY_TAB_SCROLLS_HEIGHT = 400;
+const PAGE_BOTTOM_GUTTER_PX = 24;
+const SHORT_ENOUGH_THAT_THE_DOOR_SCROLLS_ITS_RAIL_AWAY = 400;
 
-/** Where the frame's and the bar's top edges sit against the app bar's bottom, and the rail's bottom. */
 async function frameGeometry(page: Page) {
   return page.evaluate(() => {
     const appBar = document.querySelector('.app-container > header') as HTMLElement;
@@ -35,10 +29,6 @@ async function frameGeometry(page: Page) {
 }
 
 async function scrollToBottom(page: Page) {
-  // Scrolled again on every poll: the rail shows before a tab's own rows arrive, and a scroll made
-  // while Applications still waits on its list finds a page shorter than the window, moves nothing,
-  // and stays put once the rows grow the page under it.
-  // Bounded: a screen shorter than the window does not scroll, and the caller says whether it must.
   await page
     .waitForFunction(
       () => {
@@ -68,9 +58,7 @@ test.describe('The frame stays put', () => {
   test('on every tab, scrolling leaves the name, the tabs and the whole rail under the app bar', async ({
     authenticatedPage: page,
   }) => {
-    // Short enough that every tab is taller than the window, so each one genuinely scrolls:
-    // Applications, its seed's two applications under its toolbar, fits a 500px window whole.
-    await page.setViewportSize({ width: 1920, height: 400 });
+    await page.setViewportSize({ width: 1920, height: PINS_AND_EVERY_TAB_SCROLLS_HEIGHT });
 
     for (const tab of ['setup', 'form', 'applications', 'settings']) {
       await page.goto(marketSetupPath(marketId, tab));
@@ -86,10 +74,6 @@ test.describe('The frame stays put', () => {
     }
   });
 
-  /**
-   * The fourth tab is Assignment (E22/F01/S02). `CONTEXT.md` defines the assignment as the solver's
-   * output, so "Assignment Results" named one thing twice.
-   */
   test('the tabs are called what the glossary calls them', async ({ authenticatedPage: page }) => {
     await page.goto(marketSetupPath(marketId, 'setup'));
     await expect(page.getByTestId('phase-rail')).toBeVisible({ timeout: 15000 });
@@ -121,15 +105,13 @@ test.describe('The frame stays put', () => {
       const card = document.querySelector('[data-testid="market-frame-card"]') as HTMLElement;
       return Math.round(window.innerHeight - card.getBoundingClientRect().bottom);
     });
-    // The card reaches the bottom of the viewport, less the page's own bottom gutter.
-    expect(gap).toBeLessThanOrEqual(24);
+    expect(gap).toBeLessThanOrEqual(PAGE_BOTTOM_GUTTER_PX);
   });
 
   test('a refused step’s reason is pinned with the rail, under its button', async ({
     authenticatedPage: page,
     request,
   }) => {
-    // A plan that asks nothing, so Open applications is refused - and said so before the click.
     const blocked = await seedFormlessPhaseMarket(
       request,
       BACKEND_URL,
@@ -150,19 +132,10 @@ test.describe('The frame stays put', () => {
     await expect(blockers).toBeInViewport({ ratio: 1 });
   });
 
-  /**
-   * Tables, Attendance and Vendors used to keep their title in view by capping the card at the
-   * window and scrolling inside it - the nested scroller the design language forbids, and the reason
-   * a sticky frame could not work there (E21/F04/S02). The page is the scroller on all four now.
-   */
   test('on Tables, Attendance and Vendors the frame stays put and the page is the only scroller', async ({
     authenticatedPage: page,
   }) => {
-    // Short enough that Attendance with no check-ins still scrolls: at the full frame width its rail
-    // no longer wraps (E22/F04/S01), and it has no Back footer any more (E22/F04/S02). Tall enough
-    // for the frame itself, about 280px under the app bar with the rail's two addresses, which a
-    // published market of either path carries (ADR 0022): at 300 it could not stay put.
-    await page.setViewportSize({ width: 1920, height: 400 });
+    await page.setViewportSize({ width: 1920, height: PINS_AND_EVERY_TAB_SCROLLS_HEIGHT });
 
     for (const screen of ['assignments', 'attendance', 'vendors'] as const) {
       await page.goto(marketScreenPath(marketId, screen));
@@ -190,9 +163,10 @@ test.describe('The frame stays put', () => {
   test('on a phone only the market bar stays under the app bar, and the page is the only scroller', async ({
     authenticatedPage: page,
   }) => {
-    // Short enough that the door scrolls its whole rail away on this small market; Tools is
-    // shorter, so it shows the rail moving with the page.
-    await page.setViewportSize({ width: 390, height: 400 });
+    await page.setViewportSize({
+      width: 390,
+      height: SHORT_ENOUGH_THAT_THE_DOOR_SCROLLS_ITS_RAIL_AWAY,
+    });
 
     for (const screen of ['attendance', 'tools'] as const) {
       await page.goto(marketScreenPath(marketId, screen));
@@ -224,17 +198,6 @@ test.describe('The frame stays put', () => {
     }
   });
 
-  /**
-   * Nothing inside a market screen scrolls or clips on its own (E22/F01/S01).
-   *
-   * The Assignment options card cut its second option off by 30px inside a scroller nobody could
-   * see, under the 24px allowance the check above keeps for Tables, Attendance and Vendors. A box
-   * whose content is taller than it, with any overflow but `visible`, is either a nested scroller
-   * or a clip - and on a frame screen both are wrong, because the page is the scroller.
-   *
-   * One test a window size: each opens all ten screens, and both sizes in one test took two thirds
-   * of its 30 seconds, which the test map's recording on a push to `dev` took it past.
-   */
   for (const size of [
     { width: 1920, height: 1080 },
     { width: 1280, height: 800 },
@@ -257,7 +220,6 @@ test.describe('The frame stays put', () => {
         await page.waitForLoadState('networkidle');
 
         const clipped = await page.evaluate(() =>
-          // `.visually-hidden` clips by design: it is words for a screen reader, drawn nowhere.
           Array.from(
             document.querySelectorAll('[data-testid="market-frame-card"] *:not(.visually-hidden)'),
           )
@@ -276,11 +238,6 @@ test.describe('The frame stays put', () => {
     });
   }
 
-  /**
-   * Every market screen is one width (E22/F04/S01). Tables, Vendors and Attendance were
-   * `--list-max` while the tabs were `--workspace-max`, so moving between a market's screens made
-   * the frame jump 340px and cut the market's name on the narrower ones.
-   */
   test('every market screen is one width', async ({ authenticatedPage: page }) => {
     const screens = [
       marketSetupPath(marketId, 'setup'),

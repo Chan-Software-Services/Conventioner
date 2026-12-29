@@ -1,16 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
-/**
- * The Conventioner mark reaches the browser (T212): the tab's icons, the phone's home screen icons
- * and the app bar's logo all answer as the files they are.
- *
- * A file missing from `public/` falls through to `index.html`, which answers 200 with `text/html`,
- * so a status alone would pass it: each icon must also carry an image content type, and the manifest
- * must parse. The app bar renders on `/login`, so none of this needs a sign-in.
- */
-
-/** The head's links of each kind, as a browser would resolve them. */
 function linkedHrefs(page: Page, rels: string[]): Promise<string[]> {
   return page.evaluate(
     (wanted) =>

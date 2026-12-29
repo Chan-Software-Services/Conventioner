@@ -14,14 +14,6 @@ import { letVendorsCheckThemselvesIn } from './helpers/selfCheckIn';
 import { MarketPage } from './pages/MarketPage';
 import { PublicMapPage } from './pages/PublicMapPage';
 
-/**
- * A market's own address is its public page (T469): `/<market>` shows anyone, signed out or signed
- * in, the application call while the market takes applications, the public map once it is open,
- * and a notice of where the market stands in between and after, each with a way to the vendor's
- * side at `/<market>/vendor`. A market with no vendor page reads at both addresses exactly as a
- * slug naming nothing. The map's old address and a door poster printed for the old vendor page
- * still land where they meant to.
- */
 const DATE = '2099-08-01';
 const DATE_IN_WORDS = 'Saturday, August 1, 2099';
 const UNKNOWN_SLUG = 'no-such-market-at-all';
@@ -31,7 +23,6 @@ async function post(request: APIRequestContext, path: string, data: object = {})
   expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
 }
 
-/** A market taking applications on its page, with one approved vendor, so it can be assigned. */
 async function formMarket(request: APIRequestContext, vendor: string) {
   const market = await seedApplicantMarket(
     request,
@@ -77,10 +68,8 @@ test.beforeAll(async ({ request }) => {
   mapped = await seedMarketDayMap(request, BACKEND_URL, TEST_USER.email, TEST_USER.password, {
     publicMap: true,
   });
-  // Its vendors check themselves in, so a door poster's code is held for the sign-in (T496).
   await letVendorsCheckThemselvesIn(request, mapped.marketId);
 
-  // It ran: on its market days, a vendor checked in, then archived.
   ended = await seedMarketDayMap(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   await post(request, `/markets/${ended.marketId}/transition`, { toPhase: 'archived' });
 
@@ -182,7 +171,6 @@ for (const who of ['signed out', 'signed in as the organizer'] as const) {
       await expect(vendorPage.doorCodeHeld).toHaveText(
         "Sign in, and you'll be checked in for today.",
       );
-      // The vendor page takes the code off the address, as from the poster's own address.
       await expect(page).toHaveURL(new RegExp(`${vendorPagePath(mapped.slug)}$`));
     });
 

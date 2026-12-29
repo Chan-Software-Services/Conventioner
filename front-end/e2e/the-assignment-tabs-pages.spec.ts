@@ -2,14 +2,6 @@ import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { ensureTestOrg } from './helpers/seeds';
 import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 
-/**
- * The Assignment tab's pages (E22/F04/S03, from the-assignment-tab tickets 01 and 02).
- *
- * The tab holds four pages - Settings (the rules and the run), Assignments, Vendors and Payments -
- * in a row under the rail, named for what they hold (E38/F08/S01, E44/F02/S01). Settings does not carry the result: a run
- * lands on Assignments, and once an assignment exists the button says it runs again, and what that
- * keeps.
- */
 const at = (marketId: string, page: string) => `/markets/${marketId}/${page}`;
 
 test.describe("The Assignment tab's pages", () => {
@@ -39,11 +31,8 @@ test.describe("The Assignment tab's pages", () => {
       'Payments',
     ]);
     await expect(page.getByTestId('market-pages-settings')).toHaveClass(/active/);
-    // Told apart from the market's own settings on Market Setup (E38/F08/S01).
     await expect(page.getByRole('heading', { name: 'Assignment settings' })).toBeVisible();
-    // The tab keeps its name: only the pages under it changed theirs.
     await expect(page.getByTestId('market-bar-tab-assignment')).toHaveText('Assignment');
-    // The rules and the run, and nothing of the result.
     await expect(page.getByTestId('setup-options-max-assignments-input')).toBeVisible();
 
     const run = page.getByTestId('market-setup-assign-button');
@@ -96,8 +85,6 @@ test.describe("The Assignment tab's pages", () => {
     authenticatedPage: page,
     request,
   }) => {
-    // Assignments fits a phone (T142), and the row is on it: the fourth link once ran past the
-    // card at 390, and squeezed Assignments onto two lines.
     const { marketId } = await seedAssignedMarket(
       request,
       BACKEND_URL,
@@ -120,7 +107,6 @@ test.describe("The Assignment tab's pages", () => {
       });
     const oneLineTargets = Array(4).fill({ height: 44, whole: true });
 
-    // A 390 phone fits all four, beside each other.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(at(marketId, 'assignments'));
     await expect(row).toBeVisible({ timeout: 15000 });
@@ -131,7 +117,6 @@ test.describe("The Assignment tab's pages", () => {
       links: oneLineTargets,
     });
 
-    // A narrower one keeps each whole and scrolls the row inside itself, never the page.
     await page.setViewportSize({ width: 320, height: 640 });
     await expect(row).toBeVisible();
     const narrow = await measure();

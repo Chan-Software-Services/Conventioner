@@ -10,27 +10,11 @@ import {
   type SeededLayout,
 } from './helpers/seeds';
 
-/**
- * The Layout page draws its floorplan in step (T501): on a market whose Upper Hall and Lower Hall
- * are each laid out on a fixture image of its own bytes, a location's tables and its image appear
- * together, and a move from one location's layout to the other's never draws the new tables over
- * the old image, however long the new image takes, in the editor and where the layout is read.
- * Once the open image has landed the other one is fetched with no click, so a move to it, and
- * back, asks for no image again.
- *
- * What each frame drew is recorded in the page, by `requestAnimationFrame`: the image's object URL,
- * told by its blob's size in bytes, and the ids of the tables drawn, each location's starting with
- * its own prefix (`table` for Upper Hall, `lower` for Lower Hall).
- */
-
 interface Frame {
-  /** The drawn image's bytes; 0 for none, -1 for an object URL the page did not make here. */
   image: number;
-  /** Which location's tables are drawn: none, or one location's. */
   tables: 'none' | 'upper' | 'lower' | 'both';
 }
 
-/** Records every frame whose drawing differs from the one before, from the page's first. */
 async function recordFrames(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const w = window as unknown as {
@@ -71,13 +55,11 @@ async function framesOf(page: Page): Promise<Frame[]> {
   return page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
 }
 
-/** The bytes of the image the map draws now, 0 for none. */
 async function drawnImage(page: Page): Promise<number> {
   return (await framesOf(page)).at(-1)?.image ?? 0;
 }
 
 interface Images {
-  /** Each location's image: its gridfs id, and its size in bytes as served. */
   upper: { id: string; bytes: number };
   lower: { id: string; bytes: number };
 }
@@ -97,12 +79,10 @@ async function imagesOf(request: APIRequestContext, seeded: SeededLayout): Promi
     return { id, bytes: (await served.body()).length };
   };
   const images = { upper: await image(seeded.upper.id), lower: await image(seeded.lower.id) };
-  // Told apart by their bytes, as the frames tell them.
   expect(images.upper.bytes).not.toBe(images.lower.bytes);
   return images;
 }
 
-/** Every image request the page sends, by gridfs id, in order. */
 function imageRequests(page: Page, images: Images): string[] {
   const sent: string[] = [];
   page.on('request', (request) => {
@@ -113,7 +93,6 @@ function imageRequests(page: Page, images: Images): string[] {
   return sent;
 }
 
-/** A frame that draws one location's tables over the other's image. */
 function mixed(frames: Frame[], images: Images): Frame[] {
   return frames.filter(
     (frame) =>
@@ -123,7 +102,6 @@ function mixed(frames: Frame[], images: Images): Frame[] {
   );
 }
 
-/** Holds each request for an image until the test releases it. */
 async function holdImage(page: Page, id: string) {
   let release: () => void = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
@@ -134,7 +112,6 @@ async function holdImage(page: Page, id: string) {
   return { release };
 }
 
-/** Upper Hall laid out on the first fixture image, Lower Hall on the second, both calibrated. */
 async function seed(request: APIRequestContext) {
   const seeded = await seedLayout(request, BACKEND_URL, TEST_USER.email, TEST_USER.password, {
     metresAcross: 30,
@@ -153,10 +130,6 @@ async function seed(request: APIRequestContext) {
   return { seeded, images: await imagesOf(request, seeded) };
 }
 
-/**
- * Open Upper Hall's layout with Lower Hall's image held, move to Lower Hall, and see the map draw
- * neither its tables nor any image until that image lands, then both in one frame.
- */
 async function moveWhileTheImageIsHeld(page: Page, request: APIRequestContext) {
   const { seeded, images } = await seed(request);
   await recordFrames(page);
@@ -169,7 +142,6 @@ async function moveWhileTheImageIsHeld(page: Page, request: APIRequestContext) {
 
   await layout.location('Lower Hall').click();
   await expect(page).toHaveURL(new RegExp(`/layout/${LOWER_HALL.id}$`));
-  // While Lower Hall's image is held, the hall's floor alone: no table, and no image.
   await expect
     .poll(async () => (await framesOf(page)).at(-1))
     .toEqual({ image: 0, tables: 'none' });
@@ -182,7 +154,6 @@ async function moveWhileTheImageIsHeld(page: Page, request: APIRequestContext) {
 
   const frames = await framesOf(page);
   expect(mixed(frames, images)).toEqual([]);
-  // Each location's tables first appear in the frame its image does.
   expect(frames.find((frame) => frame.tables === 'upper')?.image).toBe(images.upper.bytes);
   expect(frames.find((frame) => frame.tables === 'lower')?.image).toBe(images.lower.bytes);
   return { layout, images };
@@ -201,7 +172,6 @@ test.describe('The Layout page draws its floorplan in step', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // At a phone's width the layout is read, never edited.
     await page.setViewportSize({ width: 390, height: 844 });
     const { layout } = await moveWhileTheImageIsHeld(page, request);
     await expect(layout.editor).toHaveCount(0);

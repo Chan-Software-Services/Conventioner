@@ -11,12 +11,6 @@ import { settle } from './helpers/settle';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { VendorExportDialog } from './pages/VendorExportDialog';
 
-/**
- * Export vendors folds its filters behind "Which vendors" (T217): one line saying which vendors are
- * in, naming what the page's filters brought, so the filters no longer take the dialog's height;
- * and a question's answers are a combobox, so hundreds of them no longer draw as a box each.
- */
-
 const QUESTION = 'stall_kind';
 const ANSWERS = Array.from({ length: 300 }, (_, at) => `Stall kind ${at + 1}`);
 
@@ -64,13 +58,11 @@ async function openFromAll(
   return dialog;
 }
 
-/** The address column of a downloaded file's rows, its header left out. */
 function emailsIn(text: string): string[] {
   const lines = text.slice(1).trim().split(/\r?\n/);
   return lines.slice(1).map((line) => line.split(',')[1] ?? '');
 }
 
-/** Counts what asks for the file itself, not its preview, from here on. */
 function countDownloads(page: Page): () => number {
   let asked = 0;
   page.on('request', (request) => {
@@ -100,7 +92,6 @@ for (const { name, use, phone } of PHONE_AND_DESK) {
       await expect(dialog.status('rejected')).toHaveAttribute('aria-pressed', 'true');
       await expectAccessible('the export dialog, its filters unfolded');
 
-      // It forgets, as it forgets the words typed: every opening is folded.
       await dialog.cancelButton.click();
       await expect(dialog.window).toBeHidden();
       await new ApplicationsAllPage(page).exportButton.click();
@@ -127,7 +118,6 @@ for (const { name, use, phone } of PHONE_AND_DESK) {
         bodyBox.x + bodyBox.width,
       );
 
-      // A dialog already at its cap holds its foot; one that grew to it can only move it down.
       await dialog.body.evaluate((el) => (el.scrollTop = el.scrollHeight));
       await settle(page);
       const cancelNow = (await dialog.cancelButton.boundingBox())!;
@@ -213,7 +203,6 @@ test.describe('an answer found at the foot of a short body', () => {
     const input = page.getByTestId(`vendor-export-answer-${QUESTION}-input`);
     const options = page.getByTestId(`vendor-export-answer-${QUESTION}-option`);
 
-    /** The field and the first row wholly in the body, where a person can read what they typed. */
     const expectInTheBody = async (what: string) => {
       await settle(page);
       const body = (await dialog.body.boundingBox())!;
@@ -241,7 +230,6 @@ test.describe('an answer found at the foot of a short body', () => {
     await expect(options.first()).toContainText('Stall kind 29');
     await expectInTheBody('narrowed');
 
-    // Opened again, its first row is already the active one, so moving through the rows moves nothing.
     await input.fill('');
     await input.press('Escape');
     await pressAtTheFoot();
@@ -265,13 +253,11 @@ test.describe('Enter while choosing', () => {
     }
     await expect(dialog.mine, 'Enter is not a press of the tick').not.toBeChecked();
 
-    // A person's Enter comes after typing, and the combobox's open list keeps it for its own choice.
     await input.fill('Stall kind 2');
     await input.press('Enter');
     await expect(page.getByTestId(`vendor-export-answer-${QUESTION}-chip`)).toContainText(
       'Stall kind 2',
     );
-    // Its list closed, Enter is the filter's again, and its words go.
     await input.press('Escape');
     await input.press('Enter');
     await expect(dialog.window).toBeVisible();
@@ -280,7 +266,6 @@ test.describe('Enter while choosing', () => {
     await dialog.search.press('Enter');
     await expect(dialog.search).toHaveValue('nobody-at-all');
 
-    // The answer to these words comes after any download those keys would have asked for.
     await expect(dialog.summary).toHaveText('0 vendors, 3 columns');
     expect(downloads(), 'what asked for the file').toBe(0);
   });

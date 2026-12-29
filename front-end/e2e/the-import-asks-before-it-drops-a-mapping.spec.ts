@@ -4,15 +4,6 @@ import { seedApplicantMarket, planSetupObject } from './helpers/seedApplicantMar
 import { marketScreenPath } from './helpers/marketScreens';
 import { placeLink } from './helpers/topBar';
 
-/**
- * The CSV import asks before it drops a mapping not yet imported (T271).
- *
- * The column mapping and every value decision live in the page until the final import, and any
- * link, Back or reload dropped them with no word. On Map columns and Preview a move off the import
- * now asks, and a reload is asked by the browser; Upload, the done step and an import already
- * running hold nothing to lose, so they leave without asking.
- */
-
 const SENTENCE =
   'Nothing from this file is imported yet. Leaving drops the column mapping and every value you settled.';
 
@@ -40,14 +31,12 @@ const MAPPING: Record<string, string> = {
   'What do you sell?': 'product_type',
 };
 
-/** The organizer's form said "Gold Tier"; the market's tier is called "Gold", a value to settle. */
 const CSV = [
   HEADERS.join(','),
   '2026/05/02 9:14:03,nadia@ember.test,Nadia Okonkwo,Ember Ceramics,2099-08-01,1,Gold Tier,half,"Garden, Main Hall",Pottery',
   '2026/05/02 11:40:22,theo@thistle.test,Theo Marchetti,Thorn & Thistle,2099-08-01,1,Gold Tier,full,"Main Hall, Garden",Dried flowers',
 ].join('\n');
 
-/** A Google Form draft with dates, tiers and sections on its plan, ready for its first import. */
 async function seedImportableDraft(request: APIRequestContext): Promise<string> {
   const { marketId } = await seedApplicantMarket(
     request,
@@ -65,7 +54,6 @@ async function applicationCount(request: APIRequestContext, marketId: string): P
   return ((await res.json()) as { applications: unknown[] }).applications.length;
 }
 
-/** Map every column, check the values, and settle "Gold Tier" as Gold: still on Map columns. */
 async function toSettledValues(importPage: CsvImportPage): Promise<void> {
   await importPage.chooseFile(CSV);
   await importPage.mapColumns(HEADERS, MAPPING);
@@ -76,10 +64,6 @@ async function toSettledValues(importPage: CsvImportPage): Promise<void> {
   await expect(importPage.unresolvedWarning).toBeHidden();
 }
 
-/**
- * Still on Map columns, with every column mapped and "Gold Tier" settled as Gold: where it was
- * settled, or, once a preview has read it, among the values already decided.
- */
 async function expectTheMappingKept(page: Page, importPage: CsvImportPage): Promise<void> {
   await expect(importPage.map).toBeVisible();
   await expect(importPage.allMapped).toBeVisible();
@@ -130,7 +114,6 @@ test.describe('The import asks before it drops a mapping', () => {
   }) => {
     const marketId = await seedImportableDraft(request);
     const importPage = new CsvImportPage(page);
-    // Arrive from Tools, a page of its own, so that Back leaves the import.
     await page.goto(marketScreenPath(marketId, 'tools'));
     await page.getByTestId('phase-rail-fix').click();
     await expect(importPage.view).toBeVisible();
@@ -160,7 +143,6 @@ test.describe('The import asks before it drops a mapping', () => {
     );
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // The import's own Back stays inside the page, so it never asks.
     await importPage.backButton.click();
     await expect(question(page)).toBeHidden();
     await expectTheMappingKept(page, importPage);
@@ -190,7 +172,6 @@ test.describe('The import asks before it drops a mapping', () => {
     await expect(importPage.upload).toBeVisible();
     expect(asked).toEqual(['beforeunload']);
 
-    // Upload holds no file, so nothing asks, though the page has been pressed.
     await importPage.heading.click();
     await page.reload();
     await expect(importPage.upload).toBeVisible();
@@ -209,7 +190,6 @@ test.describe('The import asks before it drops a mapping', () => {
     await expect(page).toHaveURL(new RegExp(`${marketScreenPath(marketId, 'applications')}$`));
     await expect(question(page)).toBeHidden();
 
-    // While the import is being written, leaving does not stop it, so there is nothing to ask.
     await page.goto(marketScreenPath(marketId, 'import'));
     await toSettledValues(importPage);
     await importPage.clickPreview();
@@ -228,7 +208,6 @@ test.describe('The import asks before it drops a mapping', () => {
     await page.unroute(write);
     await expect.poll(() => applicationCount(request, marketId)).toBe(2);
 
-    // The done step: the import is written, so its way on leaves at once.
     await page.goto(marketScreenPath(marketId, 'import'));
     await importPage.chooseFile(CSV);
     await expect(importPage.map).toBeVisible();

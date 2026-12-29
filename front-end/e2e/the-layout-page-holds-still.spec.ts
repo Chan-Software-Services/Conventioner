@@ -3,15 +3,6 @@ import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { LayoutPage } from './pages/LayoutPage';
 import { seedLayout, type SeedTable } from './helpers/seeds';
 
-/**
- * The layout page's frame holds still (T422, the QC walk of 2026-11-16, items 7, 10, 13 and 14):
- * the map stands at the same place and size whichever tool is on, since each tool's options are a
- * card in the panel; the hint under the map stays on a laptop's screen under the head's bar; the
- * shortcuts stand beside the page where the window has room, else over the map's corner, never
- * over the toolbar or the panel; and a section's colours open in a bubble that leaves the
- * Sections card its height. Every press is the pointer's or the keyboard's own.
- */
-
 const TABLES: SeedTable[] = [
   { section: 'sec-gold', at: [4000, 4000] },
   { section: 'sec-silver', at: [10_000, 11_000] },
@@ -30,7 +21,6 @@ async function open(page: Page, request: import('@playwright/test').APIRequestCo
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 
-/** Whether two boxes share any area. */
 const overlap = (
   a: { x: number; y: number; width: number; height: number },
   b: { x: number; y: number; width: number; height: number },
@@ -67,11 +57,9 @@ for (const size of [
         const now = await box(layout.stage);
         expect(now.y, name).toBeCloseTo(at.y, 0);
         expect(now.height, name).toBeCloseTo(at.height, 0);
-        // The toolbar stays one line.
         expect((await box(layout.toolbar)).height, name).toBeCloseTo(toolbar.height, 0);
       }
 
-      // Row of tables' card, its Gap refused and its error said: still the map holds still.
       await page.keyboard.press('w');
       await expect(layout.toolCard).toBeVisible();
       await layout.rowRows.fill('2');
@@ -80,7 +68,6 @@ for (const size of [
       const said = await box(layout.stage);
       expect(said.y).toBeCloseTo(at.y, 0);
       expect(said.height).toBeCloseTo(at.height, 0);
-      // The card stands in the panel, beside the map, never above it.
       expect((await box(layout.toolCard)).x).toBeGreaterThan(at.x + at.width);
       await layout.rowGap.fill('0');
       await layout.rowRows.fill('1');
@@ -97,11 +84,9 @@ for (const size of [
       expect(headBox.x).toBeCloseTo(pageBox.x, 0);
       expect(headBox.width).toBeCloseTo(pageBox.width, 0);
       await expect(head).toHaveCSS('border-bottom-width', '1px');
-      // Under the bar: the toolbar, the map and the hint, whole on the screen at the top of the page.
       expect((await box(layout.toolbar)).y).toBeGreaterThan(headBox.y + headBox.height);
       const hint = await box(layout.hint);
       expect(hint.y + hint.height).toBeLessThanOrEqual(size.height);
-      // The stage's height is counted so the whole page fits the window: nothing scrolls.
       expect(
         await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
       ).toBeLessThanOrEqual(0);
@@ -122,16 +107,13 @@ for (const size of [
       await expect(layout.paletteColour('Gold')).toBeFocused();
       const opened = await box(card);
       expect(opened.height).toBeCloseTo(before.height, 0);
-      // Under its swatch, over what is under it.
       const swatchBox = await box(swatch);
       expect((await box(palette)).y).toBeGreaterThan(swatchBox.y + swatchBox.height - 1);
 
-      // A press on the card's title, which takes no focus, closes it, the focus on the swatch.
       await page.getByRole('heading', { name: 'Sections in Upper Hall' }).click();
       await expect(palette).toHaveCount(0);
       await expect(swatch).toBeFocused();
 
-      // Escape closes it, and the tool stays as it was.
       await page.keyboard.press('Enter');
       await expect(palette).toBeVisible();
       await page.keyboard.press('Escape');
@@ -142,15 +124,18 @@ for (const size of [
   });
 }
 
+const FOOT_TOO_CLOSE_UNDER_THE_SWATCH_PX = 40;
+
 test.describe("A section's colours near the window's foot", () => {
   test('hang above the swatch, on the screen', async ({ authenticatedPage: page, request }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const layout = await open(page, request);
     const swatch = layout.sectionColour('Silver aisle');
-    // A window whose foot is 40px under the swatch, the page at its top: under it, the bubble
-    // would run past the foot.
     const at = await box(swatch);
-    await page.setViewportSize({ width: 1440, height: Math.round(at.y + at.height + 40) });
+    await page.setViewportSize({
+      width: 1440,
+      height: Math.round(at.y + at.height + FOOT_TOO_CLOSE_UNDER_THE_SWATCH_PX),
+    });
     await expect.poll(async () => (await box(swatch)).y).toBeCloseTo(at.y, 0);
 
     await swatch.click();

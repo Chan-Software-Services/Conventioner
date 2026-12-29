@@ -3,14 +3,6 @@ import { test, expect, TEST_USER, BACKEND_URL, CsvImportPage } from './fixtures'
 import { seedApplicantMarket, planSetupObject } from './helpers/seedApplicantMarket';
 import { marketScreenPath } from './helpers/marketScreens';
 
-/**
- * The import never previews without a file (T419, T277 probe 6).
- *
- * On Map columns, Back was offered while the values check was out: it started over and dropped the
- * file, and the check's late answer then opened Preview with no file, whose Import posted an empty
- * `csvContent`. Back now waits for the check, so the preview it opens is the file's.
- */
-
 const HEADERS = [
   'Timestamp',
   'Email Address',
@@ -35,14 +27,12 @@ const MAPPING: Record<string, string> = {
   'What do you sell?': 'product_type',
 };
 
-/** Every value names one the market offers, so the check goes straight on to Preview. */
 const CSV = [
   HEADERS.join(','),
   '2026/05/02 9:14:03,nadia@ember.test,Nadia Okonkwo,Ember Ceramics,2099-08-01,1,Gold,half,"Garden, Main Hall",Pottery',
   '2026/05/02 11:40:22,theo@thistle.test,Theo Marchetti,Thorn & Thistle,2099-08-01,1,Gold,full,"Main Hall, Garden",Dried flowers',
 ].join('\n');
 
-/** A Google Form draft with dates, tiers and sections on its plan, ready for its first import. */
 async function seedImportableDraft(request: APIRequestContext): Promise<string> {
   const { marketId } = await seedApplicantMarket(
     request,
@@ -67,7 +57,6 @@ test.describe('The import never previews without a file', () => {
     await importPage.mapColumns(HEADERS, MAPPING);
     await expect(importPage.allMapped).toBeVisible();
 
-    // The values check is held until the test lets it answer.
     const check = '**/applications/import/preview';
     const held: Route[] = [];
     await page.route(check, (route) => {
@@ -77,7 +66,6 @@ test.describe('The import never previews without a file', () => {
     await expect.poll(() => held.length).toBe(1);
     await expect(importPage.map).toBeVisible();
     await expect(importPage.backButton).toBeDisabled();
-    // It looks it: the one disabled state, as "Preview import" beside it wears while the check is out.
     await expect(importPage.previewButton).toBeDisabled();
     const look = async (button: typeof importPage.backButton) =>
       await button.evaluate((el) => {

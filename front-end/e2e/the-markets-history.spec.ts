@@ -11,29 +11,29 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { grantMarketRole } from './helpers/grantMarketRole';
 import { putVerdict } from './helpers/putVerdict';
 
-/**
- * Every change on a market, read in Manage market's History section (E40/F01/S03).
- *
- * The changes are made the way the screens make them, through the API, on a fixture market: a
- * setup change and a run of renames in draft, a verdict in review, a table assigned by hand in
- * assignment, and a colleague invited to a role, accepting it, and then given a different one. The section reads them back
- * newest first, each a sentence, a page at a time.
- */
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const COLLEAGUE = { email: 'e2e-history-colleague@example.com', password: 'e2epassword123' };
 const VENDOR = 'e2e-history-vendor@example.com';
 const VENDOR_NAME = 'Hollis Vendor';
-/** Enough renames that the first page of 25 ends before the setup change. */
-const RENAMES = 20;
-/** The form, the review setup's two decisions, the setup change, the renames, two phase moves, the
- * verdict, the assignment, the colleague's invitation, and two roles. */
-const WHOLE_HISTORY = 1 + 2 + 1 + RENAMES + 2 + 1 + 1 + 1 + 2;
-/** The People filter's entries: the colleague's invitation, the role they accepted, its change. */
-const PEOPLE_ENTRIES = 3;
+const RENAMES_THAT_END_THE_FIRST_PAGE_OF_25 = 20;
+const WHOLE_HISTORY = Object.values({
+  form: 1,
+  reviewSetupDecisions: 2,
+  setupChange: 1,
+  renames: RENAMES_THAT_END_THE_FIRST_PAGE_OF_25,
+  phaseMoves: 2,
+  verdict: 1,
+  assignment: 1,
+  colleaguesInvitation: 1,
+  roles: 2,
+}).reduce((sum, entries) => sum + entries, 0);
+const INVITATION_ACCEPTED_ROLE_AND_ITS_CHANGE = 3;
 const PAGE = 25;
-/** The box's maximum at a desk, `PagedList`'s 28rem. */
-const BOX_MOST = 28 * 16;
+const PAGED_LIST_MOST_HEIGHT_PX = 28 * 16;
+
+const TALL_ENOUGH_FOR_THE_WHOLE_BOX_PX = 1600;
+const PAGES_A_STALLED_LIST_ASKS_FOR = 2;
 
 test.beforeAll(() => ensureVerifiedUser(COLLEAGUE.email, COLLEAGUE.password));
 
@@ -41,11 +41,6 @@ async function ok(response: Awaited<ReturnType<APIRequestContext['put']>>) {
   expect(response.ok(), await response.text()).toBeTruthy();
 }
 
-/**
- * A market with every kind of change the story names, and its name as it ended, in an organization
- * of its own: Manage market lists the organization's people above the History, so on the seed's
- * shared organization the box stood wherever an earlier spec on the shard had left its people.
- */
 async function seedAHistory(request: APIRequestContext) {
   await loginViaApi(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   const org = await request.post(`${BACKEND_URL}/organizations`, {
@@ -62,7 +57,7 @@ async function seedAHistory(request: APIRequestContext) {
     sections: plan.sections.map((section) => ({ ...section, count: 6 })),
   });
   let marketName = seed.marketName;
-  for (let n = 1; n <= RENAMES; n++) {
+  for (let n = 1; n <= RENAMES_THAT_END_THE_FIRST_PAGE_OF_25; n++) {
     marketName = `${seed.marketName} ${n}`;
     await ok(
       await request.put(`${BACKEND_URL}/markets/${seed.marketId}/name`, {
@@ -70,8 +65,6 @@ async function seedAHistory(request: APIRequestContext) {
       }),
     );
   }
-  // As an import leaves it, which a Google Form market's stage waits for, with the essential
-  // answers the Vendors page reads, so the drawer a vendor link opens has a vendor to show.
   const application = {
     ...approvedVendorApplication(seed.marketId, VENDOR, {
       dates: [plan.marketDates[0].date],
@@ -122,7 +115,6 @@ async function openManage(page: Page, marketName: string): Promise<ManageMarketP
   const manage = new ManageMarketPage(page);
   await manage.waitForOverlay();
   await expect(manage.history).toBeVisible();
-  // Closed until opened, its heading in sight, so the sections after it stay in reach.
   await expect(manage.historySentences).toHaveCount(0);
   await manage.openHistory();
   return manage;
@@ -147,13 +139,11 @@ test('every kind of change reads as a sentence, newest first, and older ones com
         `^${me} assigned ${VENDOR_NAME} ${VENDOR} at Hall A 1 \\(Full Table\\) on May 1, 2099$`,
       ),
     ),
-    // A Google Form market's stage is its Review, as its other screens name it.
     `${me} moved the market from Review to Assignment`,
     `${me} set ${VENDOR_NAME} ${VENDOR} to Approved`,
   ]);
   expect(first).not.toContain(`${me} changed Market Setup: sections`);
 
-  // Older entries come beneath the newest, in the same open dialog, with nothing to press.
   await expect(manage.history).not.toContainText('Load more');
   await manage.scrollHistoryToEnd();
   await expect(manage.historySentences).toHaveCount(WHOLE_HISTORY);
@@ -168,7 +158,6 @@ test('every kind of change reads as a sentence, newest first, and older ones com
   await expect(manage.historySentinel).toHaveCount(0);
   await expect(manage.window).toBeVisible();
 
-  // An entry opens to show what it was before and after.
   const roleChange = await manage.openHistoryEntry(0);
   await expect(roleChange).toContainText('Role');
   await expect(roleChange).toContainText('Editor');
@@ -179,16 +168,14 @@ test('the list stands in a box one height, its shade says there is more, and the
   authenticatedPage: page,
   request,
 }) => {
-  // A laptop's height, where the filters stay in sight beside the whole box.
   await page.setViewportSize({ width: 1280, height: 800 });
   const { marketName } = await seedAHistory(request);
   const manage = await openManage(page, marketName);
   await expect(manage.historySentences).toHaveCount(PAGE);
 
   const height = await manage.historyBox.evaluate((box) => box.clientHeight);
-  expect(height).toBeLessThanOrEqual(BOX_MOST);
+  expect(height).toBeLessThanOrEqual(PAGED_LIST_MOST_HEIGHT_PX);
   await expect(manage.historyBoxShadeBottom).toBeVisible();
-  // A box below the dialog's fold is scrolled into sight first, as a reader's wheel carries on to it.
   await manage.showHistoryBox();
   const windowBefore = await manage.window.boundingBox();
   const filter = manage.historyKind;
@@ -197,7 +184,6 @@ test('the list stands in a box one height, its shade says there is more, and the
   await manage.scrollHistoryToEnd();
   await expect(manage.historySentences).toHaveCount(WHOLE_HISTORY);
 
-  // The box did not grow as the page landed, the dialog did not move, and the filters stayed put.
   expect(await manage.historyBox.evaluate((box) => box.clientHeight)).toBe(height);
   expect(await manage.window.boundingBox()).toEqual(windowBefore);
   expect(await filter.boundingBox()).toEqual(filterBefore);
@@ -205,7 +191,6 @@ test('the list stands in a box one height, its shade says there is more, and the
   await expect(manage.historyWho.field).toBeInViewport({ ratio: 1 });
   await expect(manage.historyBox).toBeInViewport({ ratio: 1 });
 
-  // The shade goes only at the very end, which says the rest; the top's says where the reader was.
   await manage.scrollHistoryToEnd();
   await expect(manage.historyBoxShadeBottom).toHaveCount(0);
   await expect(manage.historyBoxShadeTop).toBeVisible();
@@ -227,8 +212,6 @@ test('a scroll past the end of the box carries on to the dialog', async ({
   const before = await scrolled();
   await manage.historyBox.hover();
 
-  // One wheel alone did not always carry on at a fractional box height, and the next did: a box can
-  // stop a fraction short of its end, and the first spends itself there.
   await expect(async () => {
     await page.mouse.wheel(0, 200);
     expect(await scrolled()).toBeGreaterThan(before);
@@ -250,16 +233,11 @@ test('a short history is only as tall as it is, with no shade and nothing to fet
     scrollHeight: box.scrollHeight,
   }));
   expect(clientHeight).toBe(scrollHeight);
-  expect(clientHeight).toBeLessThan(BOX_MOST);
+  expect(clientHeight).toBeLessThan(PAGED_LIST_MOST_HEIGHT_PX);
   await expect(manage.historyBoxShadeBottom).toHaveCount(0);
   await expect(manage.historySentinel).toHaveCount(0);
 });
 
-/**
- * Answers the market's history two entries at a time, each page naming the next as its cursor, from
- * its own first page, so a page never fills the box; records each cursor asked for, and holds each
- * next page until `release` once `hold` is on.
- */
 async function serveShortPages(page: Page, request: APIRequestContext, marketId: string) {
   const whole = (await (
     await request.get(`${BACKEND_URL}/markets/${marketId}/history`)
@@ -294,8 +272,7 @@ async function serveShortPages(page: Page, request: APIRequestContext, marketId:
   return served;
 }
 
-/** Long enough for an observer to have said what it sees. */
-const twoFrames = (page: Page) =>
+const twoFramesForAnObserverToReport = (page: Page) =>
   page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
@@ -304,25 +281,20 @@ test('a page too short to fill the box still leads to the next one', async ({
   authenticatedPage: page,
   request,
 }) => {
-  // Tall enough that the whole box stands in the dialog's sight, so only the observer can stall it.
-  await page.setViewportSize({ width: 1280, height: 1600 });
+  await page.setViewportSize({ width: 1280, height: TALL_ENOUGH_FOR_THE_WHOLE_BOX_PX });
   const { marketId, marketName } = await seedAHistory(request);
   const served = await serveShortPages(page, request, marketId);
   const manage = await openManage(page, marketName);
 
-  // Each short page leaves the sentinel in view, which fires no more by itself. It goes on asking
-  // until the box is full and its end has left the sentinel's reach.
   await expect
     .poll(() => manage.historyBox.evaluate((box) => box.scrollHeight > box.clientHeight))
     .toBe(true);
   await expect(manage.historyBoxShadeBottom).toBeVisible();
-  // A stalled list would have asked for two pages at most: the first, and the one its sentinel fired.
-  expect(served.asked.length).toBeGreaterThan(2);
+  expect(served.asked.length).toBeGreaterThan(PAGES_A_STALLED_LIST_ASKS_FOR);
 
-  // Then it stops, with more to read, rather than running on through the whole history.
   await expect(async () => {
     const shown = await manage.historySentences.count();
-    await twoFrames(page);
+    await twoFramesForAnObserverToReport(page);
     expect(await manage.historySentences.count()).toBe(shown);
   }).toPass();
   expect(await manage.historySentences.count()).toBeLessThan(served.whole);
@@ -351,10 +323,9 @@ test('a long record of permission changes stands in its own box, and its end sho
   const first = await manage.permissionChanges.allInnerTexts();
   const box = manage.permissionChangesBox;
   const height = await box.evaluate((element) => element.clientHeight);
-  expect(height).toBeLessThanOrEqual(BOX_MOST);
+  expect(height).toBeLessThanOrEqual(PAGED_LIST_MOST_HEIGHT_PX);
   await expect(page.getByRole('region', { name: 'Changes' })).toHaveAttribute('tabindex', '0');
 
-  // Nothing among its rows takes focus, so the keys reach every change through the box itself.
   await box.focus();
   await expect(async () => {
     await page.keyboard.press('End');
@@ -371,23 +342,20 @@ test('a closed section reads no further, with its sentinel in view, until it is 
   authenticatedPage: page,
   request,
 }) => {
-  // The whole box in sight, so an open section would go on asking after each short page.
-  await page.setViewportSize({ width: 1280, height: 1600 });
+  await page.setViewportSize({ width: 1280, height: TALL_ENOUGH_FOR_THE_WHOLE_BOX_PX });
   const { marketId, marketName } = await seedAHistory(request);
   const served = await serveShortPages(page, request, marketId);
   served.hold();
   const manage = await openManage(page, marketName);
 
-  // The second page is on its way when the section closes, and lands in the closed section.
   await expect.poll(() => served.asked.length).toBe(2);
   await manage.historyToggle.click();
   await expect(manage.historyBox).toBeHidden();
   served.release();
   await expect(manage.historySentences).toHaveCount(4);
-  await twoFrames(page);
+  await twoFramesForAnObserverToReport(page);
   expect(served.asked.length).toBe(2);
 
-  // Opened again, its end is in view and it goes on from what it read.
   await manage.historyToggle.click();
   await expect.poll(() => served.asked.length).toBeGreaterThan(2);
   await expect(manage.historySentences.first()).toBeVisible();
@@ -404,7 +372,7 @@ test('a filter changed on the second page starts again at the top', async ({
   await expect(manage.historyBox.evaluate((box) => box.scrollTop)).resolves.toBeGreaterThan(0);
 
   await manage.historyKind.selectOption('People');
-  await expect(manage.historySentences).toHaveCount(PEOPLE_ENTRIES);
+  await expect(manage.historySentences).toHaveCount(INVITATION_ACCEPTED_ROLE_AND_ITS_CHANGE);
   await manage.historyKind.selectOption('');
 
   await expect(manage.historySentences).toHaveCount(PAGE);
@@ -428,7 +396,6 @@ test('tabbing through the entries brings the next page, with the focus kept', as
     await expect(manage.historySentences).toHaveCount(WHOLE_HISTORY, { timeout: 250 });
   }).toPass({ timeout: 15_000 });
 
-  // Still on a toggle of the first page, and the next stop is the one after it.
   await expect(focused).toHaveAttribute('data-testid', 'market-history-toggle');
   const at = await focused.evaluate((toggle) =>
     [...document.querySelectorAll('[data-testid="market-history-toggle"]')].indexOf(toggle),
@@ -456,7 +423,6 @@ test('a page that fails says so at the end of the list, and Try again brings it'
   await expect(failed).toBeInViewport();
   await page.unroute(/\/history\?.*before=/);
 
-  // Held on its way, so what it says meanwhile can be read, and the focus has somewhere to wait.
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -500,7 +466,6 @@ test('a page that fails with the reader at the very end says so in sight, and th
       boxRect.y + boxRect.height,
     );
   }
-  // At its end, so no shade lies over the line and says more lies beyond it.
   await expect(manage.historyBoxShadeBottom).toHaveCount(0);
   expect(await focused()).toBe(focusBefore);
 });
@@ -514,7 +479,6 @@ test('a page that fails with the reader still above the end leaves their place a
   await expect(manage.historySentences).toHaveCount(PAGE);
 
   await page.route(/\/history\?.*before=/, (route) => route.abort());
-  // The sentinel in view, so the page is asked for, and the last of the rows still below the box.
   const scrolledTo = await manage.historyBox.evaluate((box) => {
     box.scrollIntoView({ block: 'nearest' });
     box.scrollTop = box.scrollHeight - box.clientHeight - 60;
@@ -535,7 +499,7 @@ test('closing the section and opening it again keeps what it read and its filter
   await manage.scrollHistoryToEnd();
   await expect(manage.historySentences).toHaveCount(WHOLE_HISTORY);
   await manage.historyKind.selectOption('People');
-  await expect(manage.historySentences).toHaveCount(PEOPLE_ENTRIES);
+  await expect(manage.historySentences).toHaveCount(INVITATION_ACCEPTED_ROLE_AND_ITS_CHANGE);
 
   const asked: string[] = [];
   page.on('request', (sent) => {
@@ -545,7 +509,7 @@ test('closing the section and opening it again keeps what it read and its filter
   await expect(manage.historySentences.first()).toBeHidden();
   await manage.historyToggle.click();
 
-  await expect(manage.historySentences).toHaveCount(PEOPLE_ENTRIES);
+  await expect(manage.historySentences).toHaveCount(INVITATION_ACCEPTED_ROLE_AND_ITS_CHANGE);
   await expect(manage.historyKind).toHaveValue('People');
   expect(asked).toEqual([]);
 });
@@ -559,7 +523,7 @@ test('each filter narrows the list, and a vendor links to their drawer', async (
   await expect(manage.historySentences).toHaveCount(PAGE);
 
   await manage.historyKind.selectOption('People');
-  await expect(manage.historySentences).toHaveCount(PEOPLE_ENTRIES);
+  await expect(manage.historySentences).toHaveCount(INVITATION_ACCEPTED_ROLE_AND_ITS_CHANGE);
 
   await manage.historyKind.selectOption('');
   await manage.historyVendor.field.fill(VENDOR);
@@ -569,7 +533,6 @@ test('each filter narrows the list, and a vendor links to their drawer', async (
 
   await manage.historyVendor.field.press('Escape');
 
-  // Who may be narrowed to is whoever changed something here: the colleague only received.
   await manage.historyWho.field.click();
   await expect(manage.historyWho.options).toHaveCount(2);
   await expect(manage.historyWho.options.first()).toHaveText('Anyone');
@@ -607,7 +570,6 @@ for (const width of [1280, 390]) {
       );
     const before = await where();
 
-    // Who and Kind side by side, the vendor across both, then From and To side by side.
     const [whoBox, kindBox, fromBox, toBox] = before;
     expect(whoBox!.y).toBeCloseTo(kindBox!.y, 0);
     expect(fromBox!.y).toBeCloseTo(toBox!.y, 0);
@@ -624,7 +586,6 @@ for (const width of [1280, 390]) {
     );
     await expectAccessible('the vendor list open');
 
-    // Words bring "Clear filters" under the filters, as any filter does, and the filters stay.
     await vendor.field.fill('hollis');
     expect((await where()).slice(0, others.length)).toEqual(before.slice(0, others.length));
   });

@@ -4,26 +4,16 @@ import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 import { marketScreenPath, marketSetupPath } from './helpers/marketScreens';
 import type { Locator } from '@playwright/test';
 
-/**
- * The centred marks are centred (E28/F04/S02).
- *
- * The calendar's month arrows were text glyphs whose 3x5px ink sat 2.25px below the middle of their
- * 28px buttons; the dot marking the market's current tab and page sat about 1.5px low against the
- * capitals of its label.
- */
-
-/** The dot's centre against the cap-height centre of the label it sits beside, in px. */
 async function dotOffset(dot: Locator): Promise<number> {
   return dot.evaluate((mark) => {
     const el = mark.parentElement!;
     const dot = mark.getBoundingClientRect();
     const style = getComputedStyle(el);
-    // The text's baseline: an empty inline-block's bottom edge sits on it.
-    const probe = document.createElement('span');
-    probe.style.display = 'inline-block';
-    el.insertBefore(probe, el.firstChild);
-    const baseline = probe.getBoundingClientRect().bottom;
-    probe.remove();
+    const baselineProbe = document.createElement('span');
+    baselineProbe.style.display = 'inline-block';
+    el.insertBefore(baselineProbe, el.firstChild);
+    const baseline = baselineProbe.getBoundingClientRect().bottom;
+    baselineProbe.remove();
     const ctx = document.createElement('canvas').getContext('2d')!;
     ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const cap = ctx.measureText('H').actualBoundingBoxAscent;
@@ -35,8 +25,6 @@ test('the current dot sits on the middle of its label, on the bar and on the pag
   authenticatedPage: page,
   request,
 }) => {
-  // An assigned market's current tab is Assignment and its current page Assignments, so both rows
-  // carry a dot on one screen.
   const seed = await seedAssignedMarket(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto(marketScreenPath(seed.marketId, 'assignments'));

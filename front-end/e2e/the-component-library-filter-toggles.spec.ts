@@ -3,15 +3,6 @@ import { test, expect } from './fixtures';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
 import { inTheWindow } from './helpers/phoneWindow';
 
-/**
- * The component library's `filter-toggles` entry (T200): `FilterToggles` on the fixture's counts, at
- * a desk and on a phone. Application statuses read their counts and choose one at a time; pressing
- * the chosen toggle again by keyboard lets it go, in every row, the focus staying put; the row wraps
- * and a label longer than the row wraps inside its toggle, so nothing scrolls sideways, and a
- * phone's toggle is a 44px target. What a view switch, a row with no All toggle and several phases
- * choose by a press, and a count of nothing, are `filterToggles.test.ts`'s.
- */
-
 const readOutOf = (toggles: Locator): Locator =>
   toggles.locator('xpath=ancestor::div[1]').getByTestId('read-out');
 const pressedIn = (toggles: Locator): Locator => toggles.getByRole('button', { pressed: true });
@@ -73,7 +64,6 @@ eachWindow('the filter toggles entry', (size) => {
     await press(approved);
     await expect(pressedIn(statuses)).toHaveText(['Approved 160']);
 
-    // Pressed again it lets go, back to the row's All toggle, which itself has nowhere to go.
     await press(approved);
     await expect(pressedIn(statuses)).toHaveText(['Any status 359']);
     await expect(readOutOf(statuses)).toHaveText('Showing: Any status, 359 applications');
@@ -100,7 +90,6 @@ eachWindow('the filter toggles entry', (size) => {
     );
   });
 
-  // A key press lands on the toggle in focus, so each kind of row keeps focus there as it lets go.
   test('by keyboard, a row with an All toggle lets go to it, focus staying put', async ({
     page,
   }) => {

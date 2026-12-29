@@ -16,12 +16,8 @@ import { withUser } from './helpers/withUser';
 import { MarketPage } from './pages/MarketPage';
 import { VendorPage } from './pages/VendorPage';
 
-/**
- * The app bar (T209): the way between an organizer's places, and in a market where its name stands.
- * Each test drives it as a person does, and asserts what they would see.
- */
-
 const DESK = { width: 1280, height: 800 };
+const NARROWEST_DESK_WIDTH_PX = 641;
 
 const bar = (page: Page) => page.getByTestId('app-bar');
 const accountButton = (page: Page) => page.getByTestId('app-bar-account-button');
@@ -197,7 +193,7 @@ test.describe('the bar on a desk', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText([draft.marketName]);
   });
 
-  for (const width of [1280, 1000, 641]) {
+  for (const width of [1280, 1000, NARROWEST_DESK_WIDTH_PX]) {
     test(`at ${width}px a 60-character name gives way only after the account's address, and no link does`, async ({
       browser,
       request,
@@ -286,7 +282,6 @@ test.describe('the bar on a desk', () => {
     await page.keyboard.press('ArrowDown');
     await expect(everywhereItem(page)).toBeFocused();
 
-    // The arrows go round rather than leaving the menu.
     await page.keyboard.press('ArrowDown');
     await expect(connectedAppsItem(page)).toBeFocused();
 
@@ -308,7 +303,6 @@ test.describe('the bar on a desk', () => {
     await accountButton(page).click();
     await expect(accountMenu(page)).toBeVisible();
 
-    // A control every Markets page draws: its search is drawn only past 12 markets (T223).
     const toggle = page.getByTestId('markets-phase-toggle-draft');
     await toggle.click();
     await expect(accountMenu(page)).toBeHidden();
@@ -340,10 +334,9 @@ test.describe('the bar on a desk', () => {
     expect(band?.height).toBe(44);
     expect(box!.x + box!.width).toBe(band!.x + band!.width - 16);
 
-    // At the narrowest desk layout the address gives way and nothing leaves the window.
-    await page.setViewportSize({ width: 641, height: 800 });
+    await page.setViewportSize({ width: NARROWEST_DESK_WIDTH_PX, height: 800 });
     const narrow = await accountButton(page).boundingBox();
-    expect(narrow!.x + narrow!.width).toBeLessThanOrEqual(641);
+    expect(narrow!.x + narrow!.width).toBeLessThanOrEqual(NARROWEST_DESK_WIDTH_PX);
     const organizations = await placeLink(page, 'Organizations').boundingBox();
     expect(organizations!.x + organizations!.width).toBeLessThanOrEqual(narrow!.x);
   });
@@ -353,7 +346,6 @@ test.describe('the bar on a desk', () => {
   }) => {
     await page.goto(marketScreenPath(marketId, 'stats'));
     await expect(page.getByTestId('market-frame').first()).toBeVisible();
-    // Remembered once the market has been read, which the frame does not wait for.
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem('lastMarketId')))
       .toBe(marketId);
@@ -366,7 +358,6 @@ test.describe('the bar on a desk', () => {
     expect(await page.evaluate(() => localStorage.getItem('lastMarketId'))).toBeNull();
     await expect(mainLinks(page)).toHaveCount(0);
 
-    // The server heard: the session is over.
     expect((await page.request.get('/api/check-session')).status()).toBe(401);
     await page.goto('/markets');
     await page.waitForURL(/\/login/);
@@ -437,7 +428,6 @@ test.describe('the bar on a phone', () => {
   const sheetEverywhere = (page: Page) =>
     sheet(page).getByRole('button', { name: 'Sign out everywhere' });
 
-  /** A box's edges against the window a person sees, whatever the page has scrolled to. */
   const inWindow = (locator: Locator) =>
     locator.evaluate((el) => {
       const box = el.getBoundingClientRect();
@@ -455,7 +445,6 @@ test.describe('the bar on a phone', () => {
     expect(right, `${what} ends inside the window`).toBeLessThanOrEqual(windowWidth);
   }
 
-  /** Drag the page sideways with a thumb, as nothing but a real gesture does on a phone. */
   async function thumbSideways(page: Page, distance: number): Promise<void> {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.synthesizeScrollGesture', {
@@ -594,7 +583,6 @@ test.describe('the bar on a phone', () => {
     }
     expect(await sidewaysOverflow(page)).toBe(0);
 
-    // It hangs from the bar, the window's whole width, over a scrim that starts under the bar.
     expect((await sheet(page).boundingBox())?.y).toBe(44);
     expect(await inWindow(sheet(page))).toEqual({ left: 0, right: 390, windowWidth: 390 });
     expect(await scrim(page).boundingBox()).toEqual({ x: 0, y: 44, width: 390, height: 800 });
@@ -673,7 +661,6 @@ test.describe('the bar on a phone', () => {
       expect(await part.evaluate((el) => el.closest('[inert]') !== null)).toBe(false);
     }
 
-    // The tab order holds the sheet and the button, and nothing behind them.
     const seen = new Set<string>();
     for (let press = 0; press < 10; press++) {
       await page.keyboard.press('Tab');
@@ -739,13 +726,11 @@ test.describe('the bar on a phone', () => {
     await page.waitForURL(/\/organizations$/);
     await expect(sheet(page)).toHaveCount(0);
 
-    // The place it is already in: nothing navigates, and the sheet closes all the same.
     await menuButton(page).tap();
     await sheetLink(page, 'Organizations').tap();
     await expect(sheet(page)).toHaveCount(0);
     await expect(menuButton(page)).toBeFocused();
 
-    // Nothing in the sheet moved the route.
     await menuButton(page).tap();
     await expect(sheet(page)).toBeVisible();
     await page.goBack();
@@ -818,7 +803,7 @@ test.describe('the bar on a phone', () => {
     await menuButton(page).tap();
     await expect(sheet(page)).toBeVisible();
 
-    await page.setViewportSize({ width: 641, height: 800 });
+    await page.setViewportSize({ width: NARROWEST_DESK_WIDTH_PX, height: 800 });
     await expect(sheet(page)).toHaveCount(0);
     await expect(scrim(page)).toHaveCount(0);
     await expect(menuButton(page)).toBeHidden();
@@ -833,8 +818,6 @@ test.describe('the bar on a phone', () => {
       await page.goto(marketScreenPath(marketId, 'setup'));
       await expect(page.getByTestId('market-frame').first()).toBeVisible();
       expect(await sidewaysOverflow(page)).toBeGreaterThan(0);
-      // The page scrolls, and does not widen the layout viewport and leave a thumb panning over it,
-      // which no sticky or fixed box could hold still in.
       expect(await page.evaluate(() => window.innerWidth)).toBe(390);
       await expectInsideTheWindow(menuButton(page), 'the menu button before scrolling');
 
@@ -892,10 +875,6 @@ test.describe('the bar on a floored screen in a narrow desk window', () => {
   });
 });
 
-/**
- * Who sees the bar: a known signed-in organizer gets all of it, on every route; nobody else gets more
- * than the logo.
- */
 const VIEWER = { email: 'e2e-bar-viewer@example.com', password: 'e2epassword123' };
 const SIZES = [
   { name: 'at a desk', phone: false, use: { viewport: DESK } },
@@ -989,7 +968,6 @@ for (const size of SIZES) {
     let marketSlug: string;
     let draftSlug: string;
 
-    /** A person's press: a thumb's on a phone. */
     const press = (locator: Locator) => (size.phone ? locator.tap() : locator.click());
     const logoLink = (page: Page) =>
       bar(page).getByRole('link', { name: 'Conventioner, Markets', exact: true });
@@ -1002,13 +980,11 @@ for (const size of SIZES) {
       await expect(bar(page).getByRole('button')).toHaveCount(0);
     }
 
-    /** Runs `then` with the places in sight, on a phone in the sheet the menu button opens. */
     async function withPlacesOpen(page: Page, then: () => Promise<void>): Promise<void> {
       if (size.phone) await press(menuButton(page));
       await then();
     }
 
-    /** Everything the bar holds for an organizer, its menu closed again as it was found. */
     async function expectFullBar(page: Page, email = TEST_USER.email): Promise<void> {
       await expect(logoLink(page)).toBeVisible();
       if (size.phone) {
@@ -1042,7 +1018,6 @@ for (const size of SIZES) {
       }
     }
 
-    /** Marks this document, so a later `expectSameDocument` says nothing reloaded it. */
     const markTheDocument = (page: Page) =>
       page.evaluate(() => {
         (window as unknown as { sameDocument: boolean }).sameDocument = true;
@@ -1055,7 +1030,6 @@ for (const size of SIZES) {
         'the page did not reload',
       ).toBe(true);
 
-    /** Answers the shell's probe only when the test says to, so it can act while it is in flight. */
     async function holdTheProbe(page: Page): Promise<(status: number) => Promise<void>> {
       let answer: (status: number) => void = () => {};
       const answered = new Promise<number>((resolve) => {
@@ -1085,7 +1059,6 @@ for (const size of SIZES) {
       );
       marketId = applying.marketId;
       marketSlug = applying.marketSlug;
-      // The seed leaves the owner's session on `request`.
       await grantMarketRole(request, marketId, VIEWER, 'viewer');
       const draft = await seedMarketWithVendors(
         request,
@@ -1112,18 +1085,12 @@ for (const size of SIZES) {
       }
     });
 
-    // The vendor page is the vendor's (T260): an organizer opening their own market's page reads it
-    // as a vendor would, with none of the organizer app's way about.
     test('signed in, the vendor page shows the logo alone', async ({ authenticatedPage: page }) => {
       await page.goto(vendorPagePath(marketSlug));
       await expect(page.locator('main')).not.toBeEmpty();
       await expectLogoAlone(page);
     });
 
-    /**
-     * The market page's bar (T469): the logo, and at the row's end one link to the vendor page, a
-     * thumb's target in a bar that stays one 44px row.
-     */
     async function expectTheVendorLink(page: Page, words: string): Promise<void> {
       await expect(bar(page).getByAltText('Conventioner', { exact: true })).toBeVisible();
       const vendorLink = bar(page).getByRole('link');
@@ -1188,10 +1155,6 @@ for (const size of SIZES) {
       });
     });
 
-    // A market's two addresses, its page and its vendor page, answer "Page not found" themselves for
-    // a slug naming no market and for a gated market, a draft's even to its own organizer (T469).
-    // That is no vendor's page, so the organizer keeps the full bar there, as at a deeper address,
-    // and the market page's bar has no vendor link.
     test("signed in, a market's Page not found and a draft's pages keep the full bar", async ({
       authenticatedPage: page,
     }) => {
@@ -1272,8 +1235,6 @@ for (const size of SIZES) {
         await expectSameDocument(page);
       });
 
-      // The bar stands before the probe has answered, so a person can sign out under it. That answer
-      // is about a session already over: it brings back neither the bar nor a note of a session ended.
       test(`signing out with the probe in flight, its later ${status} changes nothing`, async ({
         pageSignedInByTheForm: page,
       }) => {
@@ -1324,8 +1285,6 @@ for (const size of SIZES) {
     test('a stale stored user on Page not found shows the full bar, and its links lead to sign-in', async ({
       pageSignedInByTheForm: page,
     }) => {
-      // A read still in flight when the cookies go answers 401, which ends the session in the
-      // browser too, and then the stored user this test is about is gone.
       await page.waitForLoadState('networkidle');
       await page.context().clearCookies();
       await page.goto('/no/such/page');
@@ -1343,7 +1302,6 @@ for (const size of SIZES) {
         await route.continue();
       });
 
-      /** The bar as a person reads it, with the one thing that differs, whose it is, taken out. */
       const readTheBar = async (email: string, siteAdmin: boolean) => {
         await page.goto(marketScreenPath(marketId, 'stats'));
         await expect(marketTitle(page)).toBeVisible();
@@ -1396,7 +1354,6 @@ for (const size of SIZES) {
       await signOutFromTheBar(other);
       await other.waitForURL(/\/login$/);
 
-      // This tab made no navigation, and it does not go on naming an account that has gone.
       await expectLogoAlone(page);
       await expect(page.getByTestId('app-bar-sheet')).toHaveCount(0);
       await expect(page.locator('main')).not.toHaveAttribute('inert');
@@ -1431,7 +1388,6 @@ for (const size of SIZES) {
       await page.waitForURL(/\/markets$/);
     });
 
-    // The probe follows the route, not the window, so the phone would repeat the desk.
     if (!size.phone) {
       test('the shell makes no session probe on a public page, signed in or out', async ({
         page,
@@ -1461,7 +1417,6 @@ for (const size of SIZES) {
         probes = 0;
         await visit(['/reset-password-request', marketPagePath(marketSlug), '/no/such/page']);
 
-        // That the count can move at all: an organizer's page does probe.
         await page.goto('/markets');
         await expect.poll(() => probes).toBe(1);
       });
@@ -1469,8 +1424,6 @@ for (const size of SIZES) {
   });
 }
 
-// Where signing in lands follows the address alone, never the window, so it runs at the desk; a
-// phone's sign-in is walked by every phone test that signs in through the page.
 test.describe('where signing in lands', () => {
   test.use({ viewport: DESK });
 
@@ -1490,7 +1443,6 @@ test.describe('where signing in lands', () => {
   test('by a code, on Markets', async ({ page }) => {
     const login = new LoginPage(page);
     await login.goto();
-    // No email leaves the stack: the code is asked for as usual, and set where the server keeps it.
     await page.route('**/request-otp', (route) =>
       route.fulfill({
         status: 200,

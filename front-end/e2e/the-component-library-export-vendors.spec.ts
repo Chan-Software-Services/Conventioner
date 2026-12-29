@@ -5,31 +5,18 @@ import { inTheWindow } from './helpers/phoneWindow';
 import { settle } from './helpers/settle';
 import { VendorExportDialog } from './pages/VendorExportDialog';
 
-/**
- * The component library's `export-vendors` entry (T200, T217): the product's own form, mounted on the
- * fixture's market of 43 columns and six answer filters, at a desk and on a phone, so what is
- * critiqued there is what ships. A column is found and added and one moved up by its button, an
- * answer filters, each filter narrows the file, and the tray stays in view while the body scrolls.
- * Nothing asks the server. A remove, a drag and the dialog's size at a desk are the export dialogs'
- * own specs' (`the-export-dialogs-*.spec.ts`), on the product's page.
- *
- * The counts are the fixture's: 359 vendors, 181 who sell stickers, 110 open and 62 of those.
- */
+const BROAD_DIALOG_PX = 60 * 16;
+const DIALOG_GUTTER_PX = 16;
 const STICKERS = 181;
 const OPEN = 110;
 const REJECTED = 64;
 const OPEN_WITH_STICKERS = 62;
-/** Seated on the first date: 31 in the North Wing, the rest in the South. */
 const FIRST_DATE = '2024-04-22';
-/** The longest column's label, so a row shows what the list does with one. */
 const LONGEST =
   'I understand that a vendor who does not come, without telling the team, will not be refunded, and may not be offered a table at a later fair.';
 const LONGEST_ID = 'answer:i_understand_that_a_vendor_who_does_not';
-/** Someone whose chosen name is the first part of their full one. */
 const CHOSEN = { name: 'Angela', full: 'Angela Lee' };
-/** Someone whose answer begins with a formula's lead. */
 const WITH_A_HANDLE = { email: 'mary.li13@example.com', twitter: "'@examplemaryli13" };
-/** The question with 228 answers. */
 const WORK = 'what_kinds_of_work_will_you_sell';
 const ANSWER_FILTERS = [
   WORK,
@@ -41,11 +28,9 @@ const ANSWER_FILTERS = [
 ];
 const GROUPS = ['vendor', 'answers', 'assignment', 'payment', 'discord'] as const;
 
-/** What the entry's panel reads out of a download. */
 const readOut = (page: Page) =>
   page.getByRole('region', { name: 'Open it' }).getByTestId('read-out');
 
-/** The bottom of a thing is inside the window, and its top. */
 async function expectInView(page: Page, thing: Locator, what: string) {
   await settle(page);
   const box = (await thing.boundingBox())!;
@@ -64,12 +49,10 @@ eachWindow('the export-vendors entry', (size) => {
     return dialog;
   }
 
-  /** On a phone the tray is folded to its summary line; a test reading it opens it first. */
   async function openTray(dialog: VendorExportDialog) {
     if (size.phone) await press(dialog.cartToggle);
   }
 
-  /** The filters are folded every time it opens; a test using one unfolds them first. */
   async function openFilters(dialog: VendorExportDialog) {
     await press(dialog.filtersToggle);
     await expect(dialog.filters).toBeVisible();
@@ -118,10 +101,9 @@ eachWindow('the export-vendors entry', (size) => {
 
     const box = (await dialog.window.boundingBox())!;
     const viewport = page.viewportSize()!;
-    // 60rem and 80% of the window at a desk; a phone's window less its gutter.
-    expect(box.width).toBe(size.phone ? viewport.width - 32 : 960);
+    expect(box.width).toBe(size.phone ? viewport.width - 2 * DIALOG_GUTTER_PX : BROAD_DIALOG_PX);
     expect(box.height).toBeLessThanOrEqual(
-      size.phone ? viewport.height - 32 : viewport.height * 0.8,
+      size.phone ? viewport.height - 2 * DIALOG_GUTTER_PX : viewport.height * 0.8,
     );
     await expectInside(dialog.window, 'the dialog');
 
@@ -201,14 +183,12 @@ eachWindow('the export-vendors entry', (size) => {
     await expect(dialog.summary).toHaveText('359 vendors, 4 columns');
     await expect(dialog.previewRows.first().getByRole('cell').last()).toHaveText('$0.00');
 
-    // Enter only looks: it never downloads what the person was looking through.
     await find.press('Enter');
     await expect(dialog.window).toBeVisible();
 
     await find.fill('zzz');
     await expect(dialog.columnsNone).toHaveText('Nothing matches "zzz".');
 
-    // Unticking takes it out again.
     await find.fill('amount owed');
     await press(dialog.column('owed'));
     await expect(dialog.orderLabels).toHaveText(['Name', 'Email', 'Status']);
@@ -241,7 +221,6 @@ eachWindow('the export-vendors entry', (size) => {
     ]);
     await expect(up('status')).toBeFocused();
 
-    // At the top its up is disabled, so the focus goes to its down rather than the page.
     await page.keyboard.press('Enter');
     await expect(dialog.orderLabels).toHaveText(['Status', 'Name', 'Email']);
     await expect(down('status')).toBeFocused();
@@ -287,7 +266,6 @@ eachWindow('the export-vendors entry', (size) => {
     await expect(dialog.filtersSummary).toContainText('Stickers');
     await expect(dialog.previewRows.nth(1)).toContainText('Philip Lopez');
 
-    // With the status: both must hold.
     await press(dialog.status('open'));
     await expect(dialog.summary).toHaveText(`${OPEN_WITH_STICKERS} vendors, 3 columns`);
 
@@ -305,7 +283,6 @@ eachWindow('the export-vendors entry', (size) => {
 
     await dialog.search.fill('LOPEZ');
     await vendors(5);
-    // By the name they chose or their address, as the Vendors page's search finds them.
     await dialog.search.fill(CHOSEN.name);
     await vendors(1);
     await dialog.search.fill(CHOSEN.full);
@@ -339,7 +316,6 @@ eachWindow('the export-vendors entry', (size) => {
     await vendors(40);
     await dialog.payment.selectOption('');
 
-    // The assignment's selects come as the product's do: only once they would mean something.
     await expect(select('date')).toHaveCount(0);
     await dialog.placed.selectOption('unplaced');
     await expect(select('section')).toHaveCount(0);
@@ -371,7 +347,6 @@ eachWindow('the export-vendors entry', (size) => {
       ['Still owed', 'stillOwed'],
       ['Discord state', 'discordState'],
       ['Discord username', 'discordUsername'],
-      // The built-in business name's column, a vendor's, which the file's column maps to (T502).
       ['Business name', 'businessName'],
     ] as const) {
       await dialog.columnsFind.fill(words);
@@ -478,7 +453,6 @@ eachWindow('the export-vendors entry', (size) => {
     await expect(toggle).toHaveText('Hide the file');
     await expectLaidOut(page, size, 'the tray open on a phone');
 
-    // The bar keeps its place under the thumb, and no row shows beneath it as the tray scrolls.
     await dialog.tray.evaluate((el) => (el.scrollTop = 40));
     await settle(page);
     const bar = (await page.getByTestId('vendor-export-cart-bar').boundingBox())!;
@@ -514,8 +488,6 @@ eachWindow('the export-vendors entry', (size) => {
 test.describe('a long list opened on a short window', () => {
   test.use({ viewport: { width: 844, height: 390 } });
 
-  // The list lies past the foot of a body 137px tall, and the frame around that body holds it
-  // whole: nothing overflows the frame, so bringing the list into view leaves the title where it is.
   test("leaves the dialog's frame and its title where they were", async ({ page }) => {
     await openEntry(page, 'export-vendors');
     await page.getByTestId('library-export-open').click();
@@ -543,8 +515,6 @@ test.describe('a long list opened on a short window', () => {
 test.describe("an answer's list at the foot of a short body", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  // Fourteen of these long answers make the picker taller than the body, its top above and its foot
-  // below, where moving the picker as one moves nothing and the list stays under the cart.
   test('shows the field and the first answer, however many chips it holds', async ({ page }) => {
     await openEntry(page, 'export-vendors');
     await page.getByTestId('library-export-open').click();
@@ -560,8 +530,6 @@ test.describe("an answer's list at the foot of a short body", () => {
     await expect(dialog.answer(`${WORK}-chip`)).toHaveCount(14);
     const first = dialog.answer(`${WORK}-option`).first();
 
-    // A first opening moves its new active row into view. Opened again, that row is already the
-    // active one, so only the picker's own move can show the list.
     for (const opening of ['opened', 'opened again']) {
       await input.press('Escape');
       await dialog.search.focus();

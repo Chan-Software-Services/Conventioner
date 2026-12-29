@@ -5,14 +5,6 @@ import { savePlan } from './helpers/savePlan';
 import { MarketsPage } from './pages/MarketsPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
 
-/**
- * The Markets and Organizations lists read cleanly (bug 14, and items 8 and 9 of bug 43;
- * E26/F10/S01).
- *
- * A name longer than its column wrapped, so its card stood taller than its neighbours; a market on
- * two Saturdays read "Oct 3-10, 2026", eight days by the look of it; and Manage was solid black on
- * one list and outlined on the other.
- */
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const PLAN = {
@@ -52,7 +44,6 @@ test('a market on two separate days names both, and its name keeps to one line',
   await expect(card).toContainText('Oct 3 and 10, 2026');
   const name = card.getByTestId('market-card-name');
   expect(await lineCount(name)).toBe(1);
-  // Shortened where it must be, never lost: the whole name is its hover text.
   await expect(name).toHaveAttribute('title', long);
 });
 
@@ -61,8 +52,6 @@ test('an organization name keeps to one line, and Manage is one button on both l
   request,
 }) => {
   const market = await seedPhaseMarket(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
-  // A short name beside the long one, found by the stamp they share, so the cards compared are
-  // these two whatever else the account holds: past 50 a new card is past the first page.
   const stamp = String(Date.now());
   const orgName = `Pier Collective Society of Independent Makers ${stamp}`;
   for (const name of [orgName, `Pier ${stamp}`]) {

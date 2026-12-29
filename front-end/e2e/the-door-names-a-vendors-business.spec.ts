@@ -14,34 +14,18 @@ import { seedMarketDayMap } from './helpers/seedMarketDayMap';
 import { seedPublishedMarketWithAssignments } from './helpers/seeds';
 import { calendarToday } from './helpers/vendorSignIn';
 
-/**
- * The door names a vendor's business (T502).
- *
- * An organizer at the door finds a vendor by the name on their name tag, and for some that is a
- * business name. Attendance shows the built-in business name as a second, smaller, muted line under
- * the vendor's name: in their row, in their drawer's head and on the printed roster, and its list
- * search and its map search find them by it. A vendor who gave none has the row they had, with no
- * empty line, and the map's tables still name the person.
- *
- * It reads Attendance by its test ids and not through `AttendanceStatusPage`, which another change
- * to the door's words is rewriting beside this one.
- */
 const TODAY = calendarToday();
 const BUSINESS_NAME = 'essential_business_name';
 const FULL_NAME = 'essential_full_name';
 const PAPER_AND_PINE = 'Paper & Pine';
-/** The longest a row is asked to hold: a 60-character name over an 80-character business name. */
 const LONG_NAME = 'Maximiliana Featherstonehaugh-Abernathy of Lower Wintercombe';
 const LONG_BUSINESS =
   'Featherstonehaugh & Abernathy Hand-bound Notebooks, Letterpress and Paper Goods.';
 
 interface Door {
   marketId: string;
-  /** Trades as Paper & Pine. */
   trades: string;
-  /** Gave no business name. */
   plain: string;
-  /** The long name and the long business name: expected, checked in, and checked out. */
   long: string;
   longIn: string;
   longOut: string;
@@ -52,7 +36,6 @@ async function ok(response: Promise<{ ok(): boolean; text(): Promise<string> }>,
   expect(res.ok(), `${what}: ${await res.text()}`).toBeTruthy();
 }
 
-/** A market on its day, today: five vendors seated, three of them under the longest names. */
 async function seedTheDoor(request: APIRequestContext): Promise<Door> {
   const at = Date.now();
   const vendor = (who: string) => `business-${who}-${at}@example.com`;
@@ -104,7 +87,6 @@ async function openTheDoor(page: Page, marketId: string, query = ''): Promise<vo
   await expect(page.getByTestId('attendance-summary')).toBeVisible();
 }
 
-/** The layout sweep's gating findings on the page as it stands: none. */
 async function expectNoLayoutFault(page: Page, what: string): Promise<void> {
   const width = page.viewportSize()!.width;
   const findings = await page.evaluate(detectLayout, {
@@ -118,7 +100,6 @@ async function expectNoLayoutFault(page: Page, what: string): Promise<void> {
   ).toEqual([]);
 }
 
-/** A row scrolled to the window's middle, so the whole of it is in view. */
 const toTheMiddle = (row: Locator) =>
   row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
 
@@ -128,10 +109,6 @@ const bottomOf = async (locator: Locator) => {
   return box.y + box.height;
 };
 
-/**
- * How much taller a line is than one line of its own type: nothing, for a line that never wraps.
- * Measured against a copy of it holding one letter, so no line height is written here.
- */
 const pastOneLine = (line: Locator) =>
   line.evaluate((el) => {
     const one = el.cloneNode(false) as HTMLElement;
@@ -143,7 +120,6 @@ const pastOneLine = (line: Locator) =>
     return Math.round(extra);
   });
 
-/** How a line of the identity is drawn: its size, its ink, and whether it reads as a link. */
 const drawn = (line: Locator) =>
   line.evaluate((el) => {
     const style = getComputedStyle(el);
@@ -168,7 +144,6 @@ for (const size of PHONE_AND_DESK) {
       await openTheDoor(page, door.marketId);
       await expect(rows(page)).toHaveCount(5);
 
-      // The row: the name, the business name, the address, top to bottom.
       const row = rowOf(page, door.trades);
       await toTheMiddle(row);
       const name = row.getByTestId('vendor-identity-name');
@@ -178,22 +153,18 @@ for (const size of PHONE_AND_DESK) {
       await expect(business).toHaveAttribute('title', PAPER_AND_PINE);
       expect(await bottomOf(name)).toBeLessThanOrEqual((await boxOf(business)).y + 0.5);
       expect(await bottomOf(business)).toBeLessThanOrEqual((await boxOf(address)).y + 0.5);
-      // Small and muted as the address is, on one line, and only the name reads as a link.
       const quiet = await drawn(address);
       expect(await drawn(business)).toEqual({ size: '12px', ink: quiet.ink, underlined: false });
       expect((await drawn(name)).underlined).toBe(true);
       expect((await drawn(name)).ink).not.toBe(quiet.ink);
       expect(await pastOneLine(business), 'one line').toBe(0);
 
-      // A vendor with none has no such line, and a shorter row for it.
       await expect(businessOf(page, door.plain)).toHaveCount(0);
       await expect(
         rowOf(page, door.plain).locator('[data-testid="vendor-identity"] > *'),
       ).toHaveCount(2);
       expect((await boxOf(rowOf(page, door.plain))).height).toBeLessThan((await boxOf(row)).height);
 
-      // A long business name asks the row for no room: it is cut, and the row's one button stays
-      // beside the vendor, as it is beside a vendor with none.
       for (const email of [door.long, door.plain]) {
         await toTheMiddle(rowOf(page, email));
         const button = await boxOf(rowOf(page, email).getByTestId('attendance-check-in'));
@@ -212,7 +183,6 @@ for (const size of PHONE_AND_DESK) {
       await expectNoLayoutFault(page, 'the door');
       await expectAccessible('the door, with business names');
 
-      // The list's search finds them by a part of it, in any case.
       const search = page.getByTestId('attendance-search');
       for (const words of ['pine', 'PAPER &']) {
         await search.fill(words);
@@ -222,7 +192,6 @@ for (const size of PHONE_AND_DESK) {
       await search.fill('');
       await expect(rows(page)).toHaveCount(5);
 
-      // Their drawer's head: the business name under the title and before the address.
       const drawer = page.getByTestId('vendors-detail-panel');
       const drawerBusiness = page.getByTestId('vendors-detail-business');
       await toTheMiddle(row);
@@ -241,7 +210,6 @@ for (const size of PHONE_AND_DESK) {
       await page.getByTestId('vendors-detail-close').click();
       await expect(drawer).toHaveAttribute('aria-hidden', 'true');
 
-      // A long one, which the row cuts, is whole in the head: it wraps inside it, cut nowhere.
       await toTheMiddle(rowOf(page, door.long));
       await press(rowOf(page, door.long).getByTestId('attendance-vendor'));
       await expect(page.getByTestId('vendors-detail-email')).toHaveText(door.long);
@@ -260,7 +228,6 @@ for (const size of PHONE_AND_DESK) {
       await page.getByTestId('vendors-detail-close').click();
       await expect(drawer).toHaveAttribute('aria-hidden', 'true');
 
-      // A vendor with none has none in the head either.
       await toTheMiddle(rowOf(page, door.plain));
       await press(rowOf(page, door.plain).getByTestId('attendance-vendor'));
       await expect(page.getByTestId('vendors-detail-email')).toHaveText(door.plain);
@@ -268,7 +235,6 @@ for (const size of PHONE_AND_DESK) {
       await page.getByTestId('vendors-detail-close').click();
       await expect(drawer).toHaveAttribute('aria-hidden', 'true');
 
-      // On paper: under the name, whole, and nothing for a vendor with none.
       await page.emulateMedia({ media: 'print' });
       const printed = (email: string) =>
         page.locator(`[data-testid="attendance-print-row"][data-vendor="${email}"]`);
@@ -309,7 +275,6 @@ test.describe('on the narrowest phone', () => {
     await openTheDoor(page, door.marketId);
     await expect(rows(page)).toHaveCount(5);
 
-    // Each state of the row: its one button, its table, its chips and their "Undo?".
     const states = [
       { email: door.long, parts: ['attendance-check-in', 'attendance-row-status'] },
       {
@@ -349,7 +314,6 @@ test.describe('on the narrowest phone', () => {
           bottom: true,
         });
       }
-      // The business name is one line, cut, with its whole text in its title.
       const business = businessOf(page, email);
       await expect(business).toHaveAttribute('title', LONG_BUSINESS);
       expect(await pastOneLine(business), 'one line').toBe(0);
@@ -372,8 +336,6 @@ test("the map's search finds a vendor by their business name and says it, and th
   const seeded = await seedMarketDayMap(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   const [wren] = seeded.vendors;
   setApplicationAnswer(seeded.marketId, wren!.email, BUSINESS_NAME, PAPER_AND_PINE);
-  // On the day it seeded, so a run past midnight does not open the map on the seed's next day,
-  // where Wren sits at another table.
   await openTheDoor(page, seeded.marketId, `?view=map&date=${seeded.today}`);
   const map = page.getByTestId('attendance-map');
   await expect(map.getByTestId('layout-map')).toBeVisible();
@@ -385,13 +347,11 @@ test("the map's search finds a vendor by their business name and says it, and th
     await expect(options).toHaveCount(1);
     await expect(options).toHaveAttribute('data-value', wren!.email);
   }
-  // Named as their row names them, and saying why they were found before where they sit.
   await expect(options).toContainText(wren!.preferredName);
   await expect(options).toContainText(
     new RegExp(`${PAPER_AND_PINE}, Table ${wren!.today.tableCode}`),
   );
 
-  // The map names the person on their table, and the business name nowhere.
   await expect(
     map.getByRole('button', {
       name: new RegExp(`^${wren!.today.tableCode}, .*${wren!.preferredName}`),
@@ -399,7 +359,6 @@ test("the map's search finds a vendor by their business name and says it, and th
   ).toHaveCount(1);
   await expect(map).not.toContainText(PAPER_AND_PINE);
 
-  // Picked, their drawer opens with it in its head.
   await options.click();
   await expect(page.getByTestId('vendors-detail-panel')).toHaveAttribute('aria-hidden', 'false');
   await expect(page.getByTestId('vendors-detail-email')).toHaveText(wren!.email);

@@ -3,25 +3,13 @@ import { test, expect } from './fixtures';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
 import { inTheWindow } from './helpers/phoneWindow';
 
-/**
- * The component library's `day-map` entry (T422): `DayMap` on the fixture's market day, Upper
- * Hall and Lower Hall with their seats dealt from seed 422, at a desk and on a phone. Each table is
- * drawn filled, checked out in the darker out shade (T501), outlined or free, a shared table is
- * two halves each pressed on its own, a press is read out, the location switch opens Lower Hall
- * with its turned stage, a search's mark outlines one half, and the map zooms by its buttons and, at a desk, by Ctrl and the wheel. Filling a box
- * of its own, as the public map's hall draws it (T465), the map takes the box whole, and the
- * caller's legend and the zoom stand over its bottom corners, or in a row under it in a narrow box.
- */
-
 const readOutsOf = (panel: Locator): Locator => panel.getByTestId('read-out');
 
-/** The fill a table's top, or a half's shape, is painted. */
 const fillOf = (shape: Locator) => shape.evaluate((element) => getComputedStyle(element).fill);
 
 const viewWidth = (map: Locator) =>
   map.evaluate((svg) => Number(svg.getAttribute('viewBox')!.split(' ')[2]));
 
-/** Gold row 3: shared, its left half here (Nettle Knits) and its right expected (Kelp Candles). */
 const GOLD_3 = 'Gold row 3, Standard 6 ft';
 
 eachWindow('the day map entry', (size) => {
@@ -48,7 +36,6 @@ eachWindow('the day map entry', (size) => {
     const door = page.getByTestId('library-day-map-door');
     const map = door.getByTestId('layout-map');
     await expect(map).toHaveAccessibleName('Upper Hall layout, 49 tables');
-    // Attendance's three states in its words, and the free table (T501).
     await expect(door.getByTestId('day-map-legend-item')).toHaveText([
       'Checked in',
       'Checked out',
@@ -56,8 +43,6 @@ eachWindow('the day map entry', (size) => {
       'No vendor',
     ]);
 
-    // Filled in Silver aisle's tint, checked out in its darker out shade, outlined white, free on
-    // the floor with a dashed edge.
     const here = map.getByRole('button', { name: 'Silver aisle 5, Standard 6 ft, Oakmoss Soaps' });
     expect(await fillOf(here.getByTestId('layout-table-top'))).toBe('rgb(220, 233, 238)');
     const gone = map.getByRole('button', {
@@ -82,7 +67,6 @@ eachWindow('the day map entry', (size) => {
     await expect(door.getByTestId('layout-map-read')).toHaveCount(1);
     await press(left);
     await expect(readOutsOf(door).nth(1)).toHaveText(`Pressed: ${GOLD_3}, left half, Nettle Knits`);
-    // Gold row 1's left half is free: drawn, and no button.
     const goldOne = map.locator('[data-table-id="sec-gold-1"]');
     await expect(goldOne.getByRole('button')).toHaveCount(1);
     await expect(goldOne.locator('[data-half]')).toHaveCount(2);
@@ -102,8 +86,6 @@ eachWindow('the day map entry', (size) => {
       `Pressed: ${GOLD_3}, right half, Kelp Candles`,
     );
 
-    // The map is one Tab stop: from a half, Tab and Shift+Tab leave it, never stopping on a shared
-    // table around its halves or on a free half, neither a button (T422 ticket 11's focus sweep).
     const inTheMap = () =>
       page.evaluate(
         () => !!document.activeElement?.closest('[data-testid="library-day-map-door"] svg'),
@@ -152,7 +134,6 @@ eachWindow('the day map entry', (size) => {
     const map = publicDay.getByTestId('layout-map');
     await expect(publicDay.getByTestId('day-map-legend-item')).toHaveText(['Taken', 'Free']);
     const whole = await viewWidth(map);
-    // On the map's bottom-right corner where the box is wide, under it where it is a phone's.
     const frame = (await map.boundingBox())!;
     const zoom = (await publicDay.getByTestId('day-map-zoom').boundingBox())!;
     if (size.phone) expect(zoom.y).toBeGreaterThanOrEqual(frame.y + frame.height);
@@ -214,7 +195,6 @@ eachWindow('the day map entry', (size) => {
     expect(box.width).toBeLessThanOrEqual(390);
     const frame = (await phone.getByTestId('layout-map').boundingBox())!;
     expect(frame.width).toBeLessThanOrEqual(box.width);
-    // In a box this narrow the zoom stands under the map, covering none of it.
     const zoom = (await phone.getByTestId('day-map-zoom').boundingBox())!;
     expect(zoom.y).toBeGreaterThanOrEqual(frame.y + frame.height);
     await press(phone.getByRole('button', { name: `${GOLD_3}, left half, Nettle Knits` }));
@@ -228,7 +208,6 @@ eachWindow('the day map entry', (size) => {
     for (const testid of ['library-day-map-fills', 'library-day-map-fills-phone']) {
       const panel = page.getByTestId(testid);
       await panel.scrollIntoViewIfNeeded();
-      // The caller draws the choice of hall and the legend: the map draws neither.
       await expect(panel.getByTestId('day-map-locations')).toHaveCount(0);
       await expect(panel.getByTestId('day-map-legend')).toHaveCount(0);
       const legend = panel.getByRole('list', { name: 'Legend' });
@@ -240,7 +219,6 @@ eachWindow('the day map entry', (size) => {
       const zoom = (await panel.getByTestId('day-map-zoom').boundingBox())!;
       const inset = 12;
       if (box.width >= 480) {
-        // The map takes the box whole, the legend and the zoom over its bottom corners.
         expect(map.height, testid).toBeCloseTo(box.height, 0);
         expect(map.width, testid).toBeCloseTo(box.width, 0);
         expect(key.x - map.x, testid).toBeCloseTo(inset, 0);
@@ -249,7 +227,6 @@ eachWindow('the day map entry', (size) => {
         expect(map.y + map.height - (zoom.y + zoom.height), testid).toBeCloseTo(inset, 0);
         expect(key.x + key.width, testid).toBeLessThan(zoom.x);
       } else {
-        // The map takes the box less one row under it, the legend at its start, the zoom at its end.
         expect(map.width, testid).toBeCloseTo(box.width, 0);
         expect(key.y, testid).toBeGreaterThanOrEqual(map.y + map.height);
         expect(zoom.y, testid).toBeGreaterThanOrEqual(map.y + map.height);

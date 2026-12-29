@@ -6,15 +6,6 @@ import { placeInOrganization } from './helpers/grantMarketRole';
 import { withUser } from './helpers/withUser';
 import { ManageMarketPage } from './pages/ManageMarketPage';
 
-/**
- * The organization's default table, copied into each new market (E39/F02/S01).
- *
- * An admin of the organization raises "Check vendors in" to Admin in Manage organization, after a
- * confirmation saying it reaches only markets created from now on. A market the owner creates
- * afterwards starts with that row at Admin, marked as copied; the market created before keeps
- * Editor until its owner copies the organization's defaults again. A member reads the default and
- * changes nothing. The rows open in a dialog over Manage organization (T217).
- */
 test.use({ viewport: { width: 1440, height: 900 } });
 test.describe.configure({ mode: 'serial' });
 
@@ -44,7 +35,6 @@ test.beforeAll(async ({ request }) => {
   orgId = organizations.find((org) => org.name === ORG_NAME)!.id;
   await placeInOrganization(request, orgId, ADMIN, 'admin');
   await placeInOrganization(request, orgId, MEMBER, 'member');
-  // The market created before the default changes.
   await ok(
     await request.post(`${BACKEND_URL}/markets`, {
       data: {
@@ -105,7 +95,6 @@ test("an organization admin raises check-in to Admin for the organization's new 
       `Set for this organization by ${ADMIN.email}`,
     );
 
-    // Listed in the dialog, and in the organization's History: who, when, before and after.
     const change = orgs.defaultChanges.first();
     await expect(change).toContainText('Check vendors in');
     await expect(change).toContainText('Editor to Admin');
@@ -130,7 +119,6 @@ test('a member reads the default and changes nothing', async ({ browser }) => {
     await expect(orgs.defaultChanges.first()).toContainText('Editor to Admin');
     await expect(orgs.defaultsWindow.locator('footer')).toHaveCount(0);
 
-    // With no control to focus, the keys scroll the body.
     await expect(orgs.defaultsBody).toBeFocused();
     const scrollTop = () => orgs.defaultsBody.evaluate((box) => box.scrollTop);
     await page.keyboard.press('ArrowDown');
@@ -140,7 +128,6 @@ test('a member reads the default and changes nothing', async ({ browser }) => {
 
 test('a member opens it a second time where the first opened', async ({ browser }) => {
   await withUser(browser, MEMBER.email, MEMBER.password, async (page) => {
-    // More changes than a page of them, so that the dialog draws their box with more to come.
     await page.route(`**/organizations/${orgId}/default-permission-history`, (route) =>
       route.fulfill({
         json: {
@@ -243,7 +230,6 @@ test.describe('a section, and a dialog over Manage organization', () => {
       true,
     );
 
-    // Its title and its foot stay as the body scrolls beneath them.
     const title = orgs.defaultsWindow.getByRole('heading', {
       name: 'Default permissions for new markets',
     });
@@ -267,7 +253,6 @@ test.describe('a section, and a dialog over Manage organization', () => {
     for (const close of [
       () => page.keyboard.press('Escape'),
       () => page.getByTestId('manage-org-permission-confirm-cancel-button').click(),
-      // Its corner, where no window lies over it.
       () =>
         page
           .getByTestId('manage-org-permission-confirm-background')
@@ -275,7 +260,6 @@ test.describe('a section, and a dialog over Manage organization', () => {
     ]) {
       await orgs.chooseDefault('check-in', other);
       await expect(orgs.defaultConfirm).toBeVisible();
-      // Above the dialog that asked, and taking the press there.
       const box = (await orgs.defaultConfirm.boundingBox())!;
       expect(
         await page.evaluate(
@@ -348,7 +332,6 @@ test.describe('a section, and a dialog over Manage organization', () => {
     });
   }
 
-  // Last, since it takes the row the older tests set back.
   test('a reset asks first, saying what it reaches, and leaves focus inside the dialog', async ({
     authenticatedPage: page,
   }) => {
@@ -375,7 +358,6 @@ test.describe('a section, and a dialog over Manage organization', () => {
     await expect(orgs.defaultSelect('check-in')).toHaveValue('editor');
     await expect(orgs.defaultsSummary).toContainText('Every row is at its built-in default.');
     await expect(orgs.defaultsReset).toBeDisabled();
-    // Not on <body>: the disabled button cannot take focus back, so the dialog's first control does.
     await expect(orgs.defaultsWindow).toBeVisible();
     await expect(orgs.defaultSelects.first()).toBeFocused();
 

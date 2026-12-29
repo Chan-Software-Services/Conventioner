@@ -3,18 +3,11 @@ import { test, expect } from './fixtures';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
 import { inTheWindow } from './helpers/phoneWindow';
 
-/**
- * The component library's `layout-map` entry (T257): `LayoutMap` on a fixture hall of four
- * sections and 49 tables, at a desk and on a phone. Read mode names the map and its tables and
- * reads out a press; edit mode outlines the selection and draws a guide; print is a picture with
- * no stop; at 10% and at 800% an edge and a name hold their size on the screen, and a number holds
- * its size or is left out; nine sections wrap the palette; and 400 tables pan.
- */
+const SIX_FOOT_TABLE_MM = 1830;
+const PX_PER_MM = 1 / 25;
 
 const readOutsOf = (map: Locator): Locator => map.locator('xpath=..').getByTestId('read-out');
 
-/** The edge drawn round a table's top: how much wider its box on the screen is than the top
- *  itself, whose corners the drawing's own matrix places. */
 async function edgeOf(table: Locator): Promise<number> {
   const top = table.getByTestId('layout-table-top');
   const across = await top.evaluate((rect) => {
@@ -92,9 +85,8 @@ eachWindow('the layout map entry', (size) => {
 
     await press(page.getByTestId('library-map-zoom-100'));
     await expect(readOutsOf(frame).nth(1)).toHaveText('Zoom: 100%');
-    // A 6 ft table at 1 px to 25 mm.
     const top = (await table.getByTestId('layout-table-top').boundingBox())!;
-    expect(top.width).toBeCloseTo(1830 * 0.04 + 1.5, 0);
+    expect(top.width).toBeCloseTo(SIX_FOOT_TABLE_MM * PX_PER_MM + 1.5, 0);
     expect(await edgeOf(table)).toBeCloseTo(1.5, 0);
     expect(await numberHeight(table)).toBeCloseTo(14, 1);
 
@@ -106,7 +98,6 @@ eachWindow('the layout map entry', (size) => {
     await press(page.getByTestId('library-map-zoom-10'));
     await expect(readOutsOf(frame).nth(1)).toHaveText('Zoom: 10%');
     expect(await edgeOf(table)).toBeCloseTo(1.5, 0);
-    // A table 7 px wide carries no number; the names stay, at their size.
     await expect(frame.getByTestId('layout-table-number')).toHaveCount(0);
     await expect(frame.getByTestId('layout-table')).toHaveCount(49);
     expect(await pillHeight()).toBeCloseTo(22 + 1.5, 0);
@@ -141,7 +132,6 @@ eachWindow('the layout map entry', (size) => {
       /^Panned: \d+ frames a second over 400 tables, the slowest frame \d+ ms$/,
       { timeout: 15_000 },
     );
-    // Panned to the east wall at 100%: the last table of a row is in the box, the first is not.
     const box = (await frame.boundingBox())!;
     const first = (await frame
       .getByRole('button', { name: 'Block 1 1, Standard 6 ft' })

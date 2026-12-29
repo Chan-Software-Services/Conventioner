@@ -8,21 +8,11 @@ import { LoginPage } from './pages/LoginPage';
 import { vendorPagePath } from './helpers/marketScreens';
 import { letVendorsCheckThemselvesIn } from './helpers/selfCheckIn';
 
-/**
- * The door code on Attendance (ADR 0022): shown full screen on whatever stands at the entrance, or
- * printed as a one-page poster, and replaced on demand.
- *
- * An Editor, who may check vendors in, makes the code, reads it full screen with its QR code, makes
- * a new one behind a confirmation and sees it change; a Viewer is offered no Door code, and the
- * server refuses them the code itself.
- *
- * The screen holds the market's self check-in switch (T496), off until someone turns it on: while
- * it is off the screen shows no code and says why. The market every walk here shares has it on,
- * and one walk takes a market where nobody ever set it.
- */
 const VIEWER = { email: 'e2e-door-code-viewer@example.com', password: 'e2epassword123' };
 const EDITOR = { email: 'e2e-door-code-editor@example.com', password: 'e2epassword123' };
 const CODE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{3} [23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{3}$/;
+const QR_14_CM_AT_96_PX_PER_INCH = 529;
+const WHOLE_BUT_FOR_THE_SCROLLERS_ROUNDING = 0.9;
 const OFF = "Vendors' own check-in and check-out are off. Turn them on to show the door code.";
 
 const SIZES = [
@@ -49,20 +39,14 @@ async function signIn(page: Page, person: { email: string; password: string }, w
   expect(await page.evaluate(() => window.innerWidth)).toBe(width);
 }
 
-/** The code on screen, without its space, as the address carries it. */
 async function shownCode(door: AttendanceStatusPage): Promise<string> {
   await expect(door.doorCodeValue).toHaveText(CODE);
   return (await door.doorCodeValue.innerText()).replace(' ', '');
 }
 
-/** The self check-in switch, and the sentence in the poster's place while it is off. */
 const selfSwitch = (page: Page) => page.getByTestId('door-code-self-switch');
 const offNote = (page: Page) => page.getByTestId('door-code-off');
 
-/**
- * Nothing scrolls sideways or down, each of `controls` is in the window at a phone's 44px, and the
- * switch is a phone's target with its label and its help line whole in the window.
- */
 async function expectTheFrameFits(page: Page, door: AttendanceStatusPage, phone: boolean) {
   const { innerWidth, innerHeight, scrollWidth, scrollHeight, clientHeight } =
     await door.doorCodeScroller.evaluate((el) => ({
@@ -88,7 +72,6 @@ async function expectTheFrameFits(page: Page, door: AttendanceStatusPage, phone:
   return { innerWidth, innerHeight };
 }
 
-/** Off: the frame fits, with Close alone among the controls and the sentence under the name. */
 async function expectItFitsOff(page: Page, door: AttendanceStatusPage, phone: boolean) {
   const { innerWidth, innerHeight } = await expectTheFrameFits(page, door, phone);
   const close = (await door.doorCodeClose.boundingBox())!;
@@ -103,8 +86,6 @@ async function expectItFitsOff(page: Page, door: AttendanceStatusPage, phone: bo
   );
 }
 
-/** Nothing scrolls sideways, every control is a phone's 44px, and the QR code is a square in the
- *  window, as large as what is around it allows. */
 async function expectItFits(page: Page, door: AttendanceStatusPage, phone: boolean) {
   const { innerWidth, innerHeight } = await expectTheFrameFits(page, door, phone);
   for (const control of [door.doorCodeClose, door.doorCodePrint, door.doorCodeNew]) {
@@ -112,7 +93,6 @@ async function expectItFits(page: Page, door: AttendanceStatusPage, phone: boole
     expect(box.height).toBeGreaterThanOrEqual(phone ? 44 : 36);
     expect(box.x + box.width).toBeLessThanOrEqual(innerWidth);
   }
-  // The switch stands between the controls and the poster, over neither.
   const self = (await page.locator('#door-code-self-help').boundingBox())!;
   const name = (await door.doorCodeMarket.boundingBox())!;
   expect(name.y, 'the poster starts below the switch').toBeGreaterThanOrEqual(self.y + self.height);
@@ -120,10 +100,7 @@ async function expectItFits(page: Page, door: AttendanceStatusPage, phone: boole
   expect(qr.x).toBeGreaterThanOrEqual(0);
   expect(qr.x + qr.width).toBeLessThanOrEqual(innerWidth);
   expect(qr.y + qr.height).toBeLessThanOrEqual(innerHeight);
-  // The drawn square is the smaller side of its box; on a phone that is near the window's width.
   expect(Math.min(qr.width, qr.height)).toBeGreaterThanOrEqual(phone ? 300 : 360);
-  // The instruction is one line, as is the code, and with who made it all is in the window: at 390
-  // the instruction's last word once fell to a line of its own.
   for (const [line, name] of [
     [door.doorCodeInstruction, 'the instruction'],
     [door.doorCodeValue, 'the code'],
@@ -156,7 +133,6 @@ test.beforeAll(async ({ request }) => {
   }
   const read = await request.get(`${BACKEND_URL}/markets/${marketId}`);
   marketName = (await read.json()).market.name;
-  // Every walk of this market needs a code on screen, which only a market with the switch on shows.
   await letVendorsCheckThemselvesIn(request, marketId);
 });
 
@@ -176,7 +152,6 @@ test('a market nobody set shows no code until its switch is turned on, and keeps
   await door.goto(never.marketId);
   await expect(door.rows.first()).toBeVisible({ timeout: 15000 });
 
-  // Never set: off, with no code shown and none to make, print or replace.
   await door.doorCodeButton.click();
   await expect(selfSwitch(page)).toHaveRole('switch');
   await expect(selfSwitch(page)).toHaveAccessibleName('Vendors check themselves in and out');
@@ -189,7 +164,6 @@ test('a market nobody set shows no code until its switch is turned on, and keeps
     await expect(gone).toHaveCount(0);
   }
 
-  // Turned on, by the keyboard, which keeps its place: the screen as it was, before a first code.
   await selfSwitch(page).focus();
   await page.keyboard.press('Space');
   await expect(door.doorCodeMake).toBeVisible();
@@ -200,19 +174,16 @@ test('a market nobody set shows no code until its switch is turned on, and keeps
   const code = await shownCode(door);
   await expect(door.doorCode).toContainText("Scan with your phone's camera to check in or out");
 
-  // Turned off: the code leaves the screen, and the market keeps it.
   await selfSwitch(page).uncheck();
   await expect(offNote(page)).toHaveText(OFF);
   for (const gone of [door.doorCodeQr, door.doorCodeValue, door.doorCodePrint, door.doorCodeNew]) {
     await expect(gone).toHaveCount(0);
   }
-  // Closed and opened again, it is off as the server holds it.
   await door.doorCodeClose.click();
   await door.doorCodeButton.click();
   await expect(selfSwitch(page)).not.toBeChecked();
   await expect(offNote(page)).toHaveText(OFF);
 
-  // On again: the same code, so every poster of it works again.
   await selfSwitch(page).check();
   expect(await shownCode(door)).toBe(code);
   await expect(door.doorCodePrint).toBeVisible();
@@ -231,7 +202,6 @@ test('an Editor makes the door code, reads it full screen and makes a new one', 
   await expect(door.doorCode).toBeVisible();
   await expect(door.doorCodeMarket).toHaveText(marketName);
   await expect(door.doorCodeClose).toBeFocused();
-  // No code yet: the screen offers to make one, and nothing to print or replace.
   await expect(door.doorCodeQr).toHaveCount(0);
   await expect(door.doorCodePrint).toHaveCount(0);
   await door.doorCodeMake.click();
@@ -243,12 +213,10 @@ test('an Editor makes the door code, reads it full screen and makes a new one', 
   );
   await expect(door.doorCode).toContainText("Scan with your phone's camera to check in or out");
   await expect(page.getByTestId('door-code-made')).toContainText('by you');
-  // The page behind is out of play, the app's frame and the roster with it.
   expect(
     await page.getByTestId('attendance-search').evaluate((el) => el.closest('[inert]') !== null),
   ).toBe(true);
 
-  // New code asks first, on Cancel; cancelling keeps the code.
   await door.doorCodeNew.click();
   await expect(door.newCodeConfirm).toContainText('Make a new door code?');
   await expect(door.newCodeConfirm).toContainText(
@@ -270,13 +238,11 @@ test('an Editor makes the door code, reads it full screen and makes a new one', 
     new RegExp(`${vendorPagePath(marketSlug)}\\?door=${second}$`),
   );
 
-  // Closed and opened again, it is the new code the server holds.
   await door.doorCodeClose.click();
   await expect(door.doorCode).toHaveCount(0);
   await expect(door.doorCodeButton).toBeFocused();
   await door.doorCodeButton.click();
   expect(await shownCode(door)).toBe(second);
-  // Escape closes it too.
   await page.keyboard.press('Escape');
   await expect(door.doorCode).toHaveCount(0);
 });
@@ -307,10 +273,9 @@ test('the poster prints on one page, with nothing of the app on it', async ({ pa
     await expect(hidden).toBeHidden();
   }
 
-  // The poster's own size, not the window's: a QR code 14cm across, at CSS's 96 px to the inch.
   const qr = (await door.doorCodeQr.boundingBox())!;
-  expect(Math.round(qr.width)).toBe(529);
-  expect(Math.round(qr.height)).toBe(529);
+  expect(Math.round(qr.width)).toBe(QR_14_CM_AT_96_PX_PER_INCH);
+  expect(Math.round(qr.height)).toBe(QR_14_CM_AT_96_PX_PER_INCH);
 
   for (const format of ['Letter', 'A4']) {
     const pdf = (await page.pdf({ format })).toString('latin1');
@@ -338,7 +303,6 @@ test('in a short window it scrolls under a shade, and still prints whole with no
   await expect(door.doorCodeShade('bottom')).toBeVisible();
   await expect(door.doorCodeShade('top')).toHaveCount(0);
 
-  // The screen's top holds the close, with nothing of the poster riding up over it.
   await expect(door.doorCodeClose).toBeInViewport({ ratio: 1 });
   const close = (await door.doorCodeClose.boundingBox())!;
   const market = (await door.doorCodeMarket.boundingBox())!;
@@ -346,14 +310,11 @@ test('in a short window it scrolls under a shade, and still prints whole with no
     close.y + close.height,
   );
 
-  // Its foot can be reached, where the shade goes.
   await door.doorCodeScroller.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
   await expect(door.doorCodeShade('bottom')).toHaveCount(0);
   await expect(door.doorCodeShade('top')).toBeVisible();
-  // Short of whole by a fraction of a pixel, the scroller's height being rounded.
-  await expect(door.doorCodeMade).toBeInViewport({ ratio: 0.9 });
+  await expect(door.doorCodeMade).toBeInViewport({ ratio: WHOLE_BUT_FOR_THE_SCROLLERS_ROUNDING });
 
-  // On paper: all of it, on one page, with no shade, however short the window it is printed from.
   await door.doorCodeScroller.evaluate((el) =>
     el.scrollTo({ top: (el.scrollHeight - el.clientHeight) / 2 }),
   );
@@ -362,7 +323,7 @@ test('in a short window it scrolls under a shade, and still prints whole with no
   await expect(door.doorCodeShade('bottom')).toBeHidden();
   await expect(door.doorCodeShade('top')).toBeHidden();
   const qr = (await door.doorCodeQr.boundingBox())!;
-  expect(Math.round(qr.width)).toBe(529);
+  expect(Math.round(qr.width)).toBe(QR_14_CM_AT_96_PX_PER_INCH);
   for (const format of ['Letter', 'A4']) {
     const pdf = (await page.pdf({ format })).toString('latin1');
     expect(pdf.match(/\/Type\s*\/Page[^s]/g) ?? [], `one ${format} page`).toHaveLength(1);
@@ -395,7 +356,6 @@ for (const size of SIZES) {
       await expect(offNote(page)).toHaveText(OFF);
       await expectItFitsOff(page, door, phone);
 
-      // On again, for the walks that follow, and the screen is as it was.
       await selfSwitch(page).check();
       expect(await shownCode(door)).toBe(code);
       await expectItFits(page, door, phone);

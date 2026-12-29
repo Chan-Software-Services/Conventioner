@@ -5,6 +5,8 @@ describes:
   - back-end/tests/fixtures/component_library_fixture.py
   - back-end/tests/test_component_library_fixture.py
   - front-end/e2e/helpers/componentLibrary.ts
+  - front-end/e2e/the-component-library-components.spec.ts
+  - front-end/e2e/the-component-library-human-check.spec.ts
   - front-end/eslint.config.ts
   - front-end/src/dev/
   - front-end/src/router/index.ts
@@ -94,7 +96,7 @@ The `toolbars` entry draws the parts Attendance's and Applications' toolbars are
 
 The `human-check` entry draws [`HumanCheck`](../../../front-end/src/components/HumanCheck.vue), the one renderer of Cloudflare Turnstile ([ADR 0045](../../adr/0045-turnstile-is-the-one-human-check.md)), above a form's Create account button with Cloudflare's published test site keys, which work on any host: `1x00000000000000000000AA` passes unseen and `3x00000000000000000000FF` always asks for the tick, each in a form a desk's sign-in card wide (536px, `flexible`) and a 320-pixel phone's (224px, `compact`); the button asks the check for a token through `withHumanCheck`, as a form does, and a `ReadOut` says what it got.
 Below them, the two sentences a person is told, in `SignInMessage`'s line: the check did not load, and it could not confirm a person after the automatic retry (T539).
-Its spec plays Cloudflare's script with a stand-in served at its address, so it measures the app's layout (no room above the button while the check is unseen, 12px once it draws) and never depends on Cloudflare; the entry with Cloudflare's own script is judged by eye.
+Its spec, [`the-component-library-human-check.spec.ts`](../../../front-end/e2e/the-component-library-human-check.spec.ts), plays Cloudflare's script with a stand-in served at its address, so it measures the app's layout (no room above the button while the check is unseen, 12px once it draws) and never depends on Cloudflare; the entry with Cloudflare's own script is judged by eye.
 
 The page uses only the design tokens, the primitives and the app's components; Stylelint holds its files as it holds every file but `base.css` and `primitives.css`, so a raw colour, size or spacing is an error there.
 A state the pointer or the keyboard makes (hover, held down, focus) is drawn held beside the live control by a class of the entry's own that copies what `primitives.css`, or the component it mounts, draws for it (`FileDropZone`'s focus halo); the live control is the one to trust.
@@ -135,7 +137,7 @@ Prettier leaves the file alone (`.prettierignore`), so the bytes stay the derive
 1. Add its line to `ENTRIES` and write `entries/<Id>Entry.vue` from the parts above, ending with `ChoicesForYou` for what it leaves to choose; the index links it with no other change.
 2. Write its spec, `front-end/e2e/the-component-library-<id>.spec.ts`, with [`helpers/componentLibrary.ts`](../../../front-end/e2e/helpers/componentLibrary.ts): `eachWindow` declares its tests at a desk and on a phone, `openEntry` opens it, and `expectLaidOut` holds it to the window's width and to the layout detectors' gating findings.
    It needs no seed and no sign-in.
-   An entry that mounts an existing component as it is shows that component's faults too: its spec may leave out a finding the component brings, by name and with why, and fail on every other (`the-component-library-components.spec.ts` leaves out `StepHeader`'s 32px steps, whose one screen is built for a desk).
+   An entry that mounts an existing component as it is shows that component's faults too: its spec may leave out a finding the component brings, by name and with why, and fail on every other ([`the-component-library-components.spec.ts`](../../../front-end/e2e/the-component-library-components.spec.ts) leaves out `StepHeader`'s 32px steps, whose one screen is built for a desk).
 
 **A new reusable component gets an entry**, or a panel in the entry its kind belongs to, in the same pull request.
 
