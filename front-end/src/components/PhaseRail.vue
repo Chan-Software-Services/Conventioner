@@ -518,7 +518,7 @@ function cancelPending() {
                   role="menuitem"
                   tabindex="-1"
                   class="rail-menu-item"
-                  :class="`rail-menu-item--${directionOf(toPhase)}`"
+                  :class="{ 'rail-menu-item--back': directionOf(toPhase) === 'back' }"
                   :aria-disabled="transitioning || !!firstBlocker(toPhase)"
                   :data-direction="directionOf(toPhase)"
                   :data-testid="`phase-transition-${toPhase}`"
@@ -652,8 +652,8 @@ function cancelPending() {
 .phase-rail {
   width: 100%;
   padding: var(--space-3) var(--space-6);
-  border-bottom: 1px solid var(--mm-border);
-  background: var(--mm-white);
+  border-bottom: 1px solid var(--look-ground-line);
+  background: var(--look-ground);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -707,7 +707,7 @@ function cancelPending() {
   padding: var(--space-hairline) var(--space-2) var(--space-hairline) 0;
   font-size: var(--text-xs);
   white-space: nowrap;
-  color: var(--mm-text-muted);
+  color: var(--look-ground-quiet);
 }
 
 .phase-step + .phase-step {
@@ -729,12 +729,12 @@ function cancelPending() {
 }
 
 .phase-step--done .phase-step-dot {
-  background: var(--mm-green);
-  border-color: var(--mm-green);
+  background: var(--brand-fill);
+  border-color: var(--brand-line);
 }
 
 .phase-step--current {
-  color: var(--mm-green);
+  color: var(--brand-words);
   font-family: var(--font-display);
 }
 
@@ -743,15 +743,15 @@ function cancelPending() {
 }
 
 .phase-step--current .phase-step-dot {
-  background: var(--mm-green);
-  border-color: var(--mm-green);
+  background: var(--brand-fill);
+  border-color: var(--brand-line);
   outline: 2px solid var(--mm-black);
   outline-offset: 2px;
 }
 
 .phase-step--frozen {
   text-decoration: line-through;
-  color: var(--mm-text-muted);
+  color: var(--look-ground-quiet);
 }
 
 .phase-rail-end {
@@ -849,7 +849,7 @@ function cancelPending() {
 }
 
 .url-chip-copy:hover {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
 }
 
 .phase-rail-actions {
@@ -934,10 +934,6 @@ a.rail-menu-address-link:focus-visible {
 .rail-menu-address-copy {
   flex: none;
   min-width: var(--target-min);
-}
-
-.rail-menu-item--end {
-  color: var(--mm-red);
 }
 
 .rail-menu-item--back::before {

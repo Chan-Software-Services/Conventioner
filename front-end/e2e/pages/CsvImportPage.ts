@@ -111,7 +111,7 @@ export class CsvImportPage {
     this.page = page;
 
     this.view = page.getByTestId('import-view');
-    this.heading = this.view.getByRole('heading', { level: 1 });
+    this.heading = page.getByTestId('import-heading');
     this.upload = page.getByTestId('import-upload');
     this.map = page.getByTestId('import-map');
     this.preview = page.getByTestId('import-preview');

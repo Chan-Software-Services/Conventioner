@@ -5,6 +5,7 @@ import { parse } from 'vue/compiler-sfc';
 export type TemplateNode = {
   tag?: string;
   loc: { source: string };
+  content?: unknown;
   children?: TemplateNode[];
   props?: {
     name: string;

@@ -22,6 +22,10 @@ import { VendorExportDialog } from './pages/VendorExportDialog';
  */
 const VIEWER = { email: 'e2e-payments-viewer@example.com', password: 'e2epassword123' };
 const SECOND_DATE = '2099-05-08';
+const ON_FILL = 'rgb(233, 230, 225)';
+const MARK = 'rgb(119, 116, 116)';
+const BLACK = 'rgb(39, 35, 35)';
+const MUTED_ON_BEIGE = 'rgba(39, 35, 35, 0.7)';
 const GOLD = { id: 1, name: 'Gold' };
 const SILVER = { id: 2, name: 'Silver' };
 const ALICE = 'alice@example.com';
@@ -215,7 +219,11 @@ test.describe('the Payments page', () => {
     await paymentsPage(page, marketId);
     expect((await listedEmails(page)).sort()).toEqual([ALICE, BOB, CAROL]);
 
-    await page.getByTestId('payments-show-owes').click();
+    const owes = page.getByTestId('payments-show-owes');
+    const widthWhileOff = (await owes.boundingBox())!.width;
+    await owes.click();
+    await expect(owes).toHaveText('Owes (1) ×');
+    expect((await owes.boundingBox())!.width).toBe(widthWhileOff);
     await expect(rows(page)).toHaveCount(1);
     expect(await listedEmails(page)).toEqual([ALICE]);
     await expect(rows(page).first().getByTestId('payments-row-balance')).toHaveText('Owes $35.00');
@@ -278,6 +286,59 @@ test.describe('the Payments page', () => {
     await expect(rows(page)).toHaveCount(1);
     expect(await listedEmails(page)).toEqual([BOB]);
   });
+
+  for (const size of [
+    { name: 'a desk', width: 1440, height: 900 },
+    { name: 'a phone', width: 390, height: 844 },
+  ]) {
+    test(`on ${size.name}, the open payment's row reads as selected, and a hovered one does not`, async ({
+      authenticatedPage: page,
+      request,
+    }) => {
+      const marketId = await threeVendorsPaying(request);
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await paymentsPage(page, marketId);
+      const row = (email: string) =>
+        page.locator(`[data-testid="payments-row"][data-email="${email}"]`);
+      const lookOf = (email: string) =>
+        row(email).evaluate((el) => {
+          const drawn = getComputedStyle(el);
+          return {
+            ground: drawn.backgroundColor,
+            edge:
+              drawn.outlineStyle === 'none'
+                ? 'none'
+                : `${drawn.outlineWidth} ${drawn.outlineColor}`,
+            words: drawn.color,
+            weight: drawn.fontWeight,
+            height: el.getBoundingClientRect().height,
+          };
+        });
+
+      const closed = await lookOf(ALICE);
+      await row(ALICE).hover();
+      await expect.poll(async () => (await lookOf(ALICE)).ground).toBe(ON_FILL);
+      expect((await lookOf(ALICE)).edge).toBe('none');
+
+      await row(ALICE).getByTestId('payments-row-open').click();
+      await expect(page.getByTestId('payment-tab')).toBeVisible();
+      await page.mouse.move(size.width - 1, size.height - 1);
+      await expect
+        .poll(() => lookOf(ALICE))
+        .toEqual({
+          ground: ON_FILL,
+          edge: `1px ${MARK}`,
+          words: BLACK,
+          weight: closed.weight,
+          height: closed.height,
+        });
+      await expect(row(ALICE).getByTestId('vendor-identity-email')).toHaveCSS(
+        'color',
+        MUTED_ON_BEIGE,
+      );
+      expect((await lookOf(BOB)).edge).toBe('none');
+    });
+  }
 
   test('a sort is in the address, and a reload keeps it', async ({
     authenticatedPage: page,
@@ -426,7 +487,7 @@ test.describe('the Payments page', () => {
   });
 
   /**
-   * Where each part of the frame starts, and a page's own title: the market's name, the rail's
+   * Where each part of the frame starts, and a page's own title: the first tab, the rail's
    * stages, the first page link (its pill and its label) and the read-only note.
    */
   async function starts(page: Page, title: string) {
@@ -438,7 +499,7 @@ test.describe('the Payments page', () => {
       const label = document.createRange();
       if (link?.firstChild) label.selectNodeContents(link.firstChild);
       return {
-        name: at('[data-testid="market-bar-title"]'),
+        firstTab: at('[data-testid^="market-bar-tab-"]'),
         rail: at('.phase-spine'),
         pageLink: left(link),
         pageLabel: link ? Math.round(label.getBoundingClientRect().left) : null,
@@ -453,7 +514,7 @@ test.describe('the Payments page', () => {
     request,
   }) => {
     // Settings keeps the 1000px desktop floor, so at 390 it is a desk's layout scrolled sideways.
-    // The frame's phone rules followed the window, so its name, rail, page row and read-only note
+    // The frame's phone rules followed the window, so its tabs, rail, page row and read-only note
     // stood on the phone's 16px gutter there, 8px left of the page's own notes and titles; on
     // Payments, which kept the floor until T180.
     const unpriced = await threeVendorsPaying(request, null);
@@ -466,7 +527,7 @@ test.describe('the Payments page', () => {
       const inset = desk.title;
       // As on a desk: the page link's pill stands on the inset, its label inside it.
       expect({ ...desk, pageLabel: undefined }).toEqual({
-        name: inset,
+        firstTab: inset,
         rail: inset,
         pageLink: inset,
         pageLabel: undefined,
@@ -487,7 +548,7 @@ test.describe('the Payments page', () => {
         await expect(page.getByTestId(title).first()).toBeVisible();
         const phone = await starts(page, `[data-testid="${title}"]`);
         expect({ ...phone, pageLink: undefined }, where).toEqual({
-          name: 32,
+          firstTab: 32,
           rail: 32,
           pageLink: undefined,
           pageLabel: 32,

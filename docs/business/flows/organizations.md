@@ -134,7 +134,7 @@ It asks first, in a destructive confirmation that opens on Cancel: "Remove walk3
 Cancel and Escape change nothing and give focus back to that Remove; "Remove" removes them, the list re-reads in place with the dialog open, keeping the words in its find field and the rows shown, and focus goes to the Admins or Members list they were in; a refusal is said in the confirmation, whose Remove may be pressed again.
 Someone another organizer removed meanwhile is removed all the same: the server answers "They are no longer in this organization.", a 404, and the dialog reads it as done, closing the confirmation and re-reading the list without them (T181).
 While the removal and the re-read after it are out nothing closes the confirmation, Cancel and the close drawn disabled, and a second "Remove" sends nothing (T411).
-Each row's Remove is the destructive intent at secondary weight, red ink on white, not a filled red button on every row ([the design language](../../design-system.md#the-primitive-layer)).
+Each row's Remove looks like any other secondary button, black words on white, not a filled button on every row ([the design language](../../design-system.md#the-primitive-layer)).
 Covered by:
 
 - `access-control.spec.ts` ("org membership changes")

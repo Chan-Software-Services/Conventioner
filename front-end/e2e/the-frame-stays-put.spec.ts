@@ -310,7 +310,6 @@ test.describe('The frame stays put', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // An ordinary name fits beside the tabs, and is shown whole, with nothing cut.
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto(marketSetupPath(marketId, 'setup'));
     const ordinary = page.getByTestId('market-bar-title');
@@ -325,18 +324,18 @@ test.describe('The frame stays put', () => {
       TEST_USER.password,
       { name },
     );
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.setViewportSize({ width: 1000, height: 800 });
     await page.goto(marketSetupPath(long.marketId, 'setup'));
     const title = page.getByTestId('market-bar-title');
     await expect(title).toBeVisible({ timeout: 15000 });
 
     await expect(title).toHaveAttribute('title', name);
 
-    const fits = await page.evaluate(() => {
-      const bar = document.querySelector('[data-testid="market-frame"] > *') as HTMLElement;
-      return bar.scrollWidth <= bar.clientWidth;
-    });
-    expect(fits, 'the name pushed the tabs out of the bar').toBe(true);
+    expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    const fits = await page
+      .getByTestId('app-bar')
+      .evaluate((bar) => bar.scrollWidth <= bar.clientWidth);
+    expect(fits, 'the name pushed the links out of the bar').toBe(true);
     await expect(page.getByTestId('market-bar-tab-assignment')).toBeInViewport({ ratio: 1 });
   });
 

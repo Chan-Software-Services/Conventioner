@@ -261,6 +261,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
               type="button"
               class="btn btn--secondary btn--compact"
               :aria-pressed="onlyUnassigned"
+              data-words="Unassigned only &times;"
               data-testid="vendors-filter-unassigned"
               @click="show('unassigned')"
             >
@@ -271,6 +272,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
               type="button"
               class="btn btn--secondary btn--compact"
               :aria-pressed="shown === 'rejected'"
+              data-words="Rejected only &times;"
               data-testid="vendors-filter-rejected"
               @click="show('rejected')"
             >
@@ -623,7 +625,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
   height: 22px;
   border-radius: 50%;
   border: 3px solid var(--mm-border);
-  border-top-color: var(--mm-green);
+  border-top-color: var(--mark);
   animation: spinner-spin 0.9s linear infinite;
 }
 
@@ -682,7 +684,7 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 }
 
 .vendor-row-button:hover {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
   box-shadow: var(--shadow-card);
 }
 
@@ -692,8 +694,12 @@ const assignedVendorCount = computed(() => tableVendors.value.filter((v) => v.is
 
 .vendor-row--open .vendor-row-button {
   --focus-border: var(--focus-border-on-fill);
-  background: var(--mm-chip-positive);
-  border-color: var(--mm-green);
+  background: var(--on-fill);
+  border-color: var(--mark);
+}
+
+.vendor-row--open .vendor-row-button:hover {
+  background: var(--on-fill-hover);
 }
 
 .vendor-row--open :is(.chip, .vendor-badge) {

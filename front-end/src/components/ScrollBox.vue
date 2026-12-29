@@ -5,7 +5,7 @@ import { FOCUSABLE } from '@/utils/focusable';
 const props = withDefaults(
   defineProps<{
     axis?: 'y' | 'x' | 'both';
-    tone?: 'light' | 'dark';
+    tone?: 'light' | 'bar';
     testid?: string;
     shadeTestid?: string;
     label?: string;
@@ -87,7 +87,11 @@ defineExpose({ scroller });
 </script>
 
 <template>
-  <div class="scroll-box" :class="{ 'scroll-box--dark': tone === 'dark' }" data-scroll-box>
+  <div
+    class="scroll-box"
+    :class="tone === 'light' ? undefined : `scroll-box--${tone}`"
+    data-scroll-box
+  >
     <div
       ref="scroller"
       class="scroll-box__scroller"
@@ -128,8 +132,8 @@ defineExpose({ scroller });
   min-height: 0;
 }
 
-.scroll-box--dark {
-  --scroll-box-shade: var(--edge-shade-on-dark);
+.scroll-box--bar {
+  --scroll-box-shade: var(--bar-shade);
 }
 
 .scroll-box__scroller {

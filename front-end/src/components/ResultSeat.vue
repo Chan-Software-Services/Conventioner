@@ -97,7 +97,7 @@ const emit = defineEmits<{ open: []; view: [] }>();
 .seat-button:hover,
 .seat--held:hover,
 .seat--held:focus-within {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
   background: var(--mm-beige);
 }
 

@@ -347,9 +347,11 @@ Two widths rather than one because the content clusters into two groups and **no
 **Every market screen is one width, and `MarketFrame` sets it** (E22/F04/S01, from the-assignment-tab ticket 02).
 Tables, Vendors and Attendance used to be `--list-max`, so moving between a market's screens made the frame jump 340px, cut the market's name, and wrapped the rail to a second row on the narrow ones.
 A screen that stands in the frame sets no width of its own.
-The market's name is whole wherever it fits beside the tabs, and ellipsed with its full name on hover only where it does not.
-Where the bar is too narrow for the tabs and a readable name beside them (under 59rem, which only the routes that fit a phone reach, below about a 990px window), the name takes its own line and the tabs scroll inside the bar: at 768 the name drew 0px wide and the page scrolled sideways (T142).
-The tabs, the spine and the page row each stand in a `ScrollBox` with `axis="x"`, which is no scroller where its own rule says the strip fits, and the tabs' shade says `tone="dark"` (T217).
+The market's name stands in [the app bar](implementation/modules/app-bar.md#the-markets-name), in the logo's place, whole wherever it fits and cut with an ellipsis where it does not, its whole value as a `title` on hover.
+The market bar under it holds the tabs alone, 44px high at every width, so on a phone the two end at 88px and the page has the rest of the window.
+Where that bar is narrower than its tabs (under 49rem, which only the routes that fit a phone reach), the tabs scroll inside it, and the page never scrolls sideways (T142).
+The app bar does not print, so a printed market screen names no market, but for the door's roster and the door code's poster, which each print the name themselves.
+The tabs, the spine and the page row each stand in a `ScrollBox` with `axis="x"`, which is no scroller where its own rule says the strip fits, and the tabs' shade says `tone="bar"`, for the bar's own ground (T217).
 
 **A screen of cards is a two-track grid** (E23/F01/S01, from the-plan-uses-its-space ticket 01).
 It is `.card-grid` in `primitives.css`; a screen reaches for it rather than laying out its own rows.
@@ -473,7 +475,7 @@ The card's shadow, with its 1px ring, reads heavy over a pale map, so this one i
 **The legacy halo is retired**: `0 0 4px 5px rgba(0,0,0,.25)` and its inset twin. A shadow with no offset has no light source, and a spread larger than its blur is a ring, not a shadow - which is why the older cards read as outlined in grey fog. The inset variant is what makes the setup fields look pressed and skeuomorphic. That rule is elevation's; the focus halo below is a focus indicator, deliberately a flat ring that hugs the control.
 
 **A scroller's edge shade** is `--edge-shade` fading to nothing over `--edge-shade-depth` (12px, Daniel's choice), drawn by [`ScrollBox`](#the-primitive-layer) at each edge that has more beyond it, so a scroller with no bar still says it scrolls ([dialogs](implementation/conventions/dialogs.md)).
-On the dark ground, where a dark shade is lost, it is `--edge-shade-on-dark`, white at 25%.
+On the market bar, where a dark shade is lost, it is `--bar-shade`: `--edge-shade-on-dark`, white at 25%, until a look replaces the bar's ground.
 
 ## Colour
 
@@ -531,20 +533,22 @@ A table-share notice stands on `--mm-tint-attention-light` instead, over the not
 The inks on it are `--mm-black` (14.08), `--mm-text-link` (5.16) and `--mm-text-muted-on-beige` (5.51); `--mm-text-muted` is 4.43 there, so the approval link's two muted notes take `--mm-text-muted-on-beige`.
 `contrast.test.ts` holds each of these.
 
-**Fills carry the reciprocal check**: each fill declares the ink it is legible under, white on `--mm-green`, `--mm-red` and `--mm-blue`, `--mm-black` on `--mm-yellow` and `--mm-beige`.
+**Fills carry the reciprocal check**: each fill declares the ink it is legible under, white on `--mm-green`, `--mm-grey`, `--mm-red` and `--mm-blue`, `--mm-black` on `--mm-yellow` and `--mm-beige`.
 That check is what made the brand green darker rather than leaving each button to a judgement call.
 
 **A button under the pointer and pressed is a fill of its own, never a dimmed one** (T229): each fill takes a step darker on `:hover` and another on `:active`, and the words keep their ink, so they only gain on their ground.
-The pairs are `--mm-green-hover` and `--mm-green-pressed` (white on them 5.23 and 5.91:1), `--mm-red-hover` and `--mm-red-pressed` (6.19 and 6.98), `--mm-white-hover` and `--mm-white-pressed` for the secondary button (`--mm-black` 14.38 and 13.30, the row's destructive red 5.03 and 4.65), and `--mm-chip-positive-hover` and `--mm-chip-positive-pressed` for a toggle that is on (`--mm-text-green` 5.06 and 4.79).
-They were `opacity` 0.9 and 0.8, which faded the words with the fill: white on green read 3.81 and 3.21:1, white on red pressed 3.86, and the on toggle's green 3.53 pressed.
+The pairs are `--mm-green-hover` and `--mm-green-pressed` (white on them 5.23 and 5.91:1), `--mm-grey-hover` and `--mm-grey-pressed` for the destructive one (5.30 and 5.97), `--mm-white-hover` and `--mm-white-pressed` for the secondary button and a row's destructive one (`--mm-black` 14.38 and 13.30), and `--on-fill-hover` and `--on-fill-pressed` for a toggle that is on (`--mm-black` 10.49 and 8.92).
+They were `opacity` 0.9 and 0.8, which faded the words with the fill: white on green read 3.81 and 3.21:1.
 `contrast.test.ts` holds each to every ink its button sets on it, opaque, and each a step further from rest than the one before, at least 1.04:1 from it, so a hover never matches rest and a press never matches the hover; [`the-component-library-primitives.spec.ts`](../front-end/e2e/the-component-library-primitives.spec.ts) hovers and holds down every live button of the primitives entry and runs the contrast sweep in each state.
-The floor is 1.04:1 because the faintest step the buttons ship, the on toggle's hover from its rest at 1.05:1, still shows, and a token nudged nearer its neighbour than the floor would leave the step unseen.
+The floor is 1.04:1, just under the faintest step the buttons ship, the secondary button's hover from its rest at 1.08:1, and a token nudged nearer its neighbour than the floor would leave the step unseen.
 On a touch screen, where the browser's tap highlight is off ([the primitive layer](#the-primitive-layer)), a hover that matched rest, or a press that matched the hover, would leave a tap unseen.
 A button drawn by a component of its own takes the same fills where it shares the colour, the Markets and Organizations pages' New buttons among them, and none of them dims.
-The other fills such a control is drawn in step once, on hover: `--mm-yellow-hover` for the partial pill of [the Assignments page's counts](business/flows/assignment-and-result.md#j4-read-the-result) (`--mm-black` 6.16), and `--mm-beige-hover` for the empty pill and a layout's location links (10.49); `--mm-black-hover` went with the floorplan beta's black Load (T257).
-The deep focus border reads less on a darker fill: 3.17:1 on `--mm-green-hover`, 2.80 on `--mm-green-pressed`, 2.68 on `--mm-red-hover` and 2.37 on `--mm-red-pressed`, against 3.26, 2.74, 2.68 and 2.28 under the opacity it replaced.
+The other fills such a control is drawn in step once, on hover: `--mm-yellow-hover` for the partial pill of [the Assignments page's counts](business/flows/assignment-and-result.md#j4-read-the-result) (`--mm-black` 6.16), and `--mm-beige-hover`, which `--on-fill-hover` names too, for the empty pill and a layout's location links (10.49); `--mm-black-hover` went with the floorplan beta's black Load (T257).
+The deep focus border reads less on a darker fill: 3.17:1 on `--mm-green-hover`, 3.13 on `--mm-grey-hover`, 2.80 on `--mm-green-pressed` and 2.78 on `--mm-grey-pressed`.
+The test holds it at 3:1 at rest and under the pointer, and to no figure while the button is held down.
 
 **A mark that carries no text is held to the non-text bar, 3:1**: the bar's current-tab dot, `--mm-green` on `--mm-black`, measures 3.39:1, and the test pins it, so a bar retinted darker or a green lightened for a light ground cannot take it under unnoticed.
+The grey that marks a control, `--mark`, is 4.63:1 on white, 3.72 on beige, which is also the on toggle's ground, and 3.36 on `--mm-black`.
 A chart's marks are held to the same 3:1 on the white card they are drawn on (T201): the review's split bar, whose parts each name their fill ([`splitBar.ts`](../front-end/src/utils/splitBar.ts)), fills Open, Needs follow-up, Approved and Rejected with `--mm-blue`, `--mm-chart-yellow`, `--mm-green` and `--mm-red`, every application in one of the four, each part set apart by a 2px white gap so neighbouring fills need no contrast with each other.
 `--mm-yellow` is 2.15:1 on white, too faint for a mark, so a chart's yellow is its own token, `--mm-chart-yellow` (`#bd8619`, 3.19:1), darker and never under text; `contrast.test.ts` lists the chart marks and holds each to 3:1 on white.
 The list names the marks that are also button fills or ink, `--mm-blue`, `--mm-green` and `--mm-red`, so a token retinted for one of those uses cannot fade a chart unseen.
@@ -559,9 +563,10 @@ Beige is a card fill rather than a page ground, so of the text tokens in its lig
 
 **A colour is one literal, and every other name for it is a `var()` alias.**
 The test reads an alias through to its literal, so the contracts above hold for it as they do for the colour it names, and refuses two literals that are one colour.
-Two literal colour tokens may not hold the same value, and no two opaque ones may stand closer than a CIE76 distance of 2, which is under the faintest step the palette ships on purpose, a button's hover from its rest, at 2.33.
+Two literal colour tokens may not hold the same value, and no two opaque ones may stand closer than a CIE76 distance of 2, which is under the faintest step the palette ships on purpose, the secondary button's pressed fill from its hover, at 3.08.
 A pair under it is made one literal with an alias, or is named in the test with the reason the two stand: a list of pairs the test holds to the pairs that really are that near, so a pair that is moved apart or aliased has to leave it.
-Five groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`, the green edge and `--focus-border` are `--mm-green`, the attention chip's ground and the gold fill are `--mm-gold-tint`, the positive chip's ground and the green fill are `--mm-green-tint`, and `--color-background` is `--mm-white`.
+These groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`; the green edge, `--bar-sign` and the brand's fill, line, words and sign are `--mm-green`; `--mark` and, through it, `--focus-border` are `--mm-grey`; `--on-fill` is `--mm-beige`; the attention chip's ground and the gold fill are `--mm-gold-tint`; the positive chip's ground and the green fill are `--mm-green-tint`; and `--color-background`, `--brand-ink`, `--bar-ink` and `--look-ground` are `--mm-white`.
+The other `--brand-*`, `--bar-*` and `--look-*` colours and `--on-fill-hover` each alias the colour they draw today, but `--brand-edge` and `--bar-edge`, which are `transparent`; `--on-fill-pressed` is a value of its own ([a colour is asked for by its role](#a-colour-is-asked-for-by-its-role)).
 **A colour a section fill shares with a chip is a primitive named for the colour, and each of the two aliases it.**
 `--mm-gold-tint` and `--mm-green-tint` name no use, so moving a chip's ground means pointing the chip at another colour, and the section palette keeps its own; a section fill that aliased the chip's token would be retinted by that move with no edit to the palette, and the figures stated beside it would go stale unseen.
 `contrast.test.ts` holds each of the four to its primitive and every section fill to a literal or one of the two.
@@ -659,6 +664,31 @@ The wordmark painted `#00DC82` while every primary button painted `#36826f`. `#0
 It doubles as ink on white at the same 4.59:1, so the brand is one colour whether it is ink or paint.
 Yellow cannot do both: it is a black-text fill (`--mm-black` 7.24:1 on it, white 2.15:1, so white is never put on it), and yellow as text is a token of its own, `--mm-text-yellow`.
 
+### A colour is asked for by its role
+
+One green did three jobs, so a rule now names the job, and each role is a token of its own that `base.css` points at a colour.
+
+- **Brand**: a fill that acts, or a sign of where you are.
+  `--brand-fill` with its hover, pressed, ink, edge and focus line draws the primary button, `--brand-line`, `--brand-words` and `--brand-sign` are its line, words and small signs, and the `--bar-*` and `--look-*` tokens are the dark bar's and the page ground's.
+  Only these may ever be replaced by an organization's own colour.
+- **Mark**: what is ticked, chosen, on, hovered or focused.
+  The on toggle's ground is `--on-fill`, beige, a step darker under the pointer (`--on-fill-hover`) and held down (`--on-fill-pressed`).
+  `--mark` is `--mm-grey` (`#777474`) for every organization, and draws, among others, in alphabetical order:
+  - the edge of a chosen card
+  - the edge of a row, card or drop zone under the pointer
+  - the edge of a toggle that is on
+  - the edge of the row whose drawer is open
+  - the focus ring
+  - the numbers of a ranked answer
+  - the tick in a menu
+  - the ticks and radio dots (`accent-color`)
+- **Good**: a status, a success, a chart or a figure.
+  It is `--mm-green` and its tints by name, and nothing replaces it.
+
+A destructive button is filled with the same `--mm-grey`, with white words at 4.63:1, so it is never read as an organization's own colour; red fills no button, and is for a refusal, an error, a warning, what is required, a chip, a chart and the cross that removes a question's option.
+A menu's removing item, such as Remove, is written in the menu's own black like its other items, and a removal that stands alone is a plain compact button.
+`theGreenSaysOneThing.test.ts` lists each file that may name `--mm-green` outside the style sheets, with what it says there, and fails on any other.
+
 ### Two grounds, not one
 
 `--mm-green` measures 4.59:1 on white and **4.43:1 on the off-white `#FBFBFA`**, and it is the current-phase label on every market screen.
@@ -739,7 +769,7 @@ Its icon in those cards is a fixed square (`.icon-close-round`), never a percent
 `.visually-hidden` is a utility rather than a primitive, words for assistive technology alone, such as the address after an invitation's "Withdraw": out of sight but in the accessibility tree, which `display: none` would take them out of.
 `PaymentsView.vue` copies its rule for its figures' headings on a phone, so the two change together.
 A choice between a few ways of doing something is a `.choice-card`, each with its label and a line of help (E24/F04): how vendors apply, asked as a market is created and on Market Setup.
-A frozen choice still says which it is (E28/F04/S03): every card but the chosen one goes beige, and since a disabled radio takes no accent colour, the chosen card keeps the white ground, with a green ring inside its border and a bold label.
+A frozen choice still says which it is (E28/F04/S03): every card but the chosen one goes beige, and since a disabled radio takes no accent colour, the chosen card keeps the white ground, with a grey ring inside its border and a bold label.
 The help takes `--mm-text-muted-on-beige`, since it sits on white and on beige, where `--mm-text-muted` reads 4.23:1.
 A link on a line of its own is `.link-alone`, a target `--target-min` tall in the link ink, underlined under the pointer: "Forgot password?" under sign-in and "Back to sign in" under the password and verification pages, which each carried a copy of the rule as their own `.link` (T181).
 `primitives.test.ts` fails on a rule in any of those four views that names `.link` or `.link-alone`, so the copies do not come back.
@@ -845,7 +875,7 @@ The start comes first in the markup, so the Tab order follows the row as drawn.
 [`ToolGroup.vue`](../front-end/src/components/ToolGroup.vue) groups controls at a row's end (List and Map; Print roster and Door code; Refresh): above 640px a group after another stands `--space-3` apart behind a 1px `--mm-border` rule, and at 640px and under groups drop the rule and their controls wrap as the row's own, so no rule is left at a wrapped line's start.
 [`SegmentedControl.vue`](../front-end/src/components/SegmentedControl.vue) is a choice of one among a few (List and Map, All and One by one, the review's statuses), drawn as one joined box: compact secondary `.btn`s with `aria-pressed` in a named `role="group"`, optionally `aria-describedby` its hint, each test id `<testid>-<id>`.
 One option is always on, so pressing the pressed one emits nothing, where a `FilterToggles` row lets it go.
-Every option keeps its own 1px border and one after the first gives up its start edge, so no border overlaps and no negative margin is needed; only the box's four outer corners, the first option's start corners and the last option's end corners, take `--radius-control`; the pressed option draws the on toggle's look, and the option before it colours its end edge `--mm-green` (`:has(+ [aria-pressed='true'])`), so the pressed option is green on all four sides.
+Every option keeps its own 1px border and one after the first gives up its start edge, so no border overlaps and no negative margin is needed; only the box's four outer corners, the first option's start corners and the last option's end corners, take `--radius-control`; the pressed option draws the on toggle's look, and the option before it colours its end edge `--mark` (`:has(+ [aria-pressed='true'])`), so the pressed option is edged in grey on all four sides.
 A label never wraps inside the box, and each option is at least `--target-min` wide, so a short label is still a whole target.
 With `wrapsOnAPhone`, at 640px and under the options wrap `--space-1` apart, each with its whole border and four round corners; without it the box stays joined, as two short options fit a phone.
 Wrapped apart, the option before the pressed one keeps its end edge `--mm-border`, since the pressed option there draws its own start edge.
@@ -985,7 +1015,7 @@ A component writes no `scrollbar-width` or `::-webkit-scrollbar` of its own.
 A rule with `overflow: auto` or `scroll` that never scrolls is deleted rather than wrapped, since it only makes a scroll container that stops a sticky child sticking.
 [`everyScrollerIsAScrollBox.test.ts`](../front-end/src/__tests__/everyScrollerIsAScrollBox.test.ts) fails on `overflow: auto` or `scroll`, or any rule on a bar, in a `.vue` or `.css` file outside `ScrollBox` and `base.css`; the layout sweep's gating [`scroller-without-a-shade`](#what-keeps-this-true) fails on what really scrolls in a browser and is not a `ScrollBox`, which sees what that test cannot, a scroller made by a binding or a script; [`no-in-app-scroll-bar.spec.ts`](../front-end/e2e/no-in-app-scroll-bar.spec.ts) launches a browser that draws classic bars, which headless Chromium otherwise hides, opens two dialogs, the vendor drawer and a picker's list, and finds no room given to a bar under `body`: behind the picker's list the page's own bar is still drawn, and behind the dialogs and the drawer the page is held, its bar gone and its width kept. [`helpers/classicBars.ts`](../front-end/e2e/helpers/classicBars.ts) launches that browser itself, since a `describe` cannot change `launchOptions` without forcing a new worker, and first proves it draws bars on a box outside `body`, where the app's rule does not reach, so that finding none later means the app hid it.
 
-A box that scrolls is [`ScrollBox.vue`](../front-end/src/components/ScrollBox.vue) (T217): `axis` (`y`, `x` or `both`), `tone` (`light`, or `dark` on a dark ground), `testid` (`shadeTestid` for the shades' prefix of its own, as a dialog keeps), and `label`, which names the scroller as a region while it scrolls or is a stop, for a table a keyboard scrolls sideways.
+A box that scrolls is [`ScrollBox.vue`](../front-end/src/components/ScrollBox.vue) (T217): `axis` (`y`, `x` or `both`), `tone` (`light`, or `bar` on the market bar), `testid` (`shadeTestid` for the shades' prefix of its own, as a dialog keeps), and `label`, which names the scroller as a region while it scrolls or is a stop, for a table a keyboard scrolls sideways.
 It is a region only then, so a strip that fits at a desk adds no landmark there.
 While it overflows with nothing inside it to take focus it carries `tabindex="0"`, since Safari gives a scroller no Tab stop of its own and the bar is gone; otherwise it carries none, since a focusable child already takes the keys.
 A text entry (a field, a select, a text area) keeps the arrows, Page Down and Space for itself, which a strip of fields can, as Tab brings each field's column into view, but a find field over rows nothing else focuses cannot: so a box that may hold one says `fieldsLeaveTheStop`, and keeps its stop beside a text entry, one Shift+Tab before the field; a dialog's scrollers say it (T223).
@@ -1026,7 +1056,7 @@ It is a block in the component's own styles, as the public map's bubble has one 
 Its reduced-motion test opens and closes both with reduced motion on and then off, recording each transition of `transform`, `opacity` or `visibility` the browser starts on a panel, its scrim or an element that holds them: none with it on, and the slide of each with it off.
 
 A screen takes a file on [`FileDropZone.vue`](../front-end/src/components/FileDropZone.vue), its one way to (T205): a dashed zone on the beige ground that a click anywhere opens the file chooser from, its main line naming the hidden input and a hint under it saying what files it takes.
-It tints green under the pointer and while a file is over it, and its words take no pointer events, so crossing them does not fire `dragleave` and flicker the tint off.
+It turns beige inside a grey edge under the pointer and while a file is over it, and its words take no pointer events, so crossing them does not fire `dragleave` and flicker the beige off.
 Busy, while its caller reads or uploads a file, it takes no file and mutes its main line, never dimming it with opacity; a chosen file clears the input, so the same file chosen again is read again.
 `FileDropZone.test.ts` gives the input a `value` of its own, as a real input holds the chosen file's name until it is cleared, so the test can see the zone clear it.
 It judges no file: it hands the one chosen or dropped to its caller, which checks it and says any error.
@@ -1057,13 +1087,13 @@ The [Vendors page](business/flows/vendors.md)'s "Assigned" and "Unassigned" badg
 A proper name keeps its capitals: "Connect Discord", "Back to Market Setup", where Market Setup is the tab's name.
 ESLint's `smells/sentence-case` holds it: it refuses a Title Case run in the copy under `src/`, `src/__tests__/` and `src/dev/` aside, unless [`properNames.ts`](../front-end/eslint/properNames.ts) lists that exact run ([sentence case](implementation/conventions/copy-carries-no-ai-tells.md#sentence-case)).
 
-**A row's destructive action is quiet; the confirmation's is filled** (E38/F15/S01).
-`.btn--secondary.btn--destructive` is the destructive intent at the secondary weight: red ink (`--mm-red`, 5.44:1 on white) on the secondary button's white and border, at 400, not a fourth intent.
-A list of people with a filled red Remove on every row shouted the one action nobody came for; each such Remove now asks first, and the confirmation's own button is the filled `--destructive` one: Manage organization's and Manage market's people ([removing a person](business/flows/organizations.md#b3-remove-a-person), [managing who has access](business/flows/ending-and-managing-a-market.md#l3-manage-who-has-access)).
+**A row's destructive action is plain; the confirmation's is filled** (E38/F15/S01).
+`.btn--secondary.btn--destructive` draws exactly as the secondary button in every state, black words on white at 400, not a fourth intent.
+A list of people with a filled Remove on every row shouted the one action nobody came for; each such Remove now asks first, and the confirmation's own button is the filled `--destructive` one: Manage organization's and Manage market's people ([removing a person](business/flows/organizations.md#b3-remove-a-person), [managing who has access](business/flows/ending-and-managing-a-market.md#l3-manage-who-has-access)).
 It keeps the `btn--destructive` class, so [a dialog](implementation/conventions/dialogs.md) still never opens on it.
 
 **`.btn` has three intents and no more**, and weight reinforces the hierarchy the fill sets: `--primary` and `--destructive`, which ask for a decision, are 600, and `--secondary`, which steps out of the way, is 400.
-`--destructive` is filled red because a destructive action is no peer of an additive one: "Delete market" once had the exact visual weight of the invite button beside it, on a dialog where one of the two is irreversible.
+`--destructive` is filled, in grey with white words, because a destructive action is no peer of an additive one: "Delete market" once had the exact visual weight of the invite button beside it, on a dialog where one of the two is irreversible.
 
 **On a phone every target is 44px**, the size a thumb wants by Apple's and Material's guidance and by WCAG 2.5.5's AAA target (T82).
 The heights are tokens in `base.css`: `--control-height` (36px) for `.btn`, `.field` and `.add-row`, `--control-height-compact` (28px) for `.btn--compact` and `.field--compact`, and `--target-min` (24px, WCAG 2.5.8's floor), the least any other target may be: a tab, a link on its own line, a Show toggle, a Copy button, a choice's label, a disclosure's `summary` (the Notes toggle, "N more answers").
@@ -1074,7 +1104,7 @@ The one height `primitives.css` types in pixels is `.field--textarea`'s 72px, a 
 
 **One disabled state**, and it does not rely on text contrast: the control keeps a readable foreground and loses its affordance, so it reads as unavailable rather than as unreadable. The product had four, one of which put white on `--mm-border` at 1.74:1.
 A control drawn by a component of its own rather than a `.btn` takes the same values, `--mm-text-muted-on-beige` on `--mm-beige` inside a `--mm-border` line, and never opacity, which dims the words with the affordance: the floorplan wizard's Next, Save and Auto-Place and the application form's order arrows sat at 1.87 to 2.72:1 (T162).
-A locked answer in Update info is drawn in the same state, whatever its control: a field, a tick list, the essential questions' choice rows and their ranking, each beige with muted ink, its chosen row marked by a `--mm-border` line rather than the applicant's mint; the Form preview, which shows what a vendor sees, keeps the applicant's look ([essential fields](implementation/modules/essential-fields.md)).
+A locked answer in Update info is drawn in the same state, whatever its control: a field, a tick list, the essential questions' choice rows and their ranking, each beige with muted ink, its chosen row marked by a `--mm-border` line rather than the applicant's grey one (`--mark`); the Form preview, which shows what a vendor sees, keeps the applicant's look ([essential fields](implementation/modules/essential-fields.md)).
 Such a control drawn with no line of its own carries a transparent 1px one at rest, as `.btn` does, so the line appears when it is disabled and nothing moves: Publish results drawn with `border: none` was a beige patch beside the bar's Publish market, which had a line.
 Its vertical padding is `--space-2` less that line's 1px (`.publish-button`), so the button stands as tall as it did with no line.
 The contrast sweep fails a shown disabled control drawn as a box, with a fill, that draws no line; a control drawn as words with no fill ("Resend code in 30s" on the vendor's sign-in) has no box to line, and a control in a disabled `<fieldset>` is out of it, since a settled plan is read as it stands, its calendar and fields as written.
@@ -1088,18 +1118,24 @@ Its `min-width: 0` is for Firefox, which alone takes a select's `min-content` fr
 A browser treats a focused text field as `:focus-visible` whether it was clicked or tabbed into, so no rule could keep a ring for the keyboard alone, and Daniel chose this knowing a keyboard user loses it too; an accessibility pass does not put it back.
 `primitives.css` sets `outline: none` on every focused field, so the browser's own outline does not appear either, and no component draws a ring around a field's box (`:focus-within`).
 
-**A green border on every button**, Daniel's word on 2026-11-04 ("for focus for the buttons green border instead of the thick green ring"), over the soft halo the 2026-10-29 walk gave them: `--focus-border`, `--mm-green`, `--focus-border-width` (2px) wide, in `base.css`.
+**A grey border on every button**, a border by Daniel's word on 2026-11-04 ("for focus for the buttons green border instead of the thick green ring"), over the soft halo the 2026-10-29 walk gave them, and grey since every mark is: `--focus-border`, `--mark`, `--focus-border-width` (2px) wide, in `base.css`.
 `primitives.css` draws it on `:focus-visible` on every `button`, `.btn`, `[role='button']`, `.add-row`, `.drag-handle` and `.step-button`, so a menu's item, a button drawn as a tab and a link drawn as a `.btn` draw it too.
 It is an outline on the inside of the edge rather than a `border`, so it takes no room whatever the button's own border is, a text button's none included: focus moves nothing, it lies over the button's own border and leaves a resting shadow alone, no box that clips can cut it off, and it stays in forced colours, which drop a shadow.
-A button the green would not show on, on a fill it is under 3:1 with or over a green border of its own, sets `--focus-border` to `--focus-border-on-fill` in the rule that draws it, a deep green: 3.62:1 on `--mm-green`, 3.05 on `--mm-red`; so the primary and destructive buttons, each screen's own green button, a pressed toggle and the Vendors page's open row.
-A row's destructive button is red ink on white, where the plain green shows, so `.btn--secondary.btn--destructive` sets `--focus-border` back to `--mm-green`.
-On a dark ground, the vendor drawer's and the save dialog's close, it is the plain green, 3.39:1 on `--mm-black`.
+A button the grey would not show on sets `--focus-border` to `--focus-border-on-fill` in the rule that draws it, a deep green, 3.62:1 on `--mm-green`, 3.58 on `--mm-grey` and 13.32 on the on toggle's beige:
+
+- the Assignments page's assigned and partial counts, which stand on `--mm-green` and `--mm-yellow`;
+- the primary button, through `--brand-focus`, and each button a component draws on the brand's fill, on which the grey is under 3:1;
+- the destructive button, whose fill is the grey itself;
+- a toggle that is on, whose own edge is the grey, so that focus is told from on;
+- the Vendors page's open row, whose own edge is the grey, so that focus is told from open.
+
+On a dark ground, the vendor drawer's and the save dialog's close, it is the plain grey, 3.36:1 on `--mm-black`.
 A text button, with no fill, no border and no padding, would have it lie over its words, so it sets `--focus-border-offset` to the border's width in its own rule, and the border runs 2px clear around its words: a vendor's name, a seat's Change, a history entry's toggle, Payments' sorts, the first of a form's steps, which starts at its header's edge.
 A text button whose border would cross what lies around it takes room inside its edge instead, given back so the words stay put: Show on sign-in and the password reset, inside its field, by that much of the field's own padding, so its box stays inside the field's padding and the input keeps its width.
 A market card draws it for its name, whose own box is only the name.
-A button that is a shape of an SVG drawing, as a table of [a layout's map](#the-section-palette) is, draws the border itself (T257): a browser reads an outline's width there in the drawing's own units, a fraction of a pixel on a map in millimetres, so the table draws a shape over its own edge, turned with it, 2px on the screen at any zoom and never past the edge, in the deep green, since the edge it lies over is a section's colour, which the plain green shows on only by chance.
+A button that is a shape of an SVG drawing, as a table of [a layout's map](#the-section-palette) is, draws the border itself (T257): a browser reads an outline's width there in the drawing's own units, a fraction of a pixel on a map in millimetres, so the table draws a shape over its own edge, turned with it, 2px on the screen at any zoom and never past the edge, in the deep green, since the edge it lies over is a section's colour, which the plain grey shows on only by chance.
 
-**A soft halo on every other control**, Daniel's choice on the same walk (E38/F01/S01): `--focus-halo`, a white 2px gap then a translucent green glow, in `base.css`.
+**A soft halo on every other control**, Daniel's choice on the same walk (E38/F01/S01): `--focus-halo`, a white 2px gap then a translucent grey glow, in `base.css`.
 `primitives.css` gives it to every link, `summary` and `[tabindex='0']` on `:focus-visible`, with no outline, so the browser's own ring is drawn nowhere.
 Any other keyboard stop takes it from a zero-specificity rule beneath those.
 A file input is drawn invisible inside the drop zone that stands for it, so the zone wears the halo while its input has keyboard focus (`:has(input:focus-visible)`): the zone marking its one control, not a ring around a field's box, and the focus sweep reads a file input as such a control.
@@ -1110,20 +1146,27 @@ A tab whose underline is a bottom border curls that underline only while it is f
 What a script focuses and Tab never reaches (`tabindex="-1"`), such as AppDialog's window when no control in it is ready, is not a control and draws nothing, the browser's ring included; a control among them, such as a menu's items, still shows its focus.
 A box that clips what lies past its edge cuts a halo off, so a control that fills such a box wears `--focus-halo-inset`, the same halo drawn inside its edge: a [`ScrollBox`](#the-primitive-layer) when it is a stop, with `--radius-control`, since it clips what lies past its own edge and a dialog's window what lies past that.
 Every control carries a `scroll-margin` of `--space-2`, so focus that scrolls it into view leaves its halo room inside the scroller, as a `ScrollBox` would otherwise cut off its last control's.
-A link on a dark ground (the market bar's tabs) takes `--focus-halo-on-dark`, white at 35%, drawn inside the tab where the bar is narrower than the tabs and they scroll sideways on its lower edge (`--focus-halo-on-dark-inset`), since the scroller would clip it; and a component rule that gives a control a resting `box-shadow` outranks the shared rule, so it says `var(--focus-halo), <its shadow>` itself.
-Measured, the green glow is 1.58:1 against white and 1.50:1 against beige, below the 3:1 WCAG asks of a focus indicator by Daniel's choice of look, since 3:1 takes about 77% green on white and 87% on beige, no longer a soft halo; and the dark halo is 3.17:1 on `--mm-black`, raised from the prototype's 28% (2.53:1), which looked the same.
-`contrast.test.ts` holds the 1.58, 1.50 and 3.17, reading each halo's colour out of its `box-shadow`, which is no colour token and so is read by none of the palette's checks, so a changed alpha fails there.
+A tab of the market bar takes `--bar-halo-inset`, which is `--focus-halo-on-dark-inset`, white at 35%, and draws it inside its edge at every width, since the bar is as tall as the tab: outside it the white bar above and the card below would hide the ring's top and bottom.
+A component rule that gives a control a resting `box-shadow` outranks the shared rule, so it says `var(--focus-halo), <its shadow>` itself.
+Measured, the grey glow is 1.57:1 against white and 1.49:1 against beige, below the 3:1 WCAG asks of a focus indicator by Daniel's choice of look, since 3:1 takes a glow far too solid to be a soft halo; and the dark halo is 3.17:1 on `--mm-black`, raised from the prototype's 28% (2.53:1), which looked the same.
+`contrast.test.ts` holds the 1.57, 1.49 and 3.17, reading each halo's colour out of its `box-shadow`, which is no colour token and so is read by none of the palette's checks, so a changed alpha fails there.
 
 **A selected row is the on toggle's look**, so selection and focus never read alike (T123).
-A toggle that is on (`.btn[aria-pressed='true']` in `primitives.css`) is the one selected state the language had: a `--mm-chip-positive` ground inside a `--mm-green` border.
+A toggle that is on (`.btn[aria-pressed='true']` in `primitives.css`) is beige inside a grey border, with black bold words: `--on-fill` inside `--mark`.
 It is a state and not a fourth intent: the phase filter's toggles stay `.btn--secondary` when pressed.
-**A tool that is on is filled instead** (T422, the QC walk of 2026-11-16): the layout editor's toolbar draws its tool on in `--mm-green` with white ink, its key white too, deepening to `--mm-green-hover` and `--mm-green-pressed` under the pointer and held down (white 4.59, 5.23 and 5.91:1), since the tool is a mode every press on the map obeys, where a filter's toggle only narrows a list; each tool's key stands after its name in `--text-xs` and `--mm-text-muted`, the disabled ink on a tool that cannot be used.
-The key on the tool that is on is white because anything fainter falls under AA on that green, and the key of a tool that cannot be used takes the disabled ink because `--mm-text-muted` reads 4.23 on the disabled control's beige.
-A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as the app's checkbox is, a `--mm-green` square with a white check.
+A toggle carries its own words again in `data-words`, which `.btn` holds open unseen at both weights, so switching it never changes its width: most words are wider bold, some are wider plain.
+A cross after the words of a filter that is on stands in the room held for it, so `data-words` ends in `×` there.
+`primitives.test.ts` fails a `.btn` with `aria-pressed` and words of its own that lacks the attribute.
+A disabled toggle that is on keeps its grey edge and bold words, in the disabled ink, so it is told from a disabled one that is off.
+**A tool that is on is the on toggle too**: the layout editor's toolbar draws it by the same rule, with none of its own.
+Each tool's key stands after its name in `--text-xs` and `--mm-text-muted`, and `data-words` ends in it, with the gap before it held as the cross's is.
+The key of a tool that is on, or that cannot be used, takes the button's own ink, because `--mm-text-muted` reads 4.23 on that beige, and under it on the darker ones.
+A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as a `--mark` square with a white check.
 **A tap shows on the control, never as the browser's box** (T142): `base.css` turns off the tap highlight, which flashed a square light-blue box over a tapped control whatever its shape, and a `.btn` shows its press itself, its pressed fill under `:active`, a step past its hover's ([a fill of its own](#the-contrast-contract)).
-The [Vendors page](business/flows/vendors.md)'s open vendor takes the same pair (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), where it drew a 2px black outline; its row keeps its own ink, and a focused row keeps its white ground and draws the green border.
-The Payments page's row whose drawer is open takes the tint too (`.payments-row--open` in [`PaymentsView.vue`](../front-end/src/views/PaymentsView.vue)), and a row under the pointer there takes `--mm-beige`, as a held seat does on the Assignments page.
-The tint is a chip's own ground, so inside a selected row a chip keeps its ink on white, and its muted lines, the address under a name and the date count, take `--mm-text-muted-on-beige`, since `--mm-text-muted` is 4.27:1 on the tint; `contrast.test.ts` holds the row's text, its muted lines and its 3.75:1 border to the tint.
+The [Vendors page](business/flows/vendors.md)'s open vendor takes `--on-fill` inside a `--mark` border (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), a step darker under the pointer (`--on-fill-hover`), and held down it keeps that ground and moves 1px, as every vendor's row does, since its muted lines read 4.36:1 on `--on-fill-pressed`; its words are black and keep their weight, its muted lines take `--mm-text-muted-on-beige`, and a focused row keeps its white ground and draws the grey border.
+The Payments page's row whose drawer is open is drawn the same (`.payments-row--open` in [`PaymentsView.vue`](../front-end/src/views/PaymentsView.vue)), its edge an outline inside the row, so opening it moves nothing; a row there that is only under the pointer takes the same beige, `--mm-beige`, with no edge.
+Inside either open row a chip keeps its ink on white, since that beige is the neutral chip's own ground, and the muted lines, the address under a name, the date count and a phone's cell labels, take `--mm-text-muted-on-beige`, since `--mm-text-muted` is 4.23:1 on the beige.
+`contrast.test.ts` holds the muted lines to every ground the two rows' rules set.
 
 They were built in `E16/F04`, deliberately **after** `E16/F03` rewrote Market Setup, so they had a real consumer rather than a layout about to be replaced. **Nothing migrated onto them in that feature**: `E16/F05`-`F08` move one surface at a time.
 
@@ -1299,10 +1342,10 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
    A field it lands on must look as it did unfocused, it and the two boxes around it.
    It runs every finite transition to its end before it reads a focused element, so it reads the focused look and not a frame of it.
    A field drawn after it noted how the fields look unfocused has nothing to compare with, and must only draw no outline.
-   A button must draw the green border and no halo, inside its edge and not over its words, or 2px clear around them on a text button with no fill or border and inside the window, at the size it had at rest, in the deep green where the plain green is under 3:1 with the fill beneath it or the button has a green border of its own; a box up to four levels around it may draw the border for it.
+   A button must draw the grey border and no halo, inside its edge and not over its words, or 2px clear around them on a text button with no fill or border and inside the window, at the size it had at rest, in the deep green where the plain grey is under 3:1 with the fill beneath it or the button has a grey border of its own; a box up to four levels around it may draw the border for it.
    A button that is an SVG shape must instead show a shape of its own marked `data-focus-border`, its stroke 2px with `vector-effect: non-scaling-stroke` and in the deep green, at the size the button had at rest.
    An outline on such a shape is measured in the drawing's units, which on a table of a layout's map are far smaller than a pixel, so the app's 2px outline would not show.
-   Any other control must draw no outline and the halo for its ground: white at 35% where the first ancestor with a fill is dark, the green halo elsewhere.
+   Any other control must draw no outline and the halo for its ground: white at 35% where the first ancestor with a fill is dark, the grey halo elsewhere.
    A file input is a control, not a field, since nothing is typed into it and the drop zone around it wears its halo.
    It reads each button's size at rest two frames after it took the focus away, once the page has drawn what losing it did, since the layout editor puts down a table the keys picked up as the focus leaves the map and a size read at once was the lifted table's (T422).
    It moves the pointer to the window's corner before it reads how the fields look unfocused, since a focus that scrolls a dialog's body can bring the box around the focused field under a pointer left there, and that box's hover fill read as a look focus drew (T180).
@@ -1313,7 +1356,7 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
    A box clips only what is placed inside it, so the clip check climbs the chain of containing blocks: a positioned box holds what is placed absolutely, and a box with a `transform`, `translate`, `rotate`, `scale`, `perspective`, `filter` or `backdrop-filter`, a `will-change` naming one of them, a `contain` of `layout`, `paint`, `strict` or `content`, or a `container-type` of `size` or `inline-size` holds what is placed fixed or absolutely.
    A menu's items are no Tab stop, so in every state it opens each menu with Enter on its button (`aria-haspopup="menu"`) and judges each item it reaches with the arrow keys; Enter, and each arrow key that moves to the next item, must land focus on a `[role='menuitem']` of the menu it opened, or the sweep names the menu, its button and where focus is, so a menu that keeps focus on its button cannot pass.
    A menu's box clips what is drawn past its edge, which hid the phase rail's and the Payment tab's halos, and a menu behind an open dialog is inert, so it is left out.
-   [`e2e/focus-sweep-detectors.spec.ts`](../front-end/e2e/focus-sweep-detectors.spec.ts) proves them on fixtures: a halo at the edge of a box that holds it through each of `transform`, `filter`, `will-change: transform` and `contain: paint`, placed absolutely and fixed, is caught, as is one in a static box around a transformed box that holds it, and one in a static box is not; a menu whose arrows leave focus on its button is caught, and a working one passes; and a drop zone that shows no focus for its file input is caught, and one that wears the halo passes; and a button that wears the halo, draws its border outside its edge or over its words, draws the plain green on a green fill or its own green border, draws the deep green where the plain shows, or is resized by focus is caught, one the page redraws a microtask after the focus left it passing, as is a text button whose border is cut off by a box or runs off the window, and a button, a text button clear of its words or a card around one drawing it rightly passes; and a drawn button, an SVG shape, with no border shape of its own, with one in the drawing's units or in the plain green, or with one reaching past its edge is caught, and one drawing the deep green over its edge passes.
+   [`e2e/focus-sweep-detectors.spec.ts`](../front-end/e2e/focus-sweep-detectors.spec.ts) proves them on fixtures: a halo at the edge of a box that holds it through each of `transform`, `filter`, `will-change: transform` and `contain: paint`, placed absolutely and fixed, is caught, as is one in a static box around a transformed box that holds it, and one in a static box is not; a menu whose arrows leave focus on its button is caught, and a working one passes; and a drop zone that shows no focus for its file input is caught, and one that wears the halo passes; and a button that wears the halo, draws its border outside its edge or over its words, draws the plain grey on a filled button or its own grey border, draws the deep green where the plain shows, or is resized by focus is caught, one the page redraws a microtask after the focus left it passing, as is a text button whose border is cut off by a box or runs off the window, and a button, a text button clear of its words or a card around one drawing it rightly passes; and a drawn button, an SVG shape, with no border shape of its own, with one in the drawing's units or in the plain grey, or with one reaching past its edge is caught, and one drawing the deep green over its edge passes.
    Its fixtures draw the halo and the border on `:focus`, where the app draws them on `:focus-visible`, so that a script's focus draws them as well as Tab's.
    [`e2e/a-focused-button-moves-nothing.spec.ts`](../front-end/e2e/a-focused-button-moves-nothing.spec.ts) reads each button and the boxes around it focused and at rest, on the library's primitives and on Markets, at a desk and on a phone.
    [`e2e/screen-sweeps-plan.spec.ts`](../front-end/e2e/screen-sweeps-plan.spec.ts) proves that the phone it adds goes on a copy of a screen's sizes, so it never reaches the sizes the other checks walk, which screens share.
@@ -1396,5 +1439,5 @@ The contrast contract rests on an audit that measured every colour on the ground
 - `--list-max` was to hold a market's Tables, Vendors and Attendance (wayfinding/claims-and-room/01); every market screen is the workspace width, set by the frame (E22/F04/S01).
 - A row's panels were to stay even by stretching to the tallest (`align-items: stretch`), which is why no minimum row height was needed (wayfinding/claims-and-room/01); a card ends at its own content in the card grid (E23/F01/S01).
 - Every primitive was to show a 2px `--mm-black` focus ring at 2px of offset, fields included (E16/F04); a field shows no focus and a control the soft halo (E38/F01/S01).
-- Every control, buttons among them, was to wear the soft halo (E38/F01/S01); by Daniel's word on 2026-11-04 a button draws a green border, and links and the other stops keep the halo.
+- Every control, buttons among them, was to wear the soft halo (E38/F01/S01); by Daniel's word on 2026-11-04 a button draws a border, green then and grey since every mark is, and links and the other stops keep the halo.
 - A `.btn` was to show hover and press by `opacity`, 0.9 and 0.8 (E16/F04, T142); it darkens its fill a step for each, since the opacity faded its words below AA (T229).

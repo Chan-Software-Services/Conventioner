@@ -200,7 +200,8 @@ const fieldCount = computed(() => fields.value.length);
               <span v-if="element.required" class="required-badge">required</span>
               <button
                 v-if="!readonly"
-                class="remove-btn"
+                type="button"
+                class="btn btn--secondary btn--compact"
                 @click="removeField(index)"
                 data-testid="form-builder-remove-field-button"
               >
@@ -269,19 +270,27 @@ const fieldCount = computed(() => fields.value.length);
 }
 
 .add-field-btn {
-  --focus-border: var(--focus-border-on-fill);
+  --focus-border: var(--brand-focus);
   display: flex;
   align-items: center;
   min-height: var(--control-height);
   gap: var(--space-1);
-  background: var(--mm-green);
-  color: var(--mm-white);
-  border: none;
+  background: var(--brand-fill);
+  color: var(--brand-ink);
+  border: 1px solid var(--brand-edge);
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-4);
   cursor: pointer;
   font-family: var(--font-display);
   font-size: var(--text-sm);
+}
+
+.add-field-btn:hover {
+  background: var(--brand-fill-hover);
+}
+
+.add-field-btn:active {
+  background: var(--brand-fill-pressed);
 }
 
 .empty-state {
@@ -348,22 +357,6 @@ const fieldCount = computed(() => fields.value.length);
   color: var(--mm-white);
   border-radius: var(--radius-control);
   padding: var(--space-hairline) var(--space-2);
-}
-
-.remove-btn {
-  background: none;
-  border: 1px solid var(--mm-red);
-  color: var(--mm-red);
-  border-radius: var(--radius-control);
-  padding: var(--space-hairline) var(--space-2);
-  min-height: var(--target-min);
-  cursor: pointer;
-  font-size: var(--text-xs);
-}
-
-.remove-btn:hover {
-  background: var(--mm-red);
-  color: var(--mm-white);
 }
 
 .drag-ghost {

@@ -327,6 +327,7 @@ function handleNewClose() {
                 type="button"
                 class="btn btn--compact btn--secondary phase-toggle"
                 :aria-pressed="query.phases.includes(phase)"
+                :data-words="filterLabel(phase)"
                 :data-testid="`markets-phase-toggle-${phase}`"
                 @click="togglePhase(phase)"
               >
@@ -419,12 +420,13 @@ function handleNewClose() {
 }
 
 .new-market-button {
-  --focus-border: var(--focus-border-on-fill);
+  --focus-border: var(--brand-focus);
   min-height: var(--target-min);
-  padding: var(--space-2) var(--space-6);
-  background: var(--mm-green);
-  color: var(--mm-white);
-  border: none;
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- less the border's width, not spacing: the button stays the size it was with no line */
+  padding: calc(var(--space-2) - 1px) calc(var(--space-6) - 1px);
+  background: var(--brand-fill);
+  color: var(--brand-ink);
+  border: 1px solid var(--brand-edge);
   border-radius: var(--radius-control);
   cursor: pointer;
   font-size: var(--text-sm);
@@ -433,12 +435,12 @@ function handleNewClose() {
 }
 
 .new-market-button:hover {
-  background: var(--mm-green-hover);
+  background: var(--brand-fill-hover);
   box-shadow: var(--shadow-card);
 }
 
 .new-market-button:active {
-  background: var(--mm-green-pressed);
+  background: var(--brand-fill-pressed);
 }
 
 .markets-block {
@@ -467,7 +469,7 @@ function handleNewClose() {
 }
 
 .previously-opened:hover {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
 }
 
 .previously-opened-label {

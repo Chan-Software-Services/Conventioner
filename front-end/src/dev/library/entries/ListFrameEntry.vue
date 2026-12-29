@@ -290,6 +290,7 @@ onMounted(() => {
                 class="btn btn--compact"
                 :class="option.id === status ? 'btn--primary' : 'btn--secondary'"
                 :aria-pressed="option.id === status"
+                :data-words="option.label"
                 :data-testid="`library-l2-today-status-${option.id}`"
                 @click="status = option.id"
               >

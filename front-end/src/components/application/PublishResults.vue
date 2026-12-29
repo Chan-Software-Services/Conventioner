@@ -158,17 +158,25 @@ async function publish() {
 }
 
 .publish-button {
-  --focus-border: var(--focus-border-on-fill);
+  --focus-border: var(--brand-focus);
   min-height: var(--target-min);
-  background: var(--mm-green);
-  color: var(--mm-white);
-  border: 1px solid transparent;
+  background: var(--brand-fill);
+  color: var(--brand-ink);
+  border: 1px solid var(--brand-edge);
   border-radius: var(--radius-control);
   /* stylelint-disable-next-line declaration-property-value-allowed-list -- a border's width, not spacing: no token says 1px, and --space-hairline is 2px */
   padding: calc(var(--space-2) - 1px) var(--space-4);
   cursor: pointer;
   font-family: var(--font-display);
   font-size: var(--text-sm);
+}
+
+.publish-button:hover:not(:disabled) {
+  background: var(--brand-fill-hover);
+}
+
+.publish-button:active:not(:disabled) {
+  background: var(--brand-fill-pressed);
 }
 
 .publish-button:disabled {

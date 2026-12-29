@@ -18,6 +18,7 @@ const LOCALLY_DEFINED = new Set([
   '--row-inset',
   '--tail-x',
   '--public-map-card-reach',
+  '--address-min',
 ]);
 
 function definedProperties(css: string): Set<string> {

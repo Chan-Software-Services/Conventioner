@@ -203,6 +203,7 @@ const nobodyShown = computed(() => {
               type="button"
               class="btn btn--secondary btn--compact"
               :aria-pressed="shown === filter.id"
+              :data-words="`${filter.label} (${counts.get(filter.id)}) ×`"
               :data-testid="`payments-show-${filter.id}`"
               @click="show(filter.id)"
             >
@@ -673,7 +674,13 @@ const nobodyShown = computed(() => {
 }
 
 .payments-row--open {
-  background: var(--mm-chip-positive);
+  background: var(--on-fill);
+  outline: 1px solid var(--mark);
+  outline-offset: -1px;
+}
+
+.payments-row--open:hover {
+  background: var(--on-fill-hover);
 }
 
 .payments-row--open .chip {

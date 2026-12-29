@@ -265,11 +265,12 @@ function handleManageChanged() {
 }
 
 .new-button {
-  --focus-border: var(--focus-border-on-fill);
-  padding: var(--space-2) var(--space-6);
-  background: var(--mm-green);
-  color: var(--mm-white);
-  border: none;
+  --focus-border: var(--brand-focus);
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- less the border's width, not spacing: the button stays the size it was with no line */
+  padding: calc(var(--space-2) - 1px) calc(var(--space-6) - 1px);
+  background: var(--brand-fill);
+  color: var(--brand-ink);
+  border: 1px solid var(--brand-edge);
   border-radius: var(--radius-control);
   cursor: pointer;
   font-size: var(--text-sm);
@@ -280,12 +281,12 @@ function handleManageChanged() {
 }
 
 .new-button:hover {
-  background: var(--mm-green-hover);
+  background: var(--brand-fill-hover);
   box-shadow: var(--shadow-card);
 }
 
 .new-button:active {
-  background: var(--mm-green-pressed);
+  background: var(--brand-fill-pressed);
 }
 
 .content-block {

@@ -354,7 +354,7 @@ test("Publish results' confirmation stands over the app bar and the market's fra
             ?.getAttribute('data-testid') ?? 'the page'
         );
       });
-    for (const behind of ['app-bar-logo', 'market-bar-title', 'phase-rail']) {
+    for (const behind of ['market-bar-title', 'market-bar-tabs', 'phase-rail']) {
       expect(
         await onTop(page.getByTestId(behind)),
         `${width}x${height}: the dialog covers ${behind}`,

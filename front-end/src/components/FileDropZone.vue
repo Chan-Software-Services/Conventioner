@@ -86,8 +86,8 @@ function onDropped(event: DragEvent) {
 
 .file-drop-zone:hover,
 .file-drop-zone[data-dragging='true'] {
-  border-color: var(--mm-green);
-  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
+  border-color: var(--mark);
+  background: var(--on-fill-hover);
 }
 
 .file-drop-zone:has(input:focus-visible) {

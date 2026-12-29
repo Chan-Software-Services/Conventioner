@@ -84,6 +84,7 @@ function toggle(label: string) {
           type="button"
           class="btn btn--secondary"
           :aria-pressed="toggled.includes(label)"
+          :data-words="label"
           @click="toggle(label)"
         >
           {{ label }}
@@ -327,8 +328,8 @@ function toggle(label: string) {
       under it. Which one becomes <code>.field[aria-invalid]</code>, or both?
     </li>
     <li>
-      A row's destructive is red ink on the secondary button: keep it a variant, or give it a name
-      of its own?
+      A row's destructive draws as the secondary button: keep it a variant, or give it a name of its
+      own?
     </li>
     <li>Are the held hover, pressed and focus copies worth keeping beside the live controls?</li>
   </ChoicesForYou>
@@ -336,11 +337,11 @@ function toggle(label: string) {
 
 <style scoped>
 .btn--primary.is-hover {
-  background: var(--mm-green-hover);
+  background: var(--brand-fill-hover);
 }
 
 .btn--primary.is-pressed {
-  background: var(--mm-green-pressed);
+  background: var(--brand-fill-pressed);
 }
 
 .btn--secondary.is-hover {
@@ -352,11 +353,11 @@ function toggle(label: string) {
 }
 
 .btn--destructive.is-hover {
-  background: var(--mm-red-hover);
+  background: var(--mm-grey-hover);
 }
 
 .btn--destructive.is-pressed {
-  background: var(--mm-red-pressed);
+  background: var(--mm-grey-pressed);
 }
 
 .btn--secondary.btn--destructive.is-hover {
