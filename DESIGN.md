@@ -779,6 +779,10 @@ Under `@media print`:
 
 - `.data-table :is(th, td)`: `white-space: normal`.
 
+Under `@media (prefers-reduced-motion: reduce)`:
+
+- `.disclosure-caret`: `transition: none`.
+
 ## Do's and Don'ts
 
 - Do reach for a primitive (`.btn`, `.field`, `.chip`, `.data-table`) before writing a control's own look.

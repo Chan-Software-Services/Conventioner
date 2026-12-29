@@ -393,6 +393,12 @@ details[open] > summary > .disclosure-caret {
   transform: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .disclosure-caret {
+    transition: none;
+  }
+}
+
 input:focus,
 textarea:focus,
 select:focus {

@@ -1156,6 +1156,7 @@ Measured, the grey glow is 1.57:1 against white and 1.49:1 against beige, below 
 `contrast.test.ts` holds the 1.57, 1.49 and 3.17, reading each halo's colour out of its `box-shadow`, which is no colour token and so is read by none of the palette's checks, so a changed alpha fails there.
 
 **A folded part shows that it opens** by a chevron before its `summary`'s words, `IconExpandDown` with the class `disclosure-caret`, which points right while the part is shut and down once it is open; `primitives.css` sizes and turns it, and takes the browser's own marker off a `summary` that has one, since a `summary` laid out as a flex box draws none and the review card's "Notes" then read as an empty heading.
+The chevron turns over 0.12s, and at once under `prefers-reduced-motion: reduce`.
 
 **A selected row is the on toggle's look**, so selection and focus never read alike (T123).
 A toggle that is on (`.btn[aria-pressed='true']` in `primitives.css`) is beige inside a grey border, with black bold words: `--on-fill` inside `--mark`.
