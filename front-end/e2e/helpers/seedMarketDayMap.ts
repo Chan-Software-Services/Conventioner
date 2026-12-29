@@ -14,27 +14,18 @@ import {
 import { uniqueMarketName } from './uniqueName';
 import { calendarToday } from './vendorSignIn';
 
-/** What `seedMarketDayMap` seeded, for a spec to assert against. */
 export interface SeededMarketDayMap {
   marketId: string;
   marketName: string;
   slug: string;
   orgId: string;
-  /** Today and tomorrow, as calendar days where the browser is, reckoned from `seededAt`. */
   today: string;
   tomorrow: string;
-  /**
-   * The one instant `today` and `tomorrow` were reckoned from, at which a spec holds its pages'
-   * clock (`page.clock.setFixedTime`) so they open on `today` whatever the clock reads by then.
-   */
   seededAt: Date;
   north: typeof NORTH_WING;
   south: typeof SOUTH_WING;
-  /** Every vendor seeded, in the order of `DAY_MAP_VENDORS`. */
   vendors: DayMapVendor[];
-  /** The vendor checked in today; nobody is, `inAssignment`. */
   checkedIn: DayMapVendor;
-  /** The texts no public page may ever show: names, addresses, the note. */
   personalMarkers: string[];
 }
 
@@ -43,7 +34,6 @@ export const SOUTH_WING = { id: 'loc-south-wing', name: 'South Wing' };
 export const AISLE_A = { id: 'sec-aisle-a', name: 'Aisle A' };
 export const AISLE_B = { id: 'sec-aisle-b', name: 'Aisle B' };
 
-/** The form's three short text questions the public map reads, and their keys. */
 export const DAY_MAP_QUESTIONS = {
   name: { key: 'business_name', label: 'Business name' },
   website: { key: 'website', label: 'Website' },
@@ -54,9 +44,7 @@ export interface DayMapVendor {
   email: string;
   fullName: string;
   preferredName: string;
-  /** What they answered to the three questions, as typed; absent when they answered none. */
   answers: { businessName?: string; website?: string; instagram?: string };
-  /** Their seat today, and tomorrow when they have one. */
   today: { tableCode: string; tableChoice: string; location: string };
   tomorrow?: { tableCode: string; tableChoice: string; location: string };
 }
@@ -111,7 +99,6 @@ export const DAY_MAP_VENDORS: DayMapVendor[] = [
     today: north('Aisle A 3', RIGHT),
   },
   {
-    // Answered none of the three: a taken table with no details.
     email: 'priya@no-answers.test',
     fullName: 'Priyafixture Raman',
     preferredName: 'Priyapref',
@@ -119,7 +106,6 @@ export const DAY_MAP_VENDORS: DayMapVendor[] = [
     today: south('Aisle B 1'),
   },
   {
-    // An email address as the business name, which the map withholds.
     email: 'lu@sweet-thread.test',
     fullName: 'Lufixture Moreau',
     preferredName: 'Lupref',
@@ -150,25 +136,6 @@ async function ok(response: Awaited<ReturnType<APIRequestContext['get']>>, what:
     throw new Error(`${what} failed: ${response.status()} ${await response.text()}`);
 }
 
-/**
- * A market on its market days with a map to draw (T422): every later ticket of the day map, the
- * public page and Attendance's map, starts from it.
- *
- * A `form` market in Market Days, today its first date and tomorrow its second, with two locations
- * each laid out in Draft: North Wing, its Aisle A of four tables in a row and a stage turned 30
- * degrees, and South Wing, its Aisle B of three, on another floorplan image than North Wing's.
- * Seven vendors hold today's seats, two of them sharing Aisle A 3 as its left and right halves, and
- * one checked in at the door; tomorrow two vendors are seated. The form's three short text questions, a business name, a website and an
- * Instagram handle, are answered by most vendors, one answering none and one giving an email
- * address as their business name, which the map withholds. Each vendor's full name, preferred name
- * and the organizer's note on one are the personal markers a spec of the public map looks for and
- * must never find.
- *
- * With `publicMap`, the map is turned on too, through the Public map card's own write, its three
- * questions chosen. With `inAssignment`, it stops in Assignment once the seats are given, with no
- * location laid out, its results not out and nobody checked in, so a spec starts a layout past
- * Draft and publishes itself. Every value is a fixture value.
- */
 export async function seedMarketDayMap(
   request: APIRequestContext,
   baseURL: string,
@@ -176,10 +143,8 @@ export async function seedMarketDayMap(
   password: string,
   options: { publicMap?: boolean; name?: string; inAssignment?: boolean } = {},
 ): Promise<SeededMarketDayMap> {
-  // One read of the clock: two reads straddling midnight would give days D and D+2.
   const seededAt = new Date();
   const today = calendarToday(seededAt);
-  // The next day on the calendar, not 24 hours on, which a day of 23 or 25 hours would miss.
   const tomorrow = calendarToday(
     new Date(seededAt.getFullYear(), seededAt.getMonth(), seededAt.getDate() + 1),
   );
@@ -225,7 +190,6 @@ export async function seedMarketDayMap(
   });
   await decideReviewSetup(request, baseURL, marketId);
 
-  // Laid out in Draft, so each section counts its tables (T257): a hall 30 m across each.
   const row = (section: string, count: number, y: number) =>
     Array.from({ length: count }, (_, i) => ({
       section,
@@ -244,7 +208,6 @@ export async function seedMarketDayMap(
       metresAcross: 30,
       tables: row(AISLE_B.id, 3, 9000),
       tablePrefix: 'south-table',
-      // Another image than North Wing's, so a map's two floorplans are told apart (T501).
       image: SECOND_FLOORPLAN_PATH,
     });
   }
@@ -254,7 +217,6 @@ export async function seedMarketDayMap(
       approvedVendorApplication(marketId, vendor.email, {
         dates: [today, tomorrow],
         tiers: ['Gold'],
-        // A vendor with no section ranked is refused assignment, by hand as by a run.
         sections: [AISLE_A.name, AISLE_B.name],
         fullName: vendor.fullName,
         extra: {
@@ -284,7 +246,6 @@ export async function seedMarketDayMap(
   await move('applications');
   await move('assignment');
 
-  // Seated by hand on an allocation, as Publish results asks (T316), each in the seat it names.
   await allocateThenFreeEverySeat(request, baseURL, marketId);
   for (const vendor of DAY_MAP_VENDORS) {
     for (const [date, seat] of [

@@ -27,11 +27,6 @@ async function call(
   expect(res.ok(), `${method} ${path}: ${await res.text()}`).toBeTruthy();
 }
 
-/**
- * A priced market (CAD, a Gold full table at $35) in assignment, with alice on a Gold full table
- * on its one date: her drawer's Payment tab owes $35 and records a payment. Returns the market's
- * id; `request` is signed in as the market's owner by `seedMarketWithVendors`.
- */
 export async function seedAPricedVendor(
   request: APIRequestContext,
   baseURL: string,

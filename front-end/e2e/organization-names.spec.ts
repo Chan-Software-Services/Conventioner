@@ -4,12 +4,6 @@ import { uniqueMarketName } from './helpers/uniqueName';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { withUser } from './helpers/withUser';
 
-/**
- * An organization's name is unique among the organizations its creator or owner belongs to,
- * ignoring case and outer spaces (T352): the New organization dialog and Manage organization's
- * rename row each say so in the server's words, and nobody else's organizations are compared, so
- * another organizer makes one of the same name.
- */
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const OTHER_ORGANIZER = {

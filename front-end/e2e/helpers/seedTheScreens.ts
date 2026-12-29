@@ -38,20 +38,6 @@ import {
   type ApprovedNewcomer,
 } from './approvalLink';
 
-/**
- * The markets the sweeps walk (`screens.ts`): one in every phase, and each as full as a real one.
- *
- * A layout holds on a market of three short names and breaks on a real one, so this is a stress
- * seed: names of about 70 characters, 40 applications in every review state, a review divided
- * between two reviewers, 36 vendors over four dates and three sections, a long question label, long
- * links and settled priority rules. The trial that chose it (T67) found a squeezed date column only
- * once the walk reached a page that remembered a market, so every market here is one a screen can
- * be opened on.
- *
- * Applications are written in one `insertMany` per market: a container round trip each would cost
- * the sweep more than walking the screens it seeds.
- */
-
 export interface SeededMarket {
   marketId: string;
   marketName: string;
@@ -59,84 +45,26 @@ export interface SeededMarket {
 }
 
 export interface TheScreensSeed {
-  /**
-   * A draft with a 70-character name, a four-date, three-section plan and a long form, and two
-   * invitations waiting on it, one to a long address (`twoInvitationsWaiting`).
-   */
   draft: SeededMarket;
-  /** A draft whose Upper Hall layout has its floorplan and no scale yet (T257, `seedLayout`). */
   layout: SeededLayout;
-  /** A draft whose Upper Hall is laid out: calibrated at 30 m across, with Gold row's 13 tables,
-   *  Silver aisle's 6, one in no section, a stage and a pillar (`UPPER_HALL_TABLES`). */
   laidOut: SeededLayout;
-  /** Taking applications on its own page, its Upper Hall laid out in Draft with every table in a
-   *  section: the layout past Draft (T257, `seedSettledLayout`). */
   settled: SeededLayout;
-  /** Taking applications on its own page: 40 applications in every review state. */
   open: SeededMarket;
-  /** Its own page no longer taking applications (E38/F04/S02), the same applications. */
   closed: SeededMarket;
-  /** A Google Form market in Review, the same applications. */
   review: SeededMarket;
-  /**
-   * Taking applications with the review divided (E38/F07): the organizer and `reviewer` chosen,
-   * the organizer's share all decided and every open application dealt to `reviewer`, so the
-   * organizer's One by one reads that their share is done.
-   */
   dealt: SeededMarket & { reviewer: string };
-  /** In Assignment, with open priority rules and no run yet. */
   assignment: SeededMarket;
-  /**
-   * Market days: 36 vendors placed over four dates and three sections, results published, and
-   * `SCREENS_EDITOR` an Editor on it, so Update info shows them the answers the assignment reads
-   * locked (`signIn`'s `'editor'` in `screens.ts`).
-   */
   big: SeededMarket;
-  /**
-   * Market days, its priority rules settled, and priced (T180), so Payments draws the market's money
-   * and its tables by tier and by date; half its first day's vendors checked in (T201), so Stats
-   * draws every section and its strip counts that day.
-   */
   rules: SeededMarket;
-  /**
-   * In Assignment, run, its first section past the Assignments page's fold of 20 tables (T223), so a
-   * section can unfold.
-   */
   longSection: SeededMarket;
-  /**
-   * Market days, connected to Discord with a long last run on record (T217), in a market of its own
-   * since a connection changes the Vendors page and the Tools tab the other markets are walked on.
-   */
   roleReport: SeededMarket;
-  /**
-   * Market days today, both its locations laid out and its public map on (T422,
-   * `seedMarketDayMap`): the public map signed out, Attendance's map and the Public map card on.
-   */
   dayMap: SeededMarket & SeededMarketDayMap;
-  /** Archived, a CSV market. */
   archived: SeededMarket;
-  /** A CSV market taking applications, which the import screen serves. */
   csv: SeededMarket;
-  /** A CSV draft with no plan yet, which starting from a Google Form's responses serves. */
   csvDraft: SeededMarket;
-  /**
-   * A CSV draft with its plan and form, `DEALT_REVIEWER` a Viewer on it, so its first import's
-   * preview offers the reviewers (E38/F07/S02).
-   */
   csvFirst: SeededMarket;
-  /** An applicant of `open`, who signs in to their dashboard (`signIn` in `screens.ts`). */
   applicant: { email: string };
-  /**
-   * An organization of the organizer's own, its name long and its admin's and member's addresses
-   * long (T148), so Manage organization draws its people, with an admin's invitation to a long
-   * address and `SCREENS_INVITEE`'s member invitation waiting (`anAdminInvitationWaiting`).
-   */
   organization: { name: string };
-  /**
-   * A draft in `organization`, made anew on each run, its admin also given Editor on it
-   * (E38/F12/S01), so Manage market draws an organization's people and a market role that adds
-   * nothing.
-   */
   organizationMarket: SeededMarket;
   approvalClub: ApprovalClub;
   approvedNewcomer: ApprovedNewcomer;
@@ -234,7 +162,6 @@ const BUSINESSES = [
   'Wildflower Apothecary: Small-batch Soaps, Salves and Botanical Candles',
 ];
 
-/** The form's own answers for the i-th applicant: some long, some short, some links. */
 function answers(i: number) {
   return {
     business_name: BUSINESSES[i % BUSINESSES.length] + (i >= BUSINESSES.length ? ` ${i}` : ''),
@@ -248,7 +175,6 @@ function answers(i: number) {
   };
 }
 
-/** A name about 70 characters long, still unique: a market's name is its public address. */
 function longName(prefix: string): string {
   const unique = uniqueMarketName('');
   return prefix.slice(0, 70 - unique.length) + unique;
@@ -277,7 +203,6 @@ async function createMarket(
   if (!res.ok()) throw new Error(`Market creation failed: ${res.status()} ${await res.text()}`);
   const { market_id: marketId } = (await res.json()) as { market_id: string };
   await saveApplicationForm(api, backend, marketId, { fields: FIELDS });
-  // And its review setup decided (T206): Review waits on it.
   await decideReviewSetup(api, backend, marketId);
   return { marketId, marketName: name, marketSlug: marketNameToSlug(name) };
 }
@@ -294,31 +219,16 @@ async function walk(
 
 const UP_TO_ASSIGNMENT = ['applications', 'assignment'];
 
-/**
- * An Editor on `big` and nothing else, who reads in Update info the answers the assignment reads
- * locked, since updating those is an Admin's (E41/F01/S02); fixture data.
- */
 export const SCREENS_EDITOR = {
   email: 'e2e-screens-editor@example.com',
   password: 'e2epassword123',
 };
 
-/**
- * Someone with no market and no organization, invited to `big` as an Editor and to `organization`
- * as a member (T538), neither answered, so the Invitations page draws two rows with long names and
- * the Markets list says two wait; fixture data.
- */
 export const SCREENS_INVITEE = {
   email: 'e2e-screens-invitee@example.com',
   password: 'e2epassword123',
 };
 
-/**
- * `SCREENS_INVITEE`'s two invitations, sent only when none of that kind waits: every sweep file
- * seeds, and the invitations sent to one address are limited (`INVITATION_PER_ADDRESS` in
- * `back-end/sign_in_limits.py`). One sent on an earlier seed waits 14 days, to that seed's `big`,
- * which is still there.
- */
 async function invitationsForTheInvitee(
   api: APIRequestContext,
   marketId: string,
@@ -334,12 +244,6 @@ async function invitationsForTheInvitee(
   }
 }
 
-/**
- * Two invitations waiting on `marketId`, an Admin's to a long address and a Viewer's, so Manage
- * market draws its "Invited" (T538). Each seed's addresses are its own: every sweep file seeds, and
- * the invitations sent to one address are limited (`INVITATION_PER_ADDRESS` in
- * `back-end/sign_in_limits.py`). Fixture data.
- */
 async function twoInvitationsWaiting(api: APIRequestContext, marketId: string): Promise<void> {
   const stamp = Date.now();
   await inviteToMarket(
@@ -351,12 +255,6 @@ async function twoInvitationsWaiting(api: APIRequestContext, marketId: string): 
   await inviteToMarket(api, marketId, `e2e-screens-invited-${stamp}@example.test`, 'viewer');
 }
 
-/**
- * An admin's invitation to a long address waiting on `organizationId`, beside `SCREENS_INVITEE`'s
- * member one, so Manage organization draws its "Invited" with a row of each place (T538). The
- * organization is the same on every seed of a stack and an invitation waits 14 days, so it is sent
- * only when no admin's invitation waits; its address is the seed's own. Fixture data.
- */
 async function anAdminInvitationWaiting(
   api: APIRequestContext,
   backend: string,
@@ -376,32 +274,22 @@ async function anAdminInvitationWaiting(
   );
 }
 
-/** The other reviewer of `dealt`, a Viewer on that market only; fixture data. */
 const DEALT_REVIEWER = 'e2e-screens-reviewer@example.com';
 const DEALT_REVIEWER_PASSWORD = 'e2epassword123';
 const DEALT_REVIEWER_ACCOUNT = { email: DEALT_REVIEWER, password: DEALT_REVIEWER_PASSWORD };
 const UNDECIDED = ['open', 'under_review'];
 
-/** A person as the server stores one on an application: their user's id and their address. */
 interface Person {
   user_id: string;
   email: string;
 }
 
-/** A verified user's id, read from their stored account, as the server reads it to store them. */
 function personOf(email: string): Person {
   const id = mongoEval(`print(db.users.findOne({ email: ${JSON.stringify(email)} }).id)`);
   if (!id || id === 'undefined') throw new Error(`No user id stored for ${email}`);
   return { user_id: id, email };
 }
 
-/**
- * A market whose review is divided between `organizer` and `DEALT_REVIEWER`: chosen in the draft,
- * so no deal runs, and its applications go in already dealt, every open one to the other reviewer
- * and the decided ones alternately, so both shares have rows and the organizer's has nothing to
- * hand out. Each reviewer, verdict giver and follow-up owner is written with their user's id, as
- * the server writes them.
- */
 async function dealtMarket(
   api: APIRequestContext,
   backend: string,
@@ -434,11 +322,6 @@ async function dealtMarket(
   return { ...market, reviewer: DEALT_REVIEWER };
 }
 
-/**
- * The Google Form export the first import of `csvFirst` reads, by `screens.ts`: three rows of
- * fixture data in the market's own dates, tiers, sections and categories, so the preview is clean,
- * and the mapping that takes each header to its question.
- */
 export const FIRST_IMPORT = (() => {
   const columns: [string, string | null][] = [
     ['Timestamp', null],
@@ -479,11 +362,6 @@ export const FIRST_IMPORT = (() => {
   };
 })();
 
-/**
- * A later Google Form export of `csv`, by `screens.ts`, which the mapping its last import saved
- * reads: every required question served, one new column, and a value on a column and a grid's day
- * headings that the market does not offer, so Map columns opens with values waiting.
- */
 export const LATER_IMPORT = (() => {
   const grid = ['Tiers [The first Saturday]', 'Tiers [The second Saturday]'];
   const saved: Record<string, string[]> = {
@@ -521,10 +399,6 @@ export const LATER_IMPORT = (() => {
   };
 })();
 
-/**
- * A CSV draft whose first import is still to come, `DEALT_REVIEWER` a Viewer on it, so the
- * import's preview offers the organizer and them as reviewers.
- */
 async function firstImportMarket(
   api: APIRequestContext,
   backend: string,
@@ -544,18 +418,11 @@ async function firstImportMarket(
   return market;
 }
 
-/** The screens' own organization (T148), fixture data. */
 const ORGANIZATION_NAME =
   'The Harbour Makers and Artisans Collective of the Old Cannery Waterfront';
 const ORGANIZATION_MEMBER = 'e2e-screens-organization-member@example.com';
 const ORGANIZATION_MEMBER_PASSWORD = 'e2epassword123';
 
-/**
- * An organization `email` owns, with `DEALT_REVIEWER` its admin and `ORGANIZATION_MEMBER` its
- * member, found by name on a later run. It is not the organization the other markets are made in,
- * which would make its admin an Admin on every one of them and change their people in every other
- * state.
- */
 async function organizationWithPeople(
   api: APIRequestContext,
   backend: string,
@@ -592,13 +459,6 @@ async function organizationWithPeople(
   return { id: org.id, name: ORGANIZATION_NAME };
 }
 
-/**
- * A draft in `organization`, the walk's case (E38/F12/S01): its admin, `DEALT_REVIEWER`, also
- * given Editor on it. It is made anew on each run under a unique name, so a reused stack's
- * organization holds one more draft per run, and the state opens it by its own name. Its one
- * date is the latest of any seeded market, so a list sorted by date keeps it after every market
- * another state opens first.
- */
 async function organizationMarket(
   api: APIRequestContext,
   backend: string,
@@ -618,10 +478,6 @@ async function organizationMarket(
   return market;
 }
 
-/**
- * 40 applications, in every review state, with a verdict's giver where a reviewer gave one, and a
- * follow-up's owner, both `reviewer`.
- */
 function applicationsInEveryState(marketId: string, reviewer: Person, dates: string[]) {
   const statuses = [
     'open',
@@ -652,7 +508,6 @@ function applicationsInEveryState(marketId: string, reviewer: Person, dates: str
   });
 }
 
-/** 36 approved vendors over the market's dates and sections, every fifth with a long name. */
 function manyVendors(marketId: string, prefix: string, count: number, dates: string[]) {
   return Array.from({ length: count }, (_, i) =>
     approvedVendorApplication(marketId, `${prefix}${i}@example.com`, {
@@ -666,11 +521,6 @@ function manyVendors(marketId: string, prefix: string, count: number, dates: str
   );
 }
 
-/**
- * Applications spread over 19 days ending today, for the Stats tab's chart over time (T201):
- * most in a late rush over the last four days, the rest earlier with two quiet days between, so the
- * sweep draws the chart at size, columns, gaps and all, not as one column of a day.
- */
 function appliedOverDays<T extends { submitted_at: string; updated_at: string }>(
   applications: T[],
 ): T[] {
@@ -688,7 +538,6 @@ const RULES = [
   { id: 2, target: 'application.submitted_at', ordering: [], direction: 'ascending' },
 ];
 
-/** Every group the role report has, with long words, and one vendor the page no longer lists. */
 function roleRunOf(applicationIds: string[]): RoleRunOutcome[] {
   const held =
     'Conventioner ran out of its time with Discord before it reached these vendors. Run it again ' +
@@ -723,11 +572,6 @@ export async function assignAndPublish(
   await transitionMarket(api, backend, email, marketId, 'market_days');
 }
 
-/**
- * Half of the first market day's vendors checked in at the door (T201), so Stats draws its
- * check-in rows and its strip counts that day with some in and some not yet. Stored as the door
- * stores them, as the day is still to come (`recordCheckIns`).
- */
 async function checkInHalfOfTheFirstDay(
   api: APIRequestContext,
   backend: string,
@@ -790,8 +634,6 @@ export async function seedTheScreens(
     plan(),
   );
 
-  // In the stage where applications arrive and are reviewed (E38/F04/S01). A Google Form market
-  // enters it holding its responses, so they go in first.
   const withApplications = async (prefix: string, intakeMode: 'csv' | 'form') => {
     const market = await createMarket(
       api,
@@ -812,7 +654,6 @@ export async function seedTheScreens(
   });
   if (!stop.ok()) throw new Error(`Stopping failed: ${stop.status()} ${await stop.text()}`);
   const review = await withApplications('Harbour Review Market', 'csv');
-  // Its cards lead with two answers and fold the rest behind "N more answers" (E19/F03/S01).
   const highlights = await api.put(`${backend}/markets/${review.marketId}/review-highlights`, {
     data: { keys: ['business_name', 'category'] },
   });
@@ -918,10 +759,7 @@ export async function seedTheScreens(
   const csvDraft = { marketId, marketName, marketSlug: marketNameToSlug(marketName) };
   const csvFirst = await firstImportMarket(api, backend, email, two);
 
-  // The first applicant of `open`; each sign-in plants its own code, since a code is used once.
   const applicant = { email: 'applicant0@example.com' };
-  // The organization every seed of the stack shares, its people and the invitations sent only
-  // when none waits: each step reads, then writes what it found missing, so under the lock.
   const { id: organizationId, ...organization } = await withStackLock(
     'the screens organization',
     async () => {
