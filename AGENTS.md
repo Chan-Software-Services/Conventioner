@@ -14,7 +14,7 @@ Conventioner runs a vendor market from applications to the door, in production a
 - `main` is the deploy-only branch: reached ONLY by promoting a green `dev` commit through the Promote workflow (Daniel's to start; never a push to `main`, which its rulesets refuse).
   After a Release PR (merged with `--admin`, it gets no CI), merge `main` back into `dev`.
 - Never commit directly to `main`.
-  Never open PRs targeting `main` (except the release-please Release PR, which is automated).
+  Never open PRs targeting `main`, except the automated release-please Release PR and a `hotfix/` PR (below).
 - **Promotion is a fast-forward, made only by Promote's GitHub App ([ADR 0027](docs/adr/0027-main-moves-only-through-promote.md)), and only Daniel deploys, by hand**, with the Deploy workflow on `main`.
   No push, merge or PR deploys; never start a deploy yourself.
   After an Instant Rollback, promote a build again or no deploy reaches the domain.
@@ -56,11 +56,11 @@ Conventioner runs a vendor market from applications to the door, in production a
   Its real-MongoDB suite, which skips there: `scripts/real-mongo-test.sh`, which starts a MongoDB of its own and removes it; never start one for it by hand with `docker run` ([why](docs/TESTING.md#the-real-mongodb-suite)).
   The whole front-end unit suite: `cd front-end && npm run test:unit`.
 - **Before delivering, run only the tests your change reaches** ([what a builder runs](docs/TESTING.md#what-a-builder-runs)): the whole suites above are CI's, which runs them on every pull request (of the E2E suite, on one into `dev`, [the specs the test map names](docs/implementation/testing/ci-and-the-gate.md#what-a-pull-requests-e2e-run-runs), or every spec on any doubt), every merge queue trial commit and every push to `main`, and on a push to `dev` only when the queue did not test it, or a person's.
-- **CI refuses, by rule, what reviews kept finding** ([each rule and why](docs/implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding)): in the front end `axios` imported outside `utils/api.ts` (send with `api`, read a failure with `isRequestFailure`, never `isAxiosError`), `localStorage` outside the utilities that keep a value, and `locator('.some-class')` in `e2e/` (find by `data-testid`, or by role, label or text where its node says); in the back end an unused import or variable, a blank-line slip or whitespace on a blank line and a new line past 100 characters, which `python3 scripts/ruff_gate.py` checks ([the ruff gate](docs/implementation/testing/ci-and-the-gate.md#the-back-ends-ruff-gate)).
+- **CI refuses, by rule, what reviews kept finding** ([each rule and why](docs/implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding)): run `npm run lint:check` in `front-end/` and `python3 scripts/ruff_gate.py` before delivering, and do as each message says.
 - **Run `npm run format` in `front-end/` before committing**: CI's `format:check` fails unformatted front-end code, `docs/` and the root Markdown files.
 - **Code holds no comments**: CI and the gate fail a file above its line in `comment-check-baseline.json`; put what a comment would say into a name, a type, a test or the graph, and lower the baseline with `comment-check baseline --base origin/dev` when you delete one ([code holds no comments](docs/implementation/conventions/code-holds-no-comments.md)).
 - `scripts/nm-test.sh --skip-e2e` runs every suite but Playwright; without the flag it adds Playwright, on an isolated stack of its own.
-  The no-mistakes gate runs only its real-data checks (`--real-data-only`), the comment check and a lint of the changed front-end, docs and root Markdown files, and leaves the suites to CI, where alone Playwright runs before a merge ([CI and the gate](docs/implementation/testing/ci-and-the-gate.md#the-no-mistakes-gate)).
+  The no-mistakes gate runs only its real-data checks (`--real-data-only`), the comment check, the `Verified:` trailer check, a lint of the changed front-end, docs and root Markdown files, and the ruff gate on a back-end Python change, and leaves the suites to CI, where alone Playwright runs before a merge ([CI and the gate](docs/implementation/testing/ci-and-the-gate.md#the-no-mistakes-gate)).
 - [Setting up a machine](docs/STARTUP.md); [every suite and its gotchas](docs/TESTING.md).
 
 ## Knowledge graph
@@ -68,7 +68,6 @@ Conventioner runs a vendor market from applications to the door, in production a
 - **Durable knowledge lives in the graph, entered at [`docs/README.md`](docs/README.md)**, which lists every folder of nodes.
 - Before adding a node or editing a node's frontmatter, read [adding a node](docs/README.md#adding-a-node).
 - **A PR that changes a described file touches the node or names it in a `Verified: <path>` commit trailer**: the required `knowledge-graph` check fails a PR that does neither.
-  The path is the doc node's own, never the code file's: the `commit-msg` hook and the gate's lint step refuse a trailer that names no node, and only a force-push cures one that is pushed.
 - **Run `python3 scripts/knowledge_graph.py check` after editing any Markdown.**
 - Before adding a row to a doc's shared list or table, read [two features never share a line](docs/implementation/conventions/two-features-never-share-a-line.md).
 
