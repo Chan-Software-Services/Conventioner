@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import IconExpandDown from '@/components/icons/IconExpandDown.vue';
 
 export interface Column {
   key: string;
@@ -54,7 +55,10 @@ const ends = computed(() => {
       </div>
     </div>
     <details class="column-chart-numbers" :data-testid="`${testid}-numbers`">
-      <summary>{{ numbers }}</summary>
+      <summary>
+        <IconExpandDown class="disclosure-caret" aria-hidden="true" />
+        {{ numbers }}
+      </summary>
       <table class="data-table">
         <thead>
           <tr>
@@ -153,6 +157,7 @@ const ends = computed(() => {
 .column-chart-numbers summary {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: var(--target-min);
   cursor: pointer;
   color: var(--mm-text-link);

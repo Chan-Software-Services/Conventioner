@@ -762,6 +762,10 @@ A field shows no focus at all, only its caret: that was decided knowing a keyboa
 - `.btn[data-words] > [aria-hidden='true']`: `display: inline-block`, `margin-inline-start: var(--space-2)`.
 - `.chip`: `display: inline-flex`, `align-items: center`, `gap: var(--space-1)`, `padding: var(--space-hairline) var(--space-2)`, `border-radius: var(--radius-pill)`, `font-size: var(--text-xs)`, `font-weight: 400`, `line-height: 1.5`, `white-space: nowrap`.
 - `.data-table :is(th, td)`: `padding: var(--space-2) var(--space-3)`, `text-align: left`, `vertical-align: middle`.
+- `summary:has(> .disclosure-caret)`: `list-style: none`.
+- `summary:has(> .disclosure-caret)::-webkit-details-marker`: `display: none`.
+- `.disclosure-caret`: `flex: none`, `width: var(--space-4)`, `height: var(--space-4)`, `transform: rotate(-90deg)`, `transition: transform 0.12s ease`.
+- `details[open] > summary > .disclosure-caret`: `transform: none`.
 - `:where(:focus-visible:not(input, textarea, select, [tabindex='-1'], .btn, button, [role='button']))`: `outline: none`, `box-shadow: var(--focus-halo)`.
 - `:where(a, button, summary, [role='button'], [tabindex='0']):focus-visible`: `border-radius: var(--radius-control)`.
 - `:where(a, button, summary, [role='button'], [tabindex])`: `scroll-margin: var(--space-2)`.

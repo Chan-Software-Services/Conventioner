@@ -1151,6 +1151,8 @@ A component rule that gives a control a resting `box-shadow` outranks the shared
 Measured, the grey glow is 1.57:1 against white and 1.49:1 against beige, below the 3:1 WCAG asks of a focus indicator by Daniel's choice of look, since 3:1 takes a glow far too solid to be a soft halo; and the dark halo is 3.17:1 on `--mm-black`, raised from the prototype's 28% (2.53:1), which looked the same.
 `contrast.test.ts` holds the 1.57, 1.49 and 3.17, reading each halo's colour out of its `box-shadow`, which is no colour token and so is read by none of the palette's checks, so a changed alpha fails there.
 
+**A folded part shows that it opens** by a chevron before its `summary`'s words, `IconExpandDown` with the class `disclosure-caret`, which points right while the part is shut and down once it is open; `primitives.css` sizes and turns it, and takes the browser's own marker off a `summary` that has one, since a `summary` laid out as a flex box draws none and the review card's "Notes" then read as an empty heading.
+
 **A selected row is the on toggle's look**, so selection and focus never read alike (T123).
 A toggle that is on (`.btn[aria-pressed='true']` in `primitives.css`) is beige inside a grey border, with black bold words: `--on-fill` inside `--mark`.
 It is a state and not a fourth intent: the phase filter's toggles stay `.btn--secondary` when pressed.

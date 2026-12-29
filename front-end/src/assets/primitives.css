@@ -373,6 +373,26 @@
   text-decoration: underline;
 }
 
+summary:has(> .disclosure-caret) {
+  list-style: none;
+}
+
+summary:has(> .disclosure-caret)::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure-caret {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  transform: rotate(-90deg);
+  transition: transform 0.12s ease;
+}
+
+details[open] > summary > .disclosure-caret {
+  transform: none;
+}
+
 input:focus,
 textarea:focus,
 select:focus {

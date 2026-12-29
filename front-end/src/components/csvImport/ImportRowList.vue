@@ -31,7 +31,7 @@ defineProps<{
       :data-testid="rowTestid"
     >
       <summary class="import-row-heading">
-        <IconExpandDown class="import-row-caret" aria-hidden="true" />
+        <IconExpandDown class="disclosure-caret import-row-caret" aria-hidden="true" />
         <span class="import-row-who">
           <span class="import-row-name" data-testid="import-row-name">{{
             item.name || item.email
@@ -67,7 +67,6 @@ defineProps<{
 }
 
 .import-row-heading {
-  list-style: none;
   display: grid;
   grid-template-columns: var(--space-4) minmax(0, 1fr) auto;
   gap: var(--space-3);
@@ -86,24 +85,12 @@ defineProps<{
   border-end-end-radius: var(--radius-card);
 }
 
-.import-row-heading::-webkit-details-marker {
-  display: none;
-}
-
 .import-row-heading:hover {
   background: var(--mm-beige);
 }
 
 .import-row-caret {
-  width: var(--space-4);
-  height: var(--space-4);
   color: var(--mm-text-muted-on-beige);
-  transform: rotate(-90deg);
-  transition: transform 0.12s ease;
-}
-
-.import-row[open] > .import-row-heading .import-row-caret {
-  transform: none;
 }
 
 .import-row-who {
