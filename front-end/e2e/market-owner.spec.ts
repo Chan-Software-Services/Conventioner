@@ -1,13 +1,6 @@
 import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { ensureTestOrgAuthenticated, loginViaApi } from './helpers/seeds';
 
-/**
- * Whoever creates a market owns it, whatever the request says (bug 46).
- *
- * `POST /markets` took the owner from the request body and only counted that there was one, so a
- * client could create a market owned by another user, or by an id that is nobody - which then sat
- * in the creator's organization with no one able to manage it.
- */
 test('the signed-in creator is the market owner, whatever roles the body names', async ({
   request,
 }) => {
@@ -30,7 +23,6 @@ test('the signed-in creator is the market owner, whatever roles the body names',
     const { market } = (await res.json()) as { market: { roles: Record<string, string> } };
     expect(market.roles).toEqual({ [creatorId]: 'owner' });
 
-    // And so the creator can do what an owner does.
     const renamed = await request.put(`${BACKEND_URL}/markets/${marketId}/name`, {
       data: { name: `E2E Owner renamed ${Date.now()}` },
     });

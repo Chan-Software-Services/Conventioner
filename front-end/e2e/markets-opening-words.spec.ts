@@ -9,20 +9,6 @@ import { savePlan } from './helpers/savePlan';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 
-/**
- * What Markets says first: the market last opened, one that has gone, or that there is none yet.
- *
- * Each is about the account, not the browser. An organizer who had markets was once told they had
- * none, because the question was put to `localStorage`, which knows only what this browser opened
- * (E14/F01/S02). What names the market last opened is a `lastMarketId` pointer, set by arriving at
- * a market; the line is drawn from the server's answer for that id (E21/F02/S05).
- *
- * Which of them each answer draws, and what is remembered after, is `marketsOpeningWords.test.ts`'s,
- * on a mocked list; these read the real list and session, the layout, the keys and a deletion.
- *
- * Every test has an organizer of its own, so its list is exactly the markets it seeds.
- */
-
 const WINDOWS = [
   { name: 'at a desk', phone: false, use: { viewport: { width: 1280, height: 800 } } },
   {
@@ -38,12 +24,7 @@ const WINDOWS = [
 ] as const;
 
 const PASSWORD = 'OpeningWords123!';
-/**
- * Longer than the line holds at either window, and longer than the 100 characters a market's name
- * may now be: a name stored before that rule still lists, and no name within it is sure to be cut
- * at a desk, so the test writes it onto the market as such a name is stored.
- */
-const LONG_NAME =
+const LONG_NAME_STORED_BEFORE_THE_LIMIT =
   'The Riverside Spring Handmade and Vintage Market of Unusually Many Words, Held Every Year on the Old Harbour Front by the Friends of the Riverside Makers and Their Many Neighbours';
 
 const line = (page: Page) => page.getByTestId('markets-previously-opened');
@@ -54,24 +35,21 @@ const cards = (page: Page) => page.getByTestId('market-card');
 
 let accounts = 0;
 
-/** A verified organizer of this test's own, with these markets, and signed in on `page`. */
 async function organizerWith(page: Page, request: APIRequestContext, names: string[]) {
-  // Short, since the organization's name is a fact a card must hold on one line, even on a phone.
-  const run = `${Date.now().toString(36)}${(accounts += 1)}`;
-  const email = `e2e-opening-${run}@example.com`;
+  const shortRun = `${Date.now().toString(36)}${(accounts += 1)}`;
+  const email = `e2e-opening-${shortRun}@example.com`;
   ensureVerifiedUser(email, PASSWORD);
   await loginViaApi(request, BACKEND_URL, email, PASSWORD);
   const res = await request.post(`${BACKEND_URL}/organizations`, {
     headers: { 'Content-Type': 'application/json' },
-    data: { name: `Org ${run}` },
+    data: { name: `Org ${shortRun}` },
   });
   expect(res.ok(), await res.text()).toBe(true);
   const { organization_id: organizationId } = (await res.json()) as { organization_id: string };
   await approveOrganization(organizationId);
   const markets: { id: string; name: string }[] = [];
   for (const words of names) {
-    // A market's address is its name, and addresses are shared across the stack.
-    const name = `${words} ${run}`;
+    const name = `${words} ${shortRun}`;
     const seeded = await seedDraftMarket(request, BACKEND_URL, email, PASSWORD, {
       name,
       organizationId,
@@ -84,14 +62,12 @@ async function organizerWith(page: Page, request: APIRequestContext, names: stri
   return { email, markets };
 }
 
-/** Plants the pointer as arriving at a market leaves it, for a market that may not exist. */
 async function remember(page: Page, id: string) {
   await page.evaluate((remembered) => localStorage.setItem('lastMarketId', remembered), id);
 }
 
 const pointer = (page: Page) => page.evaluate(() => localStorage.getItem('lastMarketId'));
 
-/** The API's list, and not the page of the same address. */
 const isTheRead = (route: Route) => route.request().resourceType() !== 'document';
 
 for (const size of WINDOWS) {
@@ -126,7 +102,6 @@ for (const size of WINDOWS) {
       expect(lineBox.x, 'the width of what it stands over').toBeCloseTo(finderBox.x, 1);
       expect(lineBox.width, 'the width of what it stands over').toBeCloseTo(finderBox.width, 1);
 
-      // Its whole width opens the market, right up to the far end of the line.
       await line(page).click({ position: { x: lineBox.width - 4, y: lineBox.height / 2 } });
       await expect(page).toHaveURL(new RegExp(`/markets/${markets[0].id}`));
     });
@@ -143,7 +118,6 @@ for (const size of WINDOWS) {
     });
 
     test("Enter on a market card's name opens the market", async ({ page, request }) => {
-      // A card opens by the button its name slot holds (T75), which nothing but this presses.
       const { markets } = await organizerWith(page, request, ['Riverside Market', 'Harbour Fair']);
       await page.goto('/markets');
 
@@ -163,7 +137,7 @@ for (const size of WINDOWS) {
       request,
     }) => {
       const { markets } = await organizerWith(page, request, ['Riverside Spring', 'Harbour Fair']);
-      markets[0].name = `${LONG_NAME} ${markets[0].name}`;
+      markets[0].name = `${LONG_NAME_STORED_BEFORE_THE_LIMIT} ${markets[0].name}`;
       mongoEval(
         `db.markets.updateOne({ id: ${JSON.stringify(markets[0].id)} }, { $set: { name: ${JSON.stringify(markets[0].name)} } })`,
       );
@@ -187,8 +161,6 @@ for (const size of WINDOWS) {
       await page.goto('/markets');
       await expect(line(page)).toBeVisible();
 
-      // Two markets have no search of their own (T223), so the filter narrows here, and the
-      // address brings the search with words in it.
       await page.getByTestId('markets-phase-toggle-archived').click();
       await expect(page.getByTestId('markets-no-match')).toBeVisible();
       await expect(line(page)).toBeVisible();
@@ -284,14 +256,12 @@ for (const size of WINDOWS) {
       expect(await page.getByTestId('markets-create-button').boundingBox()).toEqual(headerBefore);
       const lineAt = await line(page).boundingBox();
 
-      // A re-read after a dialog closes keeps the line and the finder where they stood.
       await page.getByTestId('markets-create-button').click();
       await page.keyboard.press('Escape');
       await expect(line(page)).toBeVisible();
       expect(await line(page).boundingBox()).toEqual(lineAt);
     });
 
-    /** Each fact's value is a single line of text, not a column of fragments. */
     async function expectFactsOnOneLine(card: Locator) {
       const facts = await card.locator('dd').evaluateAll((dds) =>
         dds.map((dd) => ({
@@ -306,10 +276,6 @@ for (const size of WINDOWS) {
       }
     }
 
-    /**
-     * The name column once took its whole 28rem at every width, leaving the facts so little room
-     * on a narrow card that "Nov 18-20, 2026 (3 days)" broke after every few characters.
-     */
     test('a market row reads each fact on one line', async ({ page, request }) => {
       const { email, markets } = await organizerWith(page, request, ['Riverside Market']);
       await savePlan(request, BACKEND_URL, email, markets[0].id, {

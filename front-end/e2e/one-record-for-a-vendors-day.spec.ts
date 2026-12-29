@@ -6,27 +6,6 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { marketScreenPath } from './helpers/marketScreens';
 import { calendarToday } from './helpers/vendorSignIn';
 
-/**
- * One vendor's day is one record, and the database holds it so (T270).
- *
- * A check-in is an upsert keyed by market, vendor and date, and so is what a vendor owes for a
- * day, and an upsert with no unique index behind it inserts twice when two land at once: 16 at
- * once, straight to the stack's database, stored duplicates for most keys. Two organizers at the
- * door, or an organizer and the vendor's own door-code check-in, then left two attendance records,
- * so one Undo took one away and the vendor still read as here, and the history held two arrivals.
- * An Admin setting what a vendor owes as an Editor freed their seat left two owed records, and
- * whichever the server found first won, so the amount set did not stick or the freed line was
- * lost. A unique index on each now refuses the second record, and the write that loses the race
- * reads the day again and lands on the winner's.
- *
- * A payment is recorded once per press the same way: the dialog sends a key it made when it opened,
- * a unique index on it refuses a second entry, and a repeat of the key answers what was recorded.
- * Pressing Record payment again after the first answer was lost had recorded the payment twice.
- *
- * Proved here because the stack's MongoDB is the one real database CI runs; the back end's own
- * suite runs on fakes, which hold no index.
- */
-/** Today: the door takes no check-in for a day that has not begun (T318). */
 const ON_THE_DAY = calendarToday();
 const EDITOR = { email: 'e2e-one-record-editor@example.com', password: 'e2epassword123' };
 
@@ -99,7 +78,6 @@ test.describe("One record for a vendor's day", () => {
     ).toBe(1);
     expect(count('history', { market_id: seed.marketId, kind: 'checked_in' })).toBe(1);
 
-    // So one Undo takes the check-in away.
     const undone = await request.delete(`${BACKEND_URL}/markets/${seed.marketId}/attendance`, {
       data: { vendorEmail: 'bob@example.com', date: ON_THE_DAY },
     });
@@ -190,10 +168,8 @@ test.describe("One record for a vendor's day", () => {
         set: record.set_by_hand?.cents,
       }));
     `);
-    // The day's state, and the mirror the release before reads it from, both hold both.
     expect(JSON.parse(held)).toEqual({ kind: 'freed', amount: 1000, freed: true, set: 1000 });
 
-    // And the Payment tab reads both: the freed table's line, owing the amount the Admin set.
     const account = await request.get(
       `${BACKEND_URL}/markets/${seed.marketId}/payments/alice@example.com`,
     );
@@ -216,7 +192,6 @@ test.describe("One record for a vendor's day", () => {
       { marketDate: ON_THE_DAY },
     );
     const recordPath = `/markets/${seed.marketId}/payments/${encodeURIComponent('alice@example.com')}`;
-    // The first press reaches the server and is recorded, and its answer never comes back.
     let dropped = 0;
     await page.route(
       (url) => url.pathname.endsWith(recordPath),
@@ -249,7 +224,6 @@ test.describe("One record for a vendor's day", () => {
     );
     expect(count('history', { market_id: seed.marketId, action: 'record-payment' })).toBe(1);
 
-    // The database itself refuses a second entry with the press's key.
     const answer = mongoEval(`
       const first = db.payments.findOne({ market_id: ${JSON.stringify(seed.marketId)} });
       const { _id, ...copy } = first;
@@ -293,7 +267,6 @@ test.describe("One record for a vendor's day", () => {
     await expect(dialog).toContainText('You seem to be offline');
     await expect(tab.getByTestId('payment-entry')).toHaveCount(0);
 
-    // Focused, the field gives "35.00" with the caret at its end; a fill then replaces it whole.
     const amount = dialog.getByTestId('record-payment-amount');
     await amount.focus();
     await amount.fill('30');

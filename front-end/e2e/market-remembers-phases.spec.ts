@@ -4,14 +4,6 @@ import { marketSetupPath } from './helpers/marketScreens';
 import { seedPublishedMarketWithAssignments } from './helpers/seeds';
 import { seedPhaseMarket } from './helpers/seedPhaseMarket';
 
-/**
- * A market remembers where it has been (bug 8, E26/F06/S03; settles claims-and-room 06).
- *
- * The archived rail read evidence rather than history: a stored assignment meant Assignment, a
- * published form meant applications opened, and nothing meant Market Days. So a market that ran was
- * told it "was assigned but never published, so no check-in page went on the air", and one
- * archived while taking applications that it "was abandoned before it ran".
- */
 async function transition(request: APIRequestContext, marketId: string, toPhase: string) {
   const res = await request.post(`${BACKEND_URL}/markets/${marketId}/transition`, {
     headers: { 'Content-Type': 'application/json' },
@@ -44,7 +36,6 @@ test('a market that opened applications says so, though it went back to draft', 
   authenticatedPage: page,
   request,
 }) => {
-  // No applications, so it may return to draft.
   const { marketId } = await seedPhaseMarket(
     request,
     BACKEND_URL,
@@ -52,7 +43,6 @@ test('a market that opened applications says so, though it went back to draft', 
     TEST_USER.password,
     { intakeMode: 'form' },
   );
-  // Reopening for editing clears the form's published stamp - the only evidence there was.
   await transition(request, marketId, 'applications');
   await transition(request, marketId, 'draft');
   await transition(request, marketId, 'archived');
