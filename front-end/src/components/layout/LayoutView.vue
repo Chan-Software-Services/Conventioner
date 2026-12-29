@@ -1080,16 +1080,18 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
   flex-wrap: wrap;
   gap: var(--space-1);
   padding: var(--space-1);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-card);
   background: var(--mm-beige);
 }
 
 .layout-location {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: center;
   min-height: var(--target-min);
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   font-size: var(--text-sm);
   color: var(--mm-black);
   text-decoration: none;
