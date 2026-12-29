@@ -12,16 +12,6 @@ import {
 } from './helpers/layoutDetectors';
 import type { Page } from '@playwright/test';
 
-/**
- * Each gating detector of the layout sweep fires on the defect it is named for, and none fires on a
- * page that only looks like one (T79).
- *
- * The sweep passing on every screen means nothing unless its detectors can fail, so each is shown
- * one fixture element with its defect. Its quiet twin matters as much: the trial's first run raised
- * 54 overlaps and 11 clipped texts that were none (closed `<details>`, boxes wider than their words,
- * ellipses), and a gate that cries wolf is switched off.
- */
-
 async function findingsOn(page: Page, html: string, width = 1440): Promise<Finding[]> {
   await page.setViewportSize({ width, height: 900 });
   await page.setContent(`<!doctype html><html><head><style>
@@ -62,7 +52,6 @@ test.describe('The layout detectors', () => {
   test('a row pulled across its parent by its own negative margin is no child outside it, and one pulled further is', async ({
     page,
   }) => {
-    // A tool row bled across a 24px gutter, as a list frame's pinned tools are (T466).
     const found = await findingsOn(
       page,
       `<div style="padding: 0 24px"><div style="display: flex; flex-direction: column">
@@ -79,8 +68,6 @@ test.describe('The layout detectors', () => {
   test('a negative margin that carries a row past the padded box round it is still a child outside its parent', async ({
     page,
   }) => {
-    // A row pulled 40px across a card that pads it by 16px: the margin asks for it, but no gutter
-    // gives that room, so it stands past the card's own edge.
     const found = await findingsOn(
       page,
       `<div style="padding: 0 16px; margin: 0 48px"><div style="display: flex; flex-direction: column">
@@ -139,7 +126,6 @@ test.describe('The layout detectors', () => {
         'text-edge-slip',
       );
 
-    // Unscrolled it does slip, 3px, so the quiet below is the scroll's and no accident.
     expect(await slips()).toHaveLength(1);
     await page.locator('#box').evaluate((box) => {
       box.scrollLeft = 50;
@@ -185,8 +171,6 @@ test.describe('The layout detectors', () => {
   });
 
   test("a details' summary is a tap target, as a button is", async ({ page }) => {
-    // A summary opens and folds its details on a tap, so it takes a thumb's 44px on a phone too
-    // (the Notes toggle and "N more answers", T263).
     const html = `<details>
        <summary data-testid="more" style="width: 200px; height: 22px">3 more answers</summary>
        <p>Hidden</p></details>`;
@@ -228,8 +212,6 @@ test.describe('The layout detectors', () => {
   test('a link in a sentence is exempt, and one drawn on a line of its own is a target', async ({
     page,
   }) => {
-    // WCAG 2.5.8 exempts a target in a run of text; a link drawn as a block of its own under the
-    // sentence is not in one, wherever it stands in the markup (the rail's next step, T142).
     const found = await findingsOn(
       page,
       `<p style="margin: 0">Pick the dates first. <a href="#" data-testid="inline">Go there</a></p>
@@ -263,7 +245,6 @@ test.describe('The scroller without a shade', () => {
   const TALL = `<div style="height: 400px">More than fits</div>`;
   const NO_BAR = 'scrollbar-width: none';
 
-  /** What the detector reports, which the sweep fails on. */
   async function scrollersOn(page: Page, html: string): Promise<Finding[]> {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.setContent(`<!doctype html><html><body style="margin: 0">${html}</body></html>`);
@@ -389,7 +370,6 @@ test.describe('The market bar check', () => {
 });
 
 test.describe('The pinned area', () => {
-  /** A page long enough to scroll a window's height, with `html` at its top. */
   async function pinnedOn(page: Page, html: string) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.setContent(`<!doctype html><html><head><style>
@@ -471,8 +451,6 @@ test.describe('The phone target gate', () => {
   });
 
   test('renders the sign-in button at 44px on a phone and 36px past it', async ({ page }) => {
-    // The gate's phone break and base.css's must be one number, so a window between them cannot
-    // slip past: the sweep holds a phone to 44px while the CSS still paints 24px, or the reverse.
     const measure = async (width: number) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/login');

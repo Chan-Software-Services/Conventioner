@@ -7,20 +7,6 @@ import { savePlan } from './helpers/savePlan';
 import { decideReviewSetup } from './helpers/decideReviewSetup';
 import { saveApplicationForm } from './helpers/saveApplicationForm';
 
-/**
- * Deleting an organization is safe (E20/F04/S01).
- *
- * Owner-only was the AUTHORITY rule and stays. This is the SAFETY rule it never had: deletion
- * used to set every one of the organization's markets to belong to nothing - a state
- * `POST /markets` refuses to produce, and one that made those markets invisible to everyone who
- * reached them through the organization.
- *
- * The risk is recorded rather than argued: an archived market that RAN is still publicly served and
- * holds the placement record of a market that happened, and deleting one takes its live vendor page
- * off the air with no undo. Reaffirmed on 2026-09-22 - which is why the confirmation has to NAME
- * what each deletion destroys.
- */
-
 async function makeOrg(request: APIRequestContext, name: string): Promise<string> {
   const res = await request.post(`${BACKEND_URL}/organizations`, {
     headers: { 'Content-Type': 'application/json' },
@@ -59,11 +45,6 @@ async function transition(request: APIRequestContext, marketId: string, toPhase:
   expect(res.ok(), `transition to ${toPhase}: ${await res.text()}`).toBeTruthy();
 }
 
-/**
- * Run a market for real - a form, a plan, an approved vendor, assigned and published - then
- * archive it. Only a market that ran keeps its vendor page as the record (E26/F06/S02); archiving
- * one straight from draft is abandoning it, and leaves no page to lose.
- */
 async function runThenArchive(request: APIRequestContext, marketId: string) {
   await saveApplicationForm(request, BACKEND_URL, marketId, {
     fields: [{ key: 'business_name', label: 'Business name', type: 'text', order: 0 }],
@@ -105,9 +86,7 @@ test.describe('Deleting an organization', () => {
     const orgName = `E2E DelBlocked ${Date.now()}`;
     const orgId = await makeOrg(request, orgName);
     const liveName = `Live Market ${Date.now()}`;
-    // Vendors apply on its page, so opening applications puts it under way (E38/F04/S01).
     const live = await makeMarket(request, orgId, liveName, 'form');
-    // A form of essential questions alone is a form, so a plan with dates opens applications.
     await saveApplicationForm(request, BACKEND_URL, live, {
       fields: [{ key: 'business_name', label: 'Business name', type: 'text', order: 0 }],
     });
@@ -124,17 +103,13 @@ test.describe('Deleting an organization', () => {
     await orgs.clickDelete();
 
     await expect(orgs.deleteBlocked).toBeVisible({ timeout: 10000 });
-    // NAMED. "You cannot delete this" without saying which market is a refusal an organizer can
-    // only answer by guessing.
     await expect(orgs.blockingMarkets.filter({ hasText: liveName })).toBeVisible();
     await expect(orgs.deleteConfirmButton).toBeDisabled();
 
-    // Server-side too, not merely a disabled button.
     const direct = await request.delete(`${BACKEND_URL}/organizations/${orgId}`);
     expect(direct.status()).toBe(409);
     expect((await direct.json()).error).toBe('organization_has_live_markets');
 
-    // And nothing was destroyed on the way to refusing.
     const stillThere = await request.get(`${BACKEND_URL}/markets/${live}`);
     expect(stillThere.status()).toBe(200);
   });
@@ -152,7 +127,6 @@ test.describe('Deleting an organization', () => {
     const archived = await makeMarket(request, orgId, archivedName);
     const abandoned = await makeMarket(request, orgId, abandonedName);
     await runThenArchive(request, archived);
-    // Archived straight from draft: abandoned, never on the air.
     await transition(request, abandoned, 'archived');
 
     const orgs = new OrganizationsPage(page);
@@ -165,13 +139,10 @@ test.describe('Deleting an organization', () => {
 
     await expect(orgs.deleteWindow).toBeVisible({ timeout: 5000 });
     await expect(orgs.doomedMarkets).toHaveCount(3, { timeout: 10000 });
-    // A COUNT of markets does not let an organizer decide. Each is named.
     await expect(orgs.doomedMarkets.filter({ hasText: draftName })).toBeVisible();
     await expect(orgs.doomedMarkets.filter({ hasText: archivedName })).toBeVisible();
     await expect(orgs.doomedMarkets.filter({ hasText: abandonedName })).toBeVisible();
 
-    // The URL that stops resolving is named for the market that ran - and only for it: a draft
-    // and a market abandoned before it ran have no page to lose.
     const archivedRow = orgs.doomedMarkets.filter({ hasText: archivedName });
     await expect(archivedRow.getByTestId('delete-org-public-url')).toBeVisible();
     for (const name of [draftName, abandonedName]) {
@@ -180,13 +151,11 @@ test.describe('Deleting an organization', () => {
       ).toHaveCount(0);
     }
 
-    // One of the two irreversible actions in the product; it gets looked at.
     await page.screenshot({ path: testInfo.outputPath('01-delete-org-confirmation.png') });
 
     await orgs.confirmDelete();
     await expect(card).not.toBeVisible({ timeout: 10000 });
 
-    // Every market went with it - not detached, gone.
     for (const marketId of [draft, archived, abandoned]) {
       const gone = await request.get(`${BACKEND_URL}/markets/${marketId}`);
       expect(gone.status(), 'a market was left belonging to nothing').toBe(404);

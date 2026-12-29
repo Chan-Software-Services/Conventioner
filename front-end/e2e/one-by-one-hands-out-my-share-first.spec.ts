@@ -11,14 +11,6 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { withUser } from './helpers/withUser';
 import { ApplicationMonitorPage } from './pages/ApplicationMonitorPage';
 
-/**
- * One by one hands out my share first, then offers the rest (E38/F07/S04).
- *
- * Ana and Ben, both Viewers, are chosen; five applications are dealt round robin in address order
- * (Ana's sorts first): Ana, Ben, Ana, Ben, Ana. Ben is handed his two, decides both, reads that his
- * share is done with three left to others, and helps with them, each card saying it is Ana's. Cal,
- * an Admin who is not a reviewer, walks all five as before.
- */
 const PASSWORD = 'e2epassword123';
 const ANA = 'e2e-mine-first-ana@example.com';
 const BEN = 'e2e-mine-first-ben@example.com';
@@ -37,7 +29,6 @@ async function marketInReview(request: APIRequestContext): Promise<string> {
   );
   await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
   const api = `${BACKEND_URL}/markets/${marketId}`;
-  // Seeded one after another, so they arrive, and are dealt, in this order.
   for (const vendor of VENDORS) seedApplicationWithStatus(marketId, 'open', vendor);
   for (const [email, role] of [
     [ANA, 'viewer'],
@@ -62,7 +53,6 @@ test('a chosen reviewer decides their share, then helps with the others', async 
     await page.goto(oneByOnePath(marketId));
     await monitor.waitForLoaded();
 
-    // His own first, though Ana's arrived before it.
     await expect(monitor.email).toHaveText(BENS_FIRST);
     await expect(monitor.progress).toHaveText('1 of 2 in your share');
     await expect(monitor.dealtWarning).toHaveCount(0);

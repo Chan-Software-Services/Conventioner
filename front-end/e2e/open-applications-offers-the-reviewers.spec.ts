@@ -13,21 +13,12 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { grantMarketRole } from './helpers/grantMarketRole';
 import { hideDevToolsPanel } from './helpers/hideDevToolsPanel';
 
-/**
- * "Open applications" offers the reviewers (E38/F07/S02).
- *
- * On a market whose vendors apply on its own page, the owner presses the rail's "Open applications"
- * and chooses two reviewers in the dialog it opens; two vendors then apply, and each application is
- * dealt to a different reviewer. Another market opens with no one ticked, as markets always have,
- * and its first application is dealt to nobody.
- */
 const PASSWORD = 'e2epassword123';
 const DATE = '2099-08-01';
 const CODE = '246813';
 const ANA = 'e2e-opening-ana@example.com';
 const BEN = 'e2e-opening-ben@example.com';
 
-/** A draft market of the owner's whose vendors apply on its page, with Ana and Ben on it. */
 async function draftWithPeople(request: APIRequestContext) {
   for (const email of [ANA, BEN]) ensureVerifiedUser(email, PASSWORD);
   const market = await seedApplicantMarket(
@@ -43,7 +34,6 @@ async function draftWithPeople(request: APIRequestContext) {
   return market;
 }
 
-/** A vendor applies on the market's own page, in a browser of their own. */
 async function apply(
   browser: Browser,
   market: { marketId: string; marketSlug: string },
@@ -76,7 +66,6 @@ async function apply(
   return vendor;
 }
 
-/** Each application's reviewer, by vendor, from the list the Applications tab reads. */
 async function reviewerOf(page: Page, marketId: string) {
   const listed = page.waitForResponse(
     (response) =>
@@ -103,8 +92,6 @@ test('an Admin opens applications choosing two reviewers, and each new applicati
   const opening = new OpenApplicationsDialog(page);
   const { currentPhase } = new MarketSetupPage(page);
 
-  // Its keys are a dialog's: it opens on the picker's field, Escape closes the picker's list first
-  // and then the dialog, writing nothing, and focus goes back to the rail's button.
   await opening.start();
   await expect(opening.dialog).toContainText('Open applications');
   await expect(opening.dialog).toContainText(
@@ -121,7 +108,6 @@ test('an Admin opens applications choosing two reviewers, and each new applicati
   await expect(opening.opener).toBeFocused();
   await expect(currentPhase).toHaveText('Draft');
 
-  // Cancel the same, and no one chosen then was kept.
   await opening.start();
   await expect(opening.chooser.chips).toHaveCount(0);
   await opening.cancel.click();
@@ -130,8 +116,6 @@ test('an Admin opens applications choosing two reviewers, and each new applicati
   const untouched = await request.get(`${BACKEND_URL}/markets/${market.marketId}`);
   expect((await untouched.json()).market.reviewTeam.reviewers).toEqual([]);
 
-  // Enter takes the match while the list is open; with it closed, Enter confirms, as the form's
-  // submit.
   await opening.start();
   await opening.chooser.choose(ANA, BEN);
   await expect(opening.dialog).toBeVisible();
@@ -140,7 +124,6 @@ test('an Admin opens applications choosing two reviewers, and each new applicati
   await page.keyboard.press('Enter');
   await expect(opening.dialog).toBeHidden();
   await expect(currentPhase).toHaveText('Applications', { timeout: 10000 });
-  // It lands where the move always has.
   await expect(page).toHaveURL(/\/applications$/);
   await expect(new ReviewersPanel(page).line).toHaveText(`2 reviewers: ${ANA} and ${BEN}`);
 
@@ -150,7 +133,6 @@ test('an Admin opens applications choosing two reviewers, and each new applicati
   expect([dealt[first], dealt[second]].sort()).toEqual([ANA, BEN]);
 });
 
-/** Every move of the phase the page sends, and the write of the reviewers held by a route. */
 async function holdTheWrite(page: Page) {
   const moves: string[] = [];
   page.on('request', (sent) => {
@@ -169,7 +151,6 @@ test('a dialog opened during a write the page left waits for it, and shows its r
   request,
 }) => {
   const market = await draftWithPeople(request);
-  // Arrive from Tools, a view of its own, so that Back takes the rail as well.
   await page.goto(marketScreenPath(market.marketId, 'tools'));
   await page.getByTestId('market-bar-tab-setup').click();
   await expect(page).toHaveURL(/\/setup$/);

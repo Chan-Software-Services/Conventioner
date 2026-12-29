@@ -8,28 +8,11 @@ import { uniqueMarketName } from './helpers/uniqueName';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { ManageMarketPage } from './pages/ManageMarketPage';
 
-/**
- * Why E2E: the stack together (an invitation sent from Manage market waits on the server until the
- * person signed in with its address accepts, and only then are they on the market), and layout at a
- * phone's width.
- *
- * Manage market adds a person by inviting them (T538, ADR 0047): an address with no account and
- * one with an account are each answered "Invitation sent to <address>.", each listed under
- * "Invited" and neither under "Users with access"; withdrawing asks first and takes the row away;
- * the person with the account accepting puts them under "Users with access" at their role.
- *
- * The addresses are each run's own, in the fixture domains, never the fixture organizer's, so the
- * limit on invitations to one address and the screens' "none waiting" state hold across retries;
- * the teardown withdraws whatever a test left waiting. Fixture data.
- */
-
 const PASSWORD = 'e2epassword123';
 
-/** An address no earlier run used: `<who>-<stamp>@<domain>`. */
 const runAddress = (who: string, domain: string) =>
   `e2e-${who}-${Date.now()}${randomInt(1000, 10000)}@${domain}`;
 
-/** The invitations left waiting on the market, withdrawn as its owner. */
 async function withdrawWhatWaits(request: APIRequestContext, marketId: string): Promise<void> {
   await loginViaApi(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
   const listed = await request.get(`${BACKEND_URL}/markets/${marketId}/invitations`);
@@ -80,7 +63,6 @@ for (const window of [
 
       const manage = await openManage(page, market.marketName);
 
-      // The same answer for an address with no account and one with an account.
       await manage.invite(noAccount, 'viewer');
       await expect(manage.addUserSent).toHaveText(`Invitation sent to ${noAccount}.`);
       await expect(manage.addUserError).toHaveCount(0);
@@ -89,7 +71,6 @@ for (const window of [
       await expect(manage.addUserSent).toHaveText(`Invitation sent to ${withAccount.email}.`);
       await expect(manage.addUserError).toHaveCount(0);
 
-      // Both wait under Invited, newest first, and neither has access.
       await expect(manage.person(withAccount.email)).toHaveCount(0);
       await expect(manage.invitedRows).toHaveCount(2);
       await expect(manage.invitedRows.first()).toContainText(withAccount.email);
@@ -100,7 +81,6 @@ for (const window of [
       await manage.addUserCancel.click();
       await expect(manage.addUserButton).toHaveText('Invite someone');
 
-      // Withdrawing asks first, opens on Cancel, and Cancel changes nothing.
       const withdraw = manage.withdrawButton(noAccount);
       await withdraw.click();
       await expect(manage.withdrawConfirm).toContainText(
@@ -118,7 +98,6 @@ for (const window of [
       await expect(manage.invitedRows).toHaveCount(1);
       await expect(manage.window).toBeVisible();
 
-      // Accepted by them, signed in with that address, they have access at the role invited.
       await acceptInvitation(withAccount, market.marketId);
       await page.getByTestId('manage-market-close-button').click();
       await expect(manage.window).toHaveCount(0);
@@ -130,7 +109,6 @@ for (const window of [
       ).toHaveValue('editor');
       await expect(manage.invited).toHaveCount(0);
 
-      // The page does not scroll sideways.
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollWidth).toBeLessThanOrEqual(window.viewport.width);
     });

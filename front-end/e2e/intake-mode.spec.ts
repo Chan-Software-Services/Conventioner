@@ -18,18 +18,6 @@ async function finalPath(page: Page, slug: string, suffix: string): Promise<stri
   return new URL(page.url()).pathname.split(slug).join('<slug>');
 }
 
-/**
- * The market's own address (its market page) and its vendor page (T469). That each reads as an
- * unknown market's, to a stranger and to the signed-in organizer, is `the-market-page.spec.ts`'s
- * ("a draft and a Google Form market before its results read as a slug naming nothing, at both
- * addresses"), which a CSV draft reads as too, since the server refuses a draft before it reads
- * the intake mode.
- *
- * Nothing under them is a page, the old `/applicant-login` and `/applicant/dashboard` among them
- * (ADR 0022): those addresses ask no server, and land on the router's "Page not found" whatever
- * the slug and whoever is signed in, which `theMarketsTwoAddresses.test.ts` proves on the app's
- * router; `every-market-page-has-an-address.spec.ts` renders that page at a removed market page.
- */
 const PAGE_SUFFIXES = ['', '/vendor'];
 
 test.describe('Intake mode - a CSV market has no public applicant surface', () => {
@@ -59,7 +47,6 @@ test.describe('Intake mode - a CSV market has no public applicant surface', () =
   test('its vendor page says the page does not exist, rather than naming it or taking an address', async ({
     page,
   }) => {
-    // A sign-in page once drew its form and answered "sent" for a code it never sends (E32/F03/S01).
     for (const slug of [csvMarket.marketSlug, UNKNOWN_SLUG]) {
       await page.goto(vendorPagePath(slug));
       await expect(page.getByTestId('vendor-page-not-found')).toBeVisible({ timeout: 10000 });
@@ -88,10 +75,6 @@ test.describe('Intake mode - a CSV market has no public applicant surface', () =
     page,
     request,
   }) => {
-    // Intake mode gates applying, never checking in, which is on the vendor page now (ADR 0022).
-    // This used to open the public check-in page of the market above, which takes applications
-    // and runs no check-in - and passed only because the page drew its form for any address at
-    // all (bug 9). A market seeded with no intake mode is CSV, and this one runs.
     const running = await seedPublishedMarketWithAssignments(
       request,
       BACKEND_URL,
@@ -152,9 +135,6 @@ test.describe('Intake mode - a market that stops serving applicants', () => {
     await login.enterCode('531642');
     await expect(login.signedInAs).toBeVisible();
 
-    // Nobody has applied, so the organizer may take the market back to draft, where it serves no
-    // applicant. The vendor's sign-in still holds; their page must not blame their connection
-    // for a market that is no longer there.
     const back = await request.post(`${BACKEND_URL}/markets/${market.marketId}/transition`, {
       headers: { 'Content-Type': 'application/json' },
       data: { toPhase: 'draft' },
