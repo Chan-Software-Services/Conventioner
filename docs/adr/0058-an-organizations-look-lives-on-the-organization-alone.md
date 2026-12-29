@@ -12,8 +12,8 @@ The nodes it constrains: [the organization document](../implementation/data/orga
 
 ## Context
 
-An organization sets one colour and a logo, drawn on its markets' pages, in the workspace and in the vendor's code email.
-A `theme` field stood on every market and every organization, written by nothing.
+An organization sets one colour and a logo, to be drawn on its markets' pages, in the workspace and in the vendor's code email.
+A `theme` field stood on every market and every organization, with nothing that set or applied it.
 A market could copy the look as it is made, override it, or hold nothing.
 
 ## Decision

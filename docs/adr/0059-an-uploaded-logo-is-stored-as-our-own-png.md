@@ -12,7 +12,7 @@ The node it constrains: [security invariants](../implementation/conventions/secu
 
 ## Context
 
-A logo is the first file one organization uploads that strangers download, on public pages and in email.
+A logo is a file one organization uploads for strangers to download, on public pages and in email.
 A floorplan is stored as it was sent, and its type is read from its bytes.
 A picture file can also hold a script, a place, a second picture or more pixels than a server can decode.
 
@@ -25,7 +25,7 @@ The original is not kept.
 ## Consequences
 
 - Nothing a stranger downloads was written by the uploader, byte for byte.
-- One small file serves the pages and the email.
+- One small file is enough for the pages and the email.
 - A larger logo later needs the organizer to upload it again.
 - An SVG is refused.
 

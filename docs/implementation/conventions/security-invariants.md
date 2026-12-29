@@ -160,9 +160,9 @@ A connected app names itself by the address of its own document, and the request
   A refusal names the rule's kind, never the document's words, and is not cached.
 - **`CLIENT_DOCUMENT_FAKE` replaces the fetch only under the hatch**, and a deployed host refuses it ([the one escape hatch](#the-one-escape-hatch)).
 
-## An uploaded picture is never served as uploaded
+## A logo is never served as uploaded
 
-**An organization's logo is the one picture the app stores as its own drawing of an upload** ([ADR 0059](../../adr/0059-an-uploaded-logo-is-stored-as-our-own-png.md)), since it goes on to pages strangers open.
+**The app stores its own drawing of an organization's logo, never the file that was sent** ([ADR 0059](../../adr/0059-an-uploaded-logo-is-stored-as-our-own-png.md)), since strangers can download it.
 [`organization_look.py`](../../../back-end/organization_look.py) reads it, and [the look](../data/organization-document.md#the-look) says what it takes and refuses.
 
 - **Who may is asked before the file is read**, and a request longer than a logo and its form is refused by its length.
