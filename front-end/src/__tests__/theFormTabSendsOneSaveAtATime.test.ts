@@ -37,6 +37,11 @@ function field(key: string, label: string, order: number): FormField {
 }
 const SHOP = field('shop_name', 'Shop', 0);
 const WEBSITE = field('website', 'Website', 1);
+const PITCH: FormField = {
+  ...field('pitch', 'Pitch', 2),
+  type: 'select',
+  options: ['Indoors', 'Outdoors'],
+};
 
 function form(fields: FormField[], unaskedEssentials: string[] = []): ApplicationForm {
   return { fields, unaskedEssentials };
@@ -93,17 +98,23 @@ type Sent = ApplicationForm & { formRevision: number };
 function heldPuts() {
   let out = 0;
   let most = 0;
-  const pending: { resolve: () => void; reject: (err: unknown) => void }[] = [];
+  const pending: {
+    resolve: (storedFields?: FormField[]) => void;
+    reject: (err: unknown) => void;
+  }[] = [];
   api.put.mockImplementation(
     (_url: string, body: Sent) =>
       new Promise((resolve, reject) => {
         out += 1;
         most = Math.max(most, out);
         pending.push({
-          resolve: () => {
+          resolve: (storedFields = body.fields) => {
             out -= 1;
             const { formRevision, ...stored } = body;
-            resolve({ data: { application_form: stored, formRevision: formRevision + 1 } });
+            const applicationForm = { ...stored, fields: storedFields };
+            resolve({
+              data: { application_form: applicationForm, formRevision: formRevision + 1 },
+            });
           },
           reject: (err) => {
             out -= 1;
@@ -115,8 +126,8 @@ function heldPuts() {
   return {
     most: () => most,
     out: () => out,
-    answer: async () => {
-      pending.shift()!.resolve();
+    answer: async (storedFields?: FormField[]) => {
+      pending.shift()!.resolve(storedFields);
       await flushPromises();
     },
     refuse: async (err: unknown) => {
@@ -146,10 +157,32 @@ async function editQuestions(wrapper: Wrapper, edited: ApplicationForm) {
   wrapper.findComponent(FormBuilder).vm.$emit('update:applicationForm', edited);
   await flushPromises();
 }
-const questionsShown = (wrapper: Wrapper) =>
-  (wrapper.findComponent(FormBuilder).props('applicationForm') as ApplicationForm).fields.map(
-    (f) => f.key,
-  );
+const questionsOf = (wrapper: Wrapper) =>
+  (wrapper.findComponent(FormBuilder).props('applicationForm') as ApplicationForm).fields;
+const questionsShown = (wrapper: Wrapper) => questionsOf(wrapper).map((f) => f.key);
+const saveButton = (wrapper: Wrapper) => wrapper.get('[data-testid="form-builder-save-button"]');
+const saysSaved = (wrapper: Wrapper) =>
+  wrapper.find('[data-testid="form-builder-save-success"]').exists();
+const saysUnsaved = (wrapper: Wrapper) =>
+  wrapper.findComponent(MarketFormTab).emitted<[boolean]>('unsaved')!.at(-1)![0];
+
+async function savingTheForm(fields: FormField[]) {
+  serve(form([SHOP]));
+  formApi.mockResolvedValue(formRead(form([SHOP]), 4));
+  const puts = heldPuts();
+  const wrapper = await mountOnFormTab();
+  await openStep(wrapper, 'questions');
+  await editQuestions(wrapper, form(fields));
+  await saveButton(wrapper).trigger('click');
+  await flushPromises();
+  return { wrapper, puts };
+}
+
+const saveSaid = (wrapper: Wrapper) => wrapper.get('[data-testid="form-builder-save-said"]').text();
+
+function asTheServerWrites({ key, label, type, required, options, order }: FormField) {
+  return { helpText: null, key, label, options, order, required, type } as unknown as FormField;
+}
 
 function marketChanged() {
   return Object.assign(new AxiosError('refused'), {
@@ -222,6 +255,134 @@ describe('the form tab sends one whole-form save at a time', () => {
     expect(sent()[1].unaskedEssentials).toEqual(['a']);
     await openStep(wrapper, 'questions');
     expect(questionsShown(wrapper)).toEqual(['shop_name', 'website']);
+  });
+
+  it.each([
+    {
+      change: 'a label changed',
+      typed: [{ ...SHOP, label: 'Shop name' }, WEBSITE, PITCH],
+    },
+    {
+      change: 'a question added',
+      typed: [SHOP, WEBSITE, PITCH, field('notes', 'Notes', 3)],
+    },
+    {
+      change: 'a question removed',
+      typed: [SHOP, { ...PITCH, order: 1 }],
+    },
+    {
+      change: 'an option edited',
+      typed: [SHOP, WEBSITE, { ...PITCH, options: ['Indoors', 'On the lawn'] }],
+    },
+  ])('keeps $change while Save form is out, as unsaved work', async ({ typed }) => {
+    const { wrapper, puts } = await savingTheForm([SHOP, WEBSITE, PITCH]);
+
+    await editQuestions(wrapper, form(typed));
+    await puts.answer();
+
+    expect(questionsOf(wrapper)).toEqual(typed);
+    expect(saysUnsaved(wrapper)).toBe(true);
+    expect(saysSaved(wrapper)).toBe(false);
+    expect(saveButton(wrapper).attributes('disabled')).toBeUndefined();
+  });
+
+  it('adopts the whole answer to Save form when nothing was typed while it was out', async () => {
+    const { wrapper, puts } = await savingTheForm([SHOP, { ...WEBSITE, label: ' Website ' }]);
+
+    await puts.answer([SHOP, WEBSITE]);
+
+    expect(questionsOf(wrapper)).toEqual([SHOP, WEBSITE]);
+    expect(saysUnsaved(wrapper)).toBe(false);
+    expect(saysSaved(wrapper)).toBe(true);
+  });
+
+  it('takes what the server tidied in the questions not touched while Save form was out', async () => {
+    const spaced = { ...PITCH, options: [' Indoors ', 'Outdoors'] };
+    const { wrapper, puts } = await savingTheForm([SHOP, WEBSITE, spaced]);
+
+    await editQuestions(wrapper, form([SHOP, { ...WEBSITE, label: 'Site' }, spaced]));
+    await puts.answer([SHOP, WEBSITE, PITCH]);
+
+    expect(questionsOf(wrapper)).toEqual([SHOP, { ...WEBSITE, label: 'Site' }, PITCH]);
+  });
+
+  it('sends what was typed while Save form was out with the next Save form, at its revision', async () => {
+    const { wrapper, puts } = await savingTheForm([SHOP, WEBSITE]);
+    const typed = [SHOP, { ...WEBSITE, label: 'Site' }];
+    await editQuestions(wrapper, form(typed));
+    await puts.answer();
+
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    await puts.answer();
+
+    expect(sent().map((body) => body.formRevision)).toEqual([4, 5]);
+    expect(sent()[1].fields).toEqual(typed);
+    expect(saysUnsaved(wrapper)).toBe(false);
+    expect(saysSaved(wrapper)).toBe(true);
+  });
+
+  it('keeps a question and a tick both made while Save form is out', async () => {
+    const { wrapper, puts } = await savingTheForm([SHOP, WEBSITE]);
+    await editQuestions(wrapper, form([SHOP, { ...WEBSITE, label: 'Site' }]));
+    await openStep(wrapper, 'essentials');
+    await tick(wrapper, 'a');
+
+    await puts.answer();
+    await puts.answer();
+
+    expect(sent()[1].fields).toEqual([SHOP, WEBSITE]);
+    expect(unaskedShown(wrapper)).toEqual(['a']);
+    await openStep(wrapper, 'questions');
+    expect(questionsOf(wrapper).map((f) => f.label)).toEqual(['Shop', 'Site']);
+    expect(saysUnsaved(wrapper)).toBe(true);
+    expect(saysSaved(wrapper)).toBe(false);
+    expect(saveButton(wrapper).attributes('disabled')).toBeUndefined();
+  });
+
+  it('says a tick is saved after a Save form that left newer questions', async () => {
+    const { wrapper, puts } = await savingTheForm([SHOP, WEBSITE]);
+    await editQuestions(wrapper, form([SHOP, { ...WEBSITE, label: 'Site' }]));
+    await puts.answer();
+
+    await openStep(wrapper, 'essentials');
+    await tick(wrapper, 'a');
+    await puts.answer();
+
+    expect(saysSaved(wrapper)).toBe(true);
+    expect(saveSaid(wrapper)).toBe('Saved');
+    expect(saysUnsaved(wrapper)).toBe(true);
+  });
+
+  it('says a tick is saved after a later Save form was refused and the form read again', async () => {
+    const { wrapper, puts } = await savingTheForm([SHOP, WEBSITE]);
+    await editQuestions(wrapper, form([SHOP, { ...WEBSITE, label: 'Site' }]));
+    await puts.answer();
+    formApi.mockResolvedValue(formRead(form([SHOP, WEBSITE]), 6));
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    await puts.refuse(marketChanged());
+
+    await editQuestions(wrapper, form([SHOP, WEBSITE, field('notes', 'Notes', 2)]));
+    await openStep(wrapper, 'essentials');
+    await tick(wrapper, 'a');
+    await puts.answer();
+
+    expect(saysSaved(wrapper)).toBe(true);
+    expect(saveSaid(wrapper)).toBe('Saved');
+    expect(saysUnsaved(wrapper)).toBe(true);
+  });
+
+  it('does not read as unsaved once a change made while Save form was out is typed back', async () => {
+    const { wrapper, puts } = await savingTheForm([SHOP, { ...WEBSITE, helpText: undefined }]);
+    const relabelled = (label: string) =>
+      form(questionsOf(wrapper).map((f) => (f.key === 'website' ? { ...f, label } : f)));
+    await editQuestions(wrapper, relabelled('Site'));
+    await puts.answer([SHOP, WEBSITE].map(asTheServerWrites));
+
+    await editQuestions(wrapper, relabelled('Website'));
+
+    expect(saysUnsaved(wrapper)).toBe(false);
   });
 
   it('a tick never sends questions not yet saved', async () => {
@@ -320,6 +481,20 @@ describe('the form tab sends one whole-form save at a time', () => {
     answerRead();
     await flushPromises();
     expect(unaskedShown(wrapper)).toEqual(['a']);
+  });
+
+  it('adopts the whole answer to Save form when the form locked while it was out', async () => {
+    const { wrapper, puts } = await savingTheForm([SHOP, WEBSITE]);
+    await editQuestions(wrapper, form([SHOP, { ...WEBSITE, label: 'Site' }]));
+    serve(form([SHOP]), LOCK);
+    await useMarketStore().refresh();
+    await flushPromises();
+    expect(formReads()).toBe(2);
+
+    await puts.answer();
+
+    expect(questionsOf(wrapper)).toEqual([SHOP, WEBSITE]);
+    expect(saysUnsaved(wrapper)).toBe(false);
   });
 
   it('sends a waiting tick when the tab is left', async () => {

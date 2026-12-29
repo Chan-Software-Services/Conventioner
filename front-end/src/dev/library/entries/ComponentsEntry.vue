@@ -424,7 +424,7 @@ const invitee = people[1]!.email;
 
   <LibrarySection
     title="RowMenu"
-    about="Used on: the vendor drawer's Payments tab, on each line, and the app bar's account menu"
+    about="Used on: the vendor drawer's Payments tab, on each line, the app bar's account menu, and the layout page's panels and Floorplan menu"
   >
     <LibraryPanel label="A day's line: what it owes">
       <div class="library-line">
@@ -445,6 +445,17 @@ const invitee = people[1]!.email;
           :items="ENTRY_ITEMS"
           testid="library-entry-menu"
           @select="chosenItem = $event"
+        />
+      </div>
+    </LibraryPanel>
+    <LibraryPanel label="While a write is out: held, opening nothing">
+      <div class="library-line">
+        <span>A table type</span>
+        <RowMenu
+          label="Edit or remove the table type"
+          :items="ENTRY_ITEMS"
+          testid="library-held-menu"
+          held
         />
       </div>
     </LibraryPanel>
