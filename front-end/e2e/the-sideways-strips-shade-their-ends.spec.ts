@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { seedAssignedMarket } from './helpers/seedAssignedMarket';
-import { ensureTestOrg } from './helpers/seeds';
+import { ensureTestOrg, publishResults } from './helpers/seeds';
 import { PHONE_AND_DESK } from './helpers/phoneWindow';
 
 /**
@@ -39,11 +39,17 @@ async function drag(page: Page, strip: Locator, xDistance: number) {
   await cdp.detach();
 }
 
+async function dragToStart(page: Page, strip: Locator) {
+  await drag(page, strip, 2000);
+  await expect.poll(() => strip.evaluate((el) => el.scrollLeft), 'at its start').toBe(0);
+}
+
 /** Drags the strip to each end in turn, and finds each shade only while there is more its way. */
 async function expectShadesFollow(page: Page, strip: Locator, shades: string) {
   const left = page.getByTestId(`${shades}-shade-left`);
   const right = page.getByTestId(`${shades}-shade-right`);
   const position = () => strip.evaluate((el) => el.scrollLeft);
+  await dragToStart(page, strip);
   await expect(right, 'more lies to the right').toBeVisible();
   await expect(left, 'nothing lies to the left yet').toHaveCount(0);
 
@@ -60,12 +66,48 @@ async function expectShadesFollow(page: Page, strip: Locator, shades: string) {
   await expect(right).toHaveAttribute('aria-hidden', 'true');
 }
 
+const isWholeInStrip = (item: Locator, strip: string) =>
+  item.evaluate((el, testid) => {
+    const box = el.closest(`[data-testid="${testid}"]`)!.getBoundingClientRect();
+    const own = el.getBoundingClientRect();
+    return own.left >= box.left && own.right <= box.right;
+  }, strip);
+
 /** The colour a shade starts from. */
 const shadeInk = (shade: Locator) =>
   shade.evaluate((el) => getComputedStyle(el).backgroundImage.match(/rgba?\([^)]*\)/)?.[0]);
 
 test.describe('on a phone', () => {
   test.use(phone.use);
+
+  test('the strips bring the tab and the phase the person is on into sight', async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const marketId = await aMarket(page, request);
+    await publishResults(request, BACKEND_URL, TEST_USER.email, marketId);
+    const opened = await request.post(`${BACKEND_URL}/markets/${marketId}/transition`, {
+      data: { toPhase: 'market_days' },
+    });
+    expect(opened.ok(), await opened.text()).toBeTruthy();
+    await page.reload();
+
+    const tab = page.getByTestId('market-bar-tab-assignment');
+    const phase = page.getByTestId('phase-rail-current');
+    await expect(phase).toHaveAttribute('data-phase', 'market_days');
+    await expect.poll(() => isWholeInStrip(tab, 'market-bar-tabs'), 'its tab').toBe(true);
+    await expect.poll(() => isWholeInStrip(phase, 'phase-rail-spine'), 'its phase').toBe(true);
+    expect(await page.evaluate(() => window.scrollY), 'the page stays where it was').toBe(0);
+
+    await drag(page, page.getByTestId('market-bar-tabs'), 2000);
+    await page.getByTestId('market-bar-tab-setup').click();
+    await expect(page).toHaveURL(/\/setup$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/assignments$/);
+    await expect
+      .poll(() => isWholeInStrip(tab, 'market-bar-tabs'), 'the tab gone back to')
+      .toBe(true);
+  });
 
   test("the bar's tabs shade their ends, in the bar's dark tone, and the rail in the light", async ({
     authenticatedPage: page,
@@ -140,6 +182,7 @@ test.describe('on a phone', () => {
     await expect(spine).toHaveAttribute('tabindex', '0');
     await expect(page.getByRole('region', { name: 'Phases' })).toHaveCount(1);
 
+    await dragToStart(page, spine);
     await spine.focus();
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => spine.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);

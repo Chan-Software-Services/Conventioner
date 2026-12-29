@@ -57,24 +57,49 @@ function measure() {
     (overflows.value && !!content.value && !holdsFocusable(content.value));
 }
 
+const KEEP_IN_SIGHT = 'data-keep-in-sight';
+let followed: Element | null = null;
+
+function centreTheKeptItem({ evenIfUnchanged }: { evenIfUnchanged: boolean }) {
+  const box = scroller.value;
+  if (!box || props.axis === 'y') return;
+  const item = box.querySelector(`[${KEEP_IN_SIGHT}]`);
+  if (item && (evenIfUnchanged || item !== followed)) {
+    const own = item.getBoundingClientRect();
+    const frame = box.getBoundingClientRect();
+    box.scrollLeft += (own.left + own.right - frame.left - frame.right) / 2;
+  }
+  followed = item;
+}
+
+function onResize() {
+  centreTheKeptItem({ evenIfUnchanged: true });
+  measure();
+}
+
+function onContentChange() {
+  centreTheKeptItem({ evenIfUnchanged: false });
+  measure();
+}
+
 let resizes: ResizeObserver | null = null;
 let changes: MutationObserver | null = null;
 
 onMounted(() => {
   const box = scroller.value!;
   const inner = content.value!;
-  measure();
+  onContentChange();
   if (typeof ResizeObserver !== 'undefined') {
-    resizes = new ResizeObserver(measure);
+    resizes = new ResizeObserver(onResize);
     resizes.observe(box);
     resizes.observe(inner);
   }
-  changes = new MutationObserver(measure);
+  changes = new MutationObserver(onContentChange);
   changes.observe(inner, {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['disabled', 'tabindex', 'href', 'hidden', 'contenteditable'],
+    attributeFilter: ['disabled', 'tabindex', 'href', 'hidden', 'contenteditable', KEEP_IN_SIGHT],
   });
 });
 

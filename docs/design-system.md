@@ -1030,6 +1030,8 @@ It draws a shade at each edge that has more beyond it, only then, and none in pr
 A shade lies above whatever scrolls beneath it and takes no pointer, so what it lies over still answers.
 The scroller is `position: relative`, or something absolute inside it, a chip's `.visually-hidden` words, would answer to a box around it, neither scrolling nor clipped with the scroller, and could run past a window's foot.
 It exposes its `scroller` element for the few screens that move it themselves.
+A sideways box brings the item that carries `data-keep-in-sight` to its middle, as far as its ends allow, when the box is first drawn, when another item takes the mark and when the box or its content is resized; it moves the scroller alone and at once, never the page, and a box dragged away from the item otherwise stays where it was put.
+The market bar's tabs mark the tab being looked at, the phase spine the current phase and the page row the page being looked at, so a phone never opens on a strip with the person's place out of sight.
 Its content is a formatting context of its own (`display: flow-root`), so its height holds its children's margins and the observer sees them.
 Sideways, its content is as wide as the box or as what cannot give way, so a table whose cells can wrap fits before it scrolls, and a table that outgrows the box resizes the content, which the observer sees; `max-content` would run such a table one line wide.
 A strip that scrolls only under its own media or container rule sets `--scroll-box-overflow: visible` on the root where it does not scroll, since there a scroller only clips a child's outer halo, and `inherit` under the rule that lets it, to take the value in `base.css` back.
