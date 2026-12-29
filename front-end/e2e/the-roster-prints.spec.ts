@@ -4,14 +4,6 @@ import { pdfPagesText } from './helpers/pdfText';
 import { calendarToday } from './helpers/vendorSignIn';
 import { AttendanceStatusPage } from './pages/AttendanceStatusPage';
 
-/**
- * The door's roster prints whole (T318).
- *
- * Paper is the door's only fallback when the venue's network or the back end fails. The phase
- * guide asks for it in Market Days, and "Print roster" prints a sheet of every vendor of the chosen
- * date by table, with a box to tick, in place of the app and whatever the filter and the search on
- * screen leave out.
- */
 const TODAY = calendarToday();
 
 test('the printed roster is every vendor of the day, alone on the paper and its width', async ({
@@ -40,12 +32,10 @@ test('the printed roster is every vendor of the day, alone on the paper and its 
   const door = new AttendanceStatusPage(page);
   await door.goto(seed.marketId);
   await expect(door.rows).toHaveCount(3);
-  // The page says only what it must: the phase guide asks for paper, no note of its own (T466).
   await expect(page.getByText('a printed roster still works')).toHaveCount(0);
   await expect(door.print).toHaveText('Print roster');
   await expect(door.printSheet).toBeHidden();
 
-  // A filter and a search on: the screen shows one vendor, the paper all three.
   await door.show('not-checked-in');
   await door.search.fill(vendors[1]!);
   await expect(door.rows).toHaveCount(1);
@@ -61,7 +51,6 @@ test('the printed roster is every vendor of the day, alone on the paper and its 
   await expect(page.getByTestId('attendance-print-count')).toHaveText('3 vendors');
   await expect(page.getByTestId('attendance-print-box')).toHaveCount(2);
 
-  // The sheet is the paper's width and no wider: nothing runs off its edge.
   const fits = await page.evaluate(() => {
     const sheet = document.querySelector('[data-testid="attendance-print-sheet"]')!;
     const right = sheet.getBoundingClientRect().right;
@@ -75,7 +64,6 @@ test('the printed roster is every vendor of the day, alone on the paper and its 
   });
   expect(fits).toEqual({ page: true, overruns: [] });
 
-  // On paper too the sheet is all there is: its first page opens on the market's name.
   const name = seed.marketName.replace(/\s/g, '');
   for (const format of ['Letter', 'A4']) {
     const pages = pdfPagesText(await page.pdf({ format }));

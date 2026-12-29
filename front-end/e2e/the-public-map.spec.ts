@@ -5,27 +5,6 @@ import { vendorPagePath } from './helpers/marketScreens';
 import { inTheWindow, PHONE_AND_DESK } from './helpers/phoneWindow';
 import { seedMarketDayMap, type SeededMarketDayMap } from './helpers/seedMarketDayMap';
 
-/**
- * A market's public map (T422 ticket 09), at the market's own address, `/<slug>`, where the market
- * page shows it (ADR 0039), opened signed out on the seam's seeded market: North Wing's Aisle A of
- * four tables, Aisle A 3 shared by Loom House (left) and Paper Moth Press (right), and South Wing's
- * Aisle B of three, one vendor there with no public name and one whose business name was an email
- * address, withheld. Today seven vendors are seated, tomorrow two.
- *
- * The page is one sheet filling the window under the app bar (T465): it never scrolls, the day and
- * the hall are two selects at the map side's top right, and the legend names the open hall's
- * sections. The list of the day's vendors is proved in `the-public-map-vendors.spec.ts`; a half of
- * the shared table pressed, in `the-public-map-half.spec.ts`. What the card reads for each half, the
- * legend's items on each day and hall, and a link's day, location and table and their fallback are
- * proved in `thePublicMapPage.test.ts`.
- *
- * The allowlist on the page: whatever a visitor presses, the page's text and its links hold no
- * email address and none of the seeded personal markers, and every request goes to the market
- * page's read, the map's two public routes or the app's own files. A market whose map is off reads
- * the market page's notice, and an address naming nothing reads "Page not found".
- */
-
-/** A market date as the day select offers it, "Nov 18", read in UTC as the page reads it. */
 const shortDay = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
     month: 'short',
@@ -33,8 +12,12 @@ const shortDay = (date: string) =>
     timeZone: 'UTC',
   });
 
-/** An "@" followed by a domain: an email address, wherever it stands. */
 const AN_ADDRESS = /@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/;
+
+const SHEET_INSET_PX = 12;
+const SHEET_EDGE_PX = 1;
+const COLUMN_PADDING_PX = 16;
+const PANEL_WIDTH_21REM_PX = 21 * 16;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -48,20 +31,16 @@ test.beforeAll(async ({ request }) => {
   closed = await seedMarketDayMap(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
 });
 
-// Held at the seed's instant: a run that passes midnight would open the map on the seed's next
-// day, where other vendors sit at other tables.
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(seeded.seededAt);
 });
 
-/** Every request the page makes from here on, by its address. */
 function watchRequests(page: Page): string[] {
   const seen: string[] = [];
   page.on('request', (request: Request) => seen.push(request.url()));
   return seen;
 }
 
-/** What a visitor can read and follow: the page's text and every link's address. */
 async function whatTheVisitorReads(page: Page): Promise<string> {
   const text = await page.locator('body').innerText();
   const hrefs = await page
@@ -87,7 +66,6 @@ for (const size of PHONE_AND_DESK) {
       await expectFits(page, 'The public map');
       await expectAccessible('the public map, before a pick');
 
-      // Every table and half of every location, on each day, pressed and read.
       const read: string[] = [];
       for (const date of [seeded.today, seeded.tomorrow]) {
         await map.daySelect.selectOption(date);
@@ -109,7 +87,6 @@ for (const size of PHONE_AND_DESK) {
       for (const marker of seeded.personalMarkers) expect(everything).not.toContain(marker);
 
       const origin = new URL(page.url()).origin;
-      // The market page's own read (T469), which chooses the map, is public too.
       const publicRoute = new RegExp(
         `^/api/public/markets/${seeded.slug}/(vendor-page|map(/image/(${seeded.north.id}|${seeded.south.id}))?)$`,
       );
@@ -129,7 +106,6 @@ for (const size of PHONE_AND_DESK) {
     }) => {
       const map = new PublicMapPage(page);
       await map.goto(seeded.slug);
-      // No card shows before a pick.
       await expect(map.card).toHaveCount(0);
 
       await press(map.table('Aisle A 1'));
@@ -148,10 +124,8 @@ for (const size of PHONE_AND_DESK) {
         await expect(link).toHaveAttribute('target', '_blank');
         await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
       }
-      // The map outlines the table picked.
       await expect(map.map.getByTestId('layout-map-read')).toHaveCount(1);
 
-      // A free table says so for the day.
       await press(map.table('Aisle A 4'));
       await expect(map.card).toContainText('Aisle A 4');
       await expect(map.cardWhole).toHaveText(/^This table is free on \w{3} \d+ \w{3}\.$/);
@@ -189,17 +163,14 @@ for (const size of PHONE_AND_DESK) {
       await expect(map.locationSelect).toHaveValue(seeded.south.id);
       await expect(map.map).toHaveAccessibleName('South Wing layout, 3 tables');
       await expect(map.targets).toHaveCount(3);
-      // No one sits in South Wing tomorrow.
       for (const n of [1, 2, 3])
         await expect(map.table(`Aisle B ${n}`)).toHaveAccessibleName(/no vendor$/);
-      // A vendor with no public name, today: taken, and nothing of them shown.
       await map.daySelect.selectOption(seeded.today);
       await press(map.table('Aisle B 1'));
       await expect(map.card).toContainText('Aisle B 1');
       await expect(map.cardWhole).toHaveText(
         'A vendor is at this table. Their details are not listed.',
       );
-      // An email given as the business name is withheld, and with it every link of theirs.
       await press(map.table('Aisle B 2'));
       await expect(map.card).toContainText('Aisle B 2');
       await expect(map.cardWhole).toHaveText(
@@ -208,8 +179,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(map.card.getByRole('link')).toHaveCount(0);
     });
 
-    // At the market's own address a map that is off is a notice of the market page (T469); an
-    // address naming nothing, or a draft's, is still "Page not found".
     test('a market with its map off says so, and an address naming nothing reads "Page not found"', async ({
       page,
     }) => {
@@ -244,14 +213,12 @@ for (const size of PHONE_AND_DESK) {
         const map = new PublicMapPage(page);
         await map.goto(seeded.slug);
         await expect(map.mapImage).toHaveAttribute('href', /^blob:/);
-        // The sheet stands 12px in, its edge 1px: the map side over the panel.
         const box = (await map.dayMap.boundingBox())!;
-        expect(box.x).toBeCloseTo(13, 0);
+        expect(box.x).toBeCloseTo(SHEET_INSET_PX + SHEET_EDGE_PX, 0);
         await press(map.table('Aisle A 1'));
         const card = (await map.card.boundingBox())!;
         expect(card.y).toBeGreaterThan(box.y + box.height);
 
-        // Two fingers spread to 2.5 times apart about Aisle A 2.
         const whole = (await map.view()).width;
         const at = (await map.table('Aisle A 2').boundingBox())!;
         const cdp = await page.context().newCDPSession(page);
@@ -266,7 +233,6 @@ for (const size of PHONE_AND_DESK) {
         expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
         await expectFits(page, 'The pinched public map');
 
-        // A tap on the table, drawn larger now, reads it.
         const larger = (await map.table('Aisle A 2').boundingBox())!;
         expect(larger.width).toBeGreaterThan(at.width * 2);
         await map.table('Aisle A 2').tap();
@@ -284,11 +250,10 @@ for (const size of PHONE_AND_DESK) {
         const hall = (await map.hall.boundingBox())!;
         const card = (await map.card.boundingBox())!;
         const list = (await map.vendors.first().boundingBox())!;
-        // The panel is 21rem from the map side's end to the sheet's inner edge (the column's 16px
-        // padding and the sheet's 1px edge in from the page's).
-        expect(root.x + root.width - 16 - 1 - (left.x + left.width)).toBeCloseTo(336, 0);
+        expect(
+          root.x + root.width - COLUMN_PADDING_PX - SHEET_EDGE_PX - (left.x + left.width),
+        ).toBeCloseTo(PANEL_WIDTH_21REM_PX, 0);
         expect(list.x).toBeGreaterThan(left.x + left.width);
-        // The card is the bubble, inside the hall; the panel holds no card.
         await expect(map.bubble.getByTestId('public-map-card')).toBeVisible();
         expect(card.x).toBeGreaterThanOrEqual(hall.x);
         expect(card.x + card.width).toBeLessThanOrEqual(hall.x + hall.width);
@@ -301,8 +266,6 @@ for (const size of PHONE_AND_DESK) {
   });
 }
 
-/** The page's boxes, read in one go: the column, the map side, the hall, the selects, the drawn
- *  map, the legend and the zoom. */
 async function sheetBoxes(map: PublicMapPage) {
   const box = async (locator: Locator) => (await locator.boundingBox())!;
   return {
@@ -344,7 +307,6 @@ for (const size of WINDOWS) {
       const boxes = await sheetBoxes(map);
       expect(boxes.root.y + boxes.root.height).toBeCloseTo(height, 0);
 
-      // The hall is inside the map side, under the selects, which cover none of it.
       expect(boxes.hall.x).toBeGreaterThanOrEqual(boxes.side.x);
       expect(boxes.hall.y + boxes.hall.height).toBeLessThanOrEqual(
         boxes.side.y + boxes.side.height,
@@ -353,7 +315,6 @@ for (const size of WINDOWS) {
         expect(select.y + select.height, 'a select stands clear of the hall').toBeLessThanOrEqual(
           boxes.hall.y,
         );
-        // 12px in from the map side's top and end.
         expect(boxes.side.x + boxes.side.width - (select.x + select.width)).toBeGreaterThanOrEqual(
           12 - 0.5,
         );
@@ -361,12 +322,10 @@ for (const size of WINDOWS) {
       expect(boxes.day.y - boxes.side.y).toBeCloseTo(12, 0);
 
       if (size.phone) {
-        // The legend and the zoom stand in a row under the drawn hall, covering none of it.
         for (const pill of [boxes.legend, boxes.zoom])
           expect(pill.y).toBeGreaterThanOrEqual(boxes.drawn.y + boxes.drawn.height);
         expect(boxes.legend.x + boxes.legend.width).toBeLessThanOrEqual(boxes.zoom.x);
       } else {
-        // The legend over the hall's bottom-left corner and the zoom over its bottom-right.
         expect(boxes.legend.x - boxes.hall.x).toBeCloseTo(12, 0);
         expect(
           boxes.hall.y + boxes.hall.height - (boxes.legend.y + boxes.legend.height),
@@ -377,7 +336,6 @@ for (const size of WINDOWS) {
         );
       }
 
-      // Only the panel scrolls: a wheel over the map side moves no page.
       await page.mouse.move(boxes.side.x + 40, boxes.side.y + 40);
       await page.mouse.wheel(0, 400);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -399,11 +357,6 @@ test.describe("the legend beside the zoom on a phone's targets, over the hall", 
   });
 });
 
-/**
- * North Wing's answer as the server sent it, its four tables dealt between sections of these
- * names, two each, and its free table given a fixture vendor today, so the legend names the
- * sections alone. The seed is not changed for a name's length alone.
- */
 async function nameTheSections(page: Page, names: readonly string[]): Promise<void> {
   await page.route(
     (url) => new URL(url.href).pathname.endsWith(`/public/markets/${seeded.slug}/map`),
@@ -437,9 +390,6 @@ async function nameTheSections(page: Page, names: readonly string[]): Promise<vo
   );
 }
 
-// On a phone the legend shares a row with the zoom under the hall (T465): two short section names
-// keep one line, and a name long enough to wrap it grows the box upward, each swatch beside its
-// label's first line, the zoom where it was.
 test.describe("the phone's legend beside the zoom", () => {
   test.use(PHONE_AND_DESK[0].use);
 
@@ -447,7 +397,6 @@ test.describe("the phone's legend beside the zoom", () => {
   const box = async (locator: Locator): Promise<Box> => (await locator.boundingBox())!;
   const bottomOf = (b: Box) => b.y + b.height;
 
-  /** The zoom stands 12px in from the hall's bottom and end, its foot on the legend's. */
   async function expectTheZoomInPlace(map: PublicMapPage) {
     const hall = await box(map.hall);
     const zoom = await box(map.page.getByTestId('day-map-zoom'));
@@ -504,7 +453,6 @@ test.describe("the phone's legend beside the zoom", () => {
       await box(map.sectionLegendItems.nth(0).locator('svg')),
       await box(map.sectionLegendItems.nth(1).locator('svg')),
     ];
-    // Each item a line of its own, the lines starting at one edge, the box round them evenly.
     expect(items[1]!.y, 'the long name on a line of its own').toBeGreaterThan(bottomOf(items[0]!));
     expect(items[1]!.x, 'the lines start together').toBeCloseTo(items[0]!.x, 0);
     expect(items[1]!.height, 'the long name wraps').toBeGreaterThan(items[0]!.height * 1.5);
@@ -515,7 +463,6 @@ test.describe("the phone's legend beside the zoom", () => {
     expect(legend.x + legend.width, 'the items inside the box').toBeGreaterThanOrEqual(
       Math.max(...items.map((item) => item.x + item.width)),
     );
-    // Each swatch where a one-line name has it: as far down its item as the first one's.
     expect(swatches[1]!.y - items[1]!.y, "the swatch beside the label's first line").toBeCloseTo(
       swatches[0]!.y - items[0]!.y,
       0,

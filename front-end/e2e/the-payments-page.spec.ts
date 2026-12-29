@@ -12,14 +12,6 @@ import { pinnedBottom } from './helpers/layoutDetectors';
 import { VendorsPage } from './pages/VendorsPage';
 import { VendorExportDialog } from './pages/VendorExportDialog';
 
-/**
- * The Payments page (E44/F02/S01), the Assignment tab's fourth page.
- *
- * The market's money at a glance: what is owed, paid, still owed and paid more than owed, also by
- * tier and by date, matching the sum of the vendors' own Payment tabs; and every vendor with a
- * line or a payment, filtered to who owes and to whose refund is to be issued (Q26), each row
- * opening their Payment tab. Filter and sort are in the address, so a reload keeps them.
- */
 const VIEWER = { email: 'e2e-payments-viewer@example.com', password: 'e2epassword123' };
 const SECOND_DATE = '2099-05-08';
 const ON_FILL = 'rgb(233, 230, 225)';
@@ -67,10 +59,6 @@ async function call(
   expect(res.ok(), `${method} ${path}: ${await res.text()}`).toBeTruthy();
 }
 
-/**
- * The fixture market, priced, in assignment: Alice on Gold both days ($70) has paid $35, Bob on
- * Silver one day ($30) has paid $30, and Carol on half a Gold table one day ($17.50) has paid $25.
- */
 async function threeVendorsPaying(
   request: APIRequestContext,
   pricing: typeof PRICING | null = PRICING,
@@ -137,7 +125,6 @@ async function listedEmails(page: Page): Promise<string[]> {
   );
 }
 
-/** "$117.50" from 11750 cents, as the page writes CAD, always to the cent. */
 function dollars(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
@@ -174,7 +161,6 @@ test.describe('the Payments page', () => {
     await expect(totals.getByTestId('payments-total-stillOwedCents')).toContainText(dollars(still));
     await expect(totals.getByTestId('payments-total-paidMoreCents')).toContainText(dollars(more));
 
-    // By tier: Alice's $35 shared across her two Gold days, Carol's $25 all on hers.
     const cells = (testid: string) =>
       page
         .getByTestId(testid)
@@ -198,7 +184,6 @@ test.describe('the Payments page', () => {
         ['Friday, May 8, 2099', '$52.50', '$42.50', '$17.50', '$7.50'],
       ]);
 
-    // A payment recorded in the drawer is read here again.
     await page.locator(`[data-email="${ALICE}"]`).getByTestId('payments-row-open').click();
     await expect(page.getByTestId('payment-tab')).toBeVisible();
     await page.getByTestId('payment-record').click();
@@ -243,7 +228,6 @@ test.describe('the Payments page', () => {
     const carol = rows(page).first();
     await expect(carol.getByTestId('payments-row-balance')).toHaveText('Paid $7.50 more than owed');
 
-    // The row opens their Payment tab, and the filter stays under it.
     await carol.click();
     await expect(page.getByRole('tab', { name: 'Payment' })).toHaveAttribute(
       'aria-selected',
@@ -258,8 +242,6 @@ test.describe('the Payments page', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // Dan is seated, then freed with the seat taken off what he owes: his line stays, at $0,
-    // and he has paid nothing, so his tab says "Nothing owed" and he is in no filter.
     const marketId = await threeVendorsPaying(request);
     seedApprovedVendor(marketId, DAN, {
       dates: [SEED_MARKET_DATE],
@@ -352,7 +334,6 @@ test.describe('the Payments page', () => {
     await expect.poll(() => listedEmails(page)).toEqual([ALICE, BOB, CAROL]);
     await page.getByTestId('payments-sort-difference').click();
     await page.getByTestId('payments-sort-difference').click();
-    // Ascending: who paid more than owed first, then who is square, then who owes.
     await expect.poll(() => listedEmails(page)).toEqual([CAROL, BOB, ALICE]);
     await page.reload();
     await expect(rows(page)).toHaveCount(3, { timeout: 15000 });
@@ -375,16 +356,12 @@ test.describe('the Payments page', () => {
       await expect(
         page.getByTestId('payments-totals').getByTestId('payments-total-owedCents'),
       ).toContainText('$117.50');
-      // Only a market without prices may hold payments that compare with nothing (finding 15).
       await expect(page.getByTestId('payments-unpriced-caption')).toHaveCount(0);
 
       await paymentsPage(page, unpriced);
       await expect(page.getByTestId('payments-unpriced')).toContainText('Pricing is off');
-      // Nobody owes there, so the market's money is not drawn: every figure would be what was paid.
       await expect(page.getByRole('heading', { name: "The market's money" })).toHaveCount(0);
       await expect(page.getByTestId('payments-totals')).toHaveCount(0);
-      // Nobody owes there, so no payment filter is offered (the refunds one would be everyone),
-      // and one in the address narrows nothing; the search stays.
       await expect(page.getByRole('group', { name: 'Show only' })).toHaveCount(0);
       await expect(page.getByTestId('payments-search')).toBeVisible();
       await paymentsPage(page, unpriced, '?show=over');
@@ -400,8 +377,6 @@ test.describe('the Payments page', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // Nothing is priced there, so nobody paid "more than owed" (finding 8): not on the page, not
-    // on the Payment tab, and not as a list to export.
     const unpriced = await threeVendorsPaying(request, null);
 
     await paymentsPage(page, unpriced);
@@ -431,8 +406,6 @@ test.describe('the Payments page', () => {
     await expect(dialog.placed).toBeVisible();
     await expect(dialog.payment).toHaveCount(0);
 
-    // The reading follows the account, not the market (finding 10): Alice set to owe $20 by hand
-    // has paid $15 more than owed, a refund to issue, and the page and the export filter for it.
     await call(
       request,
       'put',
@@ -448,8 +421,6 @@ test.describe('the Payments page', () => {
     await expect(page.getByTestId('payments-unpriced')).toContainText(
       'so a vendor owes only an amount set by hand on their Payment tab, or a refund beyond what they paid.',
     );
-    // The figures are summed by the same rule as the rows (finding 12): Bob's $30 and Carol's $25,
-    // owing nothing, count toward "Paid" but not "Paid more than owed", which is Alice's $15 alone.
     await expect(page.getByRole('heading', { name: "The market's money" })).toBeVisible();
     const totals = page.getByTestId('payments-totals');
     for (const [figure, shown] of [
@@ -471,8 +442,6 @@ test.describe('the Payments page', () => {
     await dialog.payment.selectOption({ label: 'Paid more than owed' });
     await expect(dialog.summary).toHaveText(/^1 vendor,/);
 
-    // Once every vendor who paid owes, "Paid" holds nothing that compares with no price, and the
-    // caption goes (finding 15).
     for (const email of [BOB, CAROL]) {
       await call(
         request,
@@ -486,10 +455,6 @@ test.describe('the Payments page', () => {
     await expect(page.getByTestId('payments-unpriced-caption')).toHaveCount(0);
   });
 
-  /**
-   * Where each part of the frame starts, and a page's own title: the first tab, the rail's
-   * stages, the first page link (its pill and its label) and the read-only note.
-   */
   async function starts(page: Page, title: string) {
     return page.evaluate((titleSelector) => {
       const stripScroll = (el: Element) => el.closest('.scroll-box__scroller')?.scrollLeft ?? 0;
@@ -514,10 +479,6 @@ test.describe('the Payments page', () => {
     browser,
     request,
   }) => {
-    // Settings keeps the 1000px desktop floor, so at 390 it is a desk's layout scrolled sideways.
-    // The frame's phone rules followed the window, so its tabs, rail, page row and read-only note
-    // stood on the phone's 16px gutter there, 8px left of the page's own notes and titles; on
-    // Payments, which kept the floor until T180.
     const unpriced = await threeVendorsPaying(request, null);
 
     await withUser(browser, VIEWER.email, VIEWER.password, async (page) => {
@@ -526,7 +487,6 @@ test.describe('the Payments page', () => {
       await expect(page.getByTestId('market-read-only')).toBeVisible({ timeout: 15000 });
       const desk = await starts(page, '[data-testid="assignment-settings-heading"]');
       const inset = desk.title;
-      // As on a desk: the page link's pill stands on the inset, its label inside it.
       expect({ ...desk, pageLabel: undefined }).toEqual({
         firstTab: inset,
         rail: inset,
@@ -537,9 +497,6 @@ test.describe('the Payments page', () => {
       });
       expect(desk.pageLabel).toBeGreaterThan(inset!);
 
-      // Payments (T180) and Assignments (T142) fit a phone: there the frame keeps the phone's 16px
-      // gutter, x 32, the page link's label on it and its pill reaching into it, and the page's
-      // own notes and titles stand on it too.
       for (const [where, title] of [
         ['payments', 'payments-vendors-title'],
         ['assignments', 'tables-date-heading'],
@@ -565,17 +522,10 @@ test.describe('the Payments page', () => {
     });
   });
 
-  /**
-   * What stays pinned as the page scrolls, in px from the window's top: the app bar's bottom, the
-   * market bar's top and bottom, the rail's bottom, the toolbar's top and bottom, the frame's
-   * measured `--market-frame-h` and how far the page scrolled. The frame's height is published
-   * unrounded, so it is compared with the bar's and the whole block's unrounded heights.
-   */
   async function pinnedParts(page: Page) {
     return page.evaluate(() => {
       const edges = (selector: string) => {
         const r = document.querySelector(selector)!.getBoundingClientRect();
-        // `|| 0`: a box scrolled up by a fraction rounds to -0, which `toBe` tells from 0.
         return { top: Math.round(r.top) || 0, bottom: Math.round(r.bottom) || 0 };
       };
       const card = document.querySelector('[data-testid="market-frame-card"]') as HTMLElement;
@@ -599,11 +549,7 @@ test.describe('the Payments page', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // A portrait tablet (T263, from T180's check): at 720x900 the whole frame and Payments' toolbar
-    // pinned 459px, half the window, as the phone's did before T142.
     const marketId = await threeVendorsPaying(request);
-    // Whether the page is long enough at that size to scroll the rail and the toolbar wholly out of
-    // view: a wider window lays the tables out shorter.
     for (const [width, height, barAlone, scrollsOut] of [
       [390, 844, true, true],
       [720, 900, true, true],

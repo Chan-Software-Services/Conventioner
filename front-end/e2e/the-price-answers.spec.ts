@@ -19,14 +19,6 @@ import {
 } from './helpers/exampleCollegeMarket';
 import { UpdateInfoDialog } from './pages/UpdateInfoDialog';
 
-/**
- * Adding a vendor asks the price answers; updating them is an Admin's (E43/F01/S03).
- *
- * On the Example College market, whose price groups read whether a vendor is a student or alumni
- * and which clubs they are in, a vendor added by hand is asked both, each required, and is priced
- * by them like any other. An Editor reads those answers read-only in Update info; an Admin changes
- * them, and the price follows.
- */
 const ALUMNUS = 'e2e-price-answers-alumnus@example.com';
 const EDITOR = { email: 'e2e-price-answers-editor@example.com', password: 'e2epassword123' };
 const ADMIN = { email: 'e2e-price-answers-admin@example.com', password: 'e2epassword123' };
@@ -39,8 +31,6 @@ async function ok(response: Awaited<ReturnType<APIRequestContext['get']>>, what:
   expect(response.ok(), `${what}: ${await response.text()}`).toBeTruthy();
 }
 
-/** The Example College market priced by its three groups, in Assignment, with an alumnus in no
- *  club approved and given a table on both days. */
 async function seedPricedMarket(request: APIRequestContext): Promise<string> {
   const { marketId } = await seedExampleMarket(
     request,
@@ -70,7 +60,6 @@ async function seedPricedMarket(request: APIRequestContext): Promise<string> {
   return marketId;
 }
 
-/** Seat a vendor at table `n` of each day's section. */
 async function place(request: APIRequestContext, marketId: string, email: string, n: number) {
   for (const [date, section] of SECTIONS) {
     await ok(
@@ -82,13 +71,11 @@ async function place(request: APIRequestContext, marketId: string, email: string
   }
 }
 
-/** The vendor's drawer on `tab`, on the Vendors page. */
 async function drawer(page: Page, marketId: string, email: string, tab = 'application') {
   const query = new URLSearchParams({ vendor: email, vendorTab: tab });
   await page.goto(`${marketScreenPath(marketId, 'vendors')}?${query.toString()}`);
 }
 
-/** The price line on the first of the vendor's two date cards: Gold, the first day. */
 async function goldPrice(page: Page, marketId: string, email: string) {
   await drawer(page, marketId, email, 'assignments');
   const cards = page.getByTestId('vendors-detail-assignment-item');
@@ -102,7 +89,6 @@ test('adding a vendor asks the answers the prices read, refuses without them, an
 }) => {
   const marketId = await seedPricedMarket(request);
 
-  // Asked without the answers, the server refuses as the dialog does.
   const refused = await request.post(`${BACKEND_URL}/markets/${marketId}/vendors`, {
     data: { name: 'No Answers', email: 'e2e-price-answers-none@example.com' },
   });
@@ -117,7 +103,6 @@ test('adding a vendor asks the answers the prices read, refuses without them, an
   await expect(dialog.getByTestId('add-vendor-price-note')).toHaveText(
     'Their price is set by these answers.',
   );
-  // Both questions, required though the form leaves them optional.
   for (const key of ['affiliation', 'clubs']) {
     await expect(
       dialog.getByTestId(`add-vendor-field-${key}`).getByText('*', { exact: true }),
@@ -139,16 +124,13 @@ test('adding a vendor asks the answers the prices read, refuses without them, an
     `Added by ${TEST_USER.email}`,
   );
 
-  // Seated by hand like anyone, they pay the student + club member price.
   await place(request, marketId, 'e2e-price-answers-walk.in@example.com', 2);
   await expect(await goldPrice(page, marketId, 'e2e-price-answers-walk.in@example.com')).toHaveText(
     'Gold, full table, Example College student + club member, $12.00',
   );
 
-  // Their History says who added them, with the answers given under the form's questions.
   await drawer(page, marketId, 'e2e-price-answers-walk.in@example.com', 'history');
   const history = page.getByTestId('vendor-drawer-panel-history');
-  // The oldest of their entries, under the two placements.
   await expect(history.getByTestId('market-history-sentence').last()).toHaveText(
     `${TEST_USER.email} added Walk-in Wares as a vendor`,
   );

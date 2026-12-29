@@ -7,12 +7,6 @@ import { publishResults } from './helpers/seeds';
 import { ChoiceField } from './pages/ChoiceField';
 import { saveApplicationForm } from './helpers/saveApplicationForm';
 
-/**
- * The priority rules table is drawn from the primitives (E28/F03/S01).
- *
- * Each answer row was centred, so its rank and its remove control moved with the answer's length
- * and never formed a column; the answers scrolled inside a 200px box; the selects were borderless.
- */
 const GOLD = { id: 1, name: 'Gold' };
 const CRAFTS = [
   'Ceramics',
@@ -75,12 +69,10 @@ test('the answers line up, the row grows, and dragging still reorders', async ({
   expect(new Set(geometry.map((g) => g.rank)).size, 'the ranks form a column').toBe(1);
   expect(new Set(geometry.map((g) => g.remove)).size, 'the removes form a column').toBe(1);
 
-  // The row grows; nothing inside it scrolls.
   const rule = page.getByTestId('priority-rule-row').first();
   const scrollers = await rule.evaluate(
     (row) =>
       [row, ...Array.from(row.querySelectorAll('*'))].filter(
-        // A hidden label is 1px tall by design, and nobody scrolls it.
         (el) => !el.classList.contains('visually-hidden') && el.scrollHeight > el.clientHeight + 1,
       ).length,
   );
@@ -88,7 +80,6 @@ test('the answers line up, the row grows, and dragging still reorders', async ({
   const ruleBox = (await rule.boundingBox())!;
   expect(ruleBox.height).toBeGreaterThan(12 * 28);
 
-  // An answer's remove is quieter than the rule's.
   const answerRemove = (await answers
     .first()
     .getByTestId('priority-ordering-remove')
@@ -96,7 +87,6 @@ test('the answers line up, the row grows, and dragging still reorders', async ({
   const ruleRemove = (await rule.getByTestId('priority-rule-remove').boundingBox())!;
   expect(answerRemove.width).toBeLessThan(ruleRemove.width);
 
-  // Dragging by the handle still reorders the answers.
   await answers
     .nth(1)
     .getByTestId('priority-ordering-handle')
@@ -104,11 +94,6 @@ test('the answers line up, the row grows, and dragging still reorders', async ({
   await expect(answers.nth(0).getByTestId('priority-ordering-answer')).toHaveText(CRAFTS[1]);
 });
 
-/**
- * A settled market draws its rules as a record, with no handles and no removes - and the answer row
- * is a four-track grid, so with two of its four items missing the rank and the answer fell into the
- * two narrow tracks and every answer wrapped a few letters to a line.
- */
 test('a settled market reads its rules as a record, one answer to a line', async ({
   authenticatedPage: page,
   request,
@@ -129,7 +114,6 @@ test('a settled market reads its rules as a record, one answer to a line', async
       },
     ],
   });
-  // Run on these rules, so the run is current, and tell the vendors before going live (ADR 0022).
   const ran = await request.post(`${BACKEND_URL}/markets/${seed.marketId}/assignment`);
   expect(ran.ok(), await ran.text()).toBeTruthy();
   await publishResults(request, BACKEND_URL, TEST_USER.email, seed.marketId);
@@ -164,12 +148,6 @@ test('a settled market reads its rules as a record, one answer to a line', async
   expect(texts[0] - ranks[0], 'the answer sits beside its rank').toBeGreaterThan(8);
 });
 
-/**
- * A rule's question is chosen from every question on the form, and a select is as wide as its
- * longest option (`.field--select`). A form that asks one question in a full sentence pushed every
- * rule's question select past its column, under the answers beside it and out of the card - on a
- * settled market a beige band from the question to beyond the card's edge.
- */
 test("a rule's question stays in its column, however long the form's other questions", async ({
   authenticatedPage: page,
   request,
@@ -241,7 +219,6 @@ test('the question column shows its longest built-in question whole beside the c
   authenticatedPage: page,
   request,
 }) => {
-  // The chevron's room took the words' last letters at 1280, with the two columns equal.
   const { marketId } = await seedPhaseMarket(
     request,
     BACKEND_URL,
@@ -260,7 +237,6 @@ test('the question column shows its longest built-in question whole beside the c
     const style = getComputedStyle(select);
     const pen = document.createElement('canvas').getContext('2d')!;
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    // The box's own width, since `clientWidth` rounds and the words were cut by a fraction of a pixel.
     return (
       select.getBoundingClientRect().width -
       parseFloat(style.borderLeftWidth) -

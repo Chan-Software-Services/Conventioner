@@ -52,6 +52,8 @@ describes:
   - front-end/e2e/the-door-on-market-day.spec.ts
   - front-end/e2e/the-market-on-a-phone.spec.ts
   - front-end/e2e/the-markets-history.spec.ts
+  - front-end/e2e/the-organizations-history.spec.ts
+  - front-end/e2e/the-stats-headlines.spec.ts
 sources:
   - E02
   - E11/F01/S01
@@ -118,6 +120,7 @@ A person who already has the role or the place is the spec's mistake, and the in
 A seed giving many accepts each in turn, never all at once: an accept takes back the inviter's count, so the inviter stays far under its limit (`INVITATION_PER_INVITER`, [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded)).
 A seed never leaves an invitation to `TEST_USER` waiting: the sweeps' state "the invitations, none waiting" is theirs, and a seed that means an invitation to wait sends it to an address of its own, as `seedTheScreens()` does to `SCREENS_INVITEE` and to the addresses it stamps for Manage market's and Manage organization's "Invited".
 A spec whose invitations are never accepted sends them to addresses of its run's own, so a retry never meets the limit on invitations to one address, and deletes the organization they wait on after it, as `dialog-idiom.spec.ts` does.
+[`the-organizations-history.spec.ts`](../../../front-end/e2e/the-organizations-history.spec.ts) invites two fixed addresses and accepts each invitation, so nothing is left waiting for either.
 
 ## The seed helpers
 
@@ -368,6 +371,7 @@ It used to be `GET /markets/{id}/assignment`, which only computes, followed by a
 **Publishing is `assignment -> market_days`**, and that move's entry invariant is a table allocation with someone seated ([the guards](../modules/guards.md)), so `seedPublishedMarketWithAssignments()` allocates tables before it publishes.
 A market must publish its results first, on either path ([publish results waits for the allocation](../../business/rules/publish-results-waits-for-the-allocation.md)), so the helper calls `POST /markets/{id}/publish-results` in between.
 Publish results waits for a table allocation that was run (T316), so a spec that seats its vendors by hand and then publishes calls `allocateThenFreeEverySeat()` first ([`seeds.ts`](../../../front-end/e2e/helpers/seeds.ts)): it allocates tables and frees every seat the run gave, each free also removing the seat from what its vendor owes, so the seats the spec gives are hand edits of a run and its money is what it seats.
+[`the-stats-headlines.spec.ts`](../../../front-end/e2e/the-stats-headlines.spec.ts) calls it before it seats its vendors in each test that publishes results.
 It returns the `marketSlug` of the market's vendor page, where its vendors check in.
 
 Publish results is taken in `assignment` only, so a spec whose market is already in `offers` with its results unpublished has no route that publishes them, and writes them into Mongo as Publish results stores them, `resultsPublished` beside `assignmentObject.publishedRevision` ([`phase-state-machine.spec.ts`](../../../front-end/e2e/phase-state-machine.spec.ts)'s `publishedBehindThePagesBack`).
