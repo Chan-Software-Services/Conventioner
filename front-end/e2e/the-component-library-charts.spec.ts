@@ -78,20 +78,6 @@ eachWindow('the charts entry', (size) => {
     await expect(rows.nth(10)).toHaveText(/Mon, Mar 4, 2024\s*31/);
   });
 
-  test("a fold's chevron turns, and turns at once for somebody who asks for less motion", async ({
-    page,
-  }) => {
-    const numbers = page.getByTestId('library-charts-days-numbers');
-    const timeOfTheTurn = () =>
-      numbers.evaluate(
-        (fold) => getComputedStyle(fold.querySelector('summary > svg')!).transitionDuration,
-      );
-
-    await expect.poll(timeOfTheTurn).toBe('0.12s');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect.poll(timeOfTheTurn).toBe('0s');
-  });
-
   test('a long intake is a column a week, Monday to Sunday', async ({ page }) => {
     await expect(page.getByTestId('library-charts-weeks-plot')).toHaveAttribute(
       'aria-label',

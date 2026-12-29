@@ -265,6 +265,23 @@ describe('the primitives exist and own what tokens cannot', () => {
     expect(declaration(PRIMITIVES, '.btn:disabled', 'background')).toBe('var(--mm-beige)');
   });
 
+  it("turns a fold's chevron, at once for somebody who asks for less motion", () => {
+    const [turning] = rulesWith(PRIMITIVES, '.disclosure-caret');
+    let still: postcss.AtRule | undefined;
+    PRIMITIVES.walkAtRules('media', (atRule) => {
+      if (
+        atRule.params === '(prefers-reduced-motion: reduce)' &&
+        rulesWith(atRule, '.disclosure-caret').length > 0
+      ) {
+        still = atRule;
+      }
+    });
+
+    expect(ownValue(turning!, 'transition')).toBe('transform 0.12s ease');
+    expect(declaration(still ?? null, '.disclosure-caret', 'transition')).toBe('none');
+    expect(PRIMITIVES.index(still!)).toBeGreaterThan(PRIMITIVES.index(turning!));
+  });
+
   it('left-aligns fields', () => {
     expect(declaration(PRIMITIVES, '.field', 'text-align')).toBe('left');
   });
