@@ -34,6 +34,8 @@ describes:
   - front-end/e2e/helpers/upcoming.ts
   - front-end/e2e/helpers/vendorSignIn.ts
   - front-end/e2e/helpers/withUser.ts
+  - front-end/e2e/lists-at-scale.spec.ts
+  - front-end/e2e/one-record-for-a-vendors-day.spec.ts
   - front-end/e2e/pages/
   - front-end/e2e/serialSpecs.ts
   - front-end/e2e/what-a-page-throws-is-kept.spec.ts
@@ -297,6 +299,7 @@ A spec of a write on the way out of the page uses the browser's User-Agent for i
 **Focus an amount field before you `fill` it once it holds an amount** ([an amount field](../../business/rules/an-amount-reads-to-the-cent.md#an-amount-field)).
 Such a field rewrites its text on focus, "$50.00" to "50.00", and `fill` selects the text before it focuses the field, so the rewrite drops the selection and what is filled lands after the number ("50.003x").
 `await field.focus()` first, as a person focuses it, and `fill` then selects the plain number and replaces it ([`the-pricing-card.spec.ts`](../../../front-end/e2e/the-pricing-card.spec.ts)).
+[`one-record-for-a-vendors-day.spec.ts`](../../../front-end/e2e/one-record-for-a-vendors-day.spec.ts) focuses a payment's amount the same way.
 Likewise `selectOption` leaves the focus where it was, so focus a select first where a field must have been left.
 
 **`waitForURL` returns when the route changes, not when the new page has loaded.**
@@ -334,6 +337,9 @@ The spec sets a timer of its own after the press and awaits it before it asserts
 **What a sweep reads depends on where the page and the pointer stand.**
 [`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls to the top before axe reads an automatic rejection's rule with its list open, since axe reads a tick that has passed under the pinned bar as too near the bar's logo.
 It also moves the pointer to the window's corner before it sweeps a question in error: the submit press leaves the pointer on the button, whose hover darkens its fill, and a phone has no pointer to leave there.
+[`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) moves it there before it reads a list's text at AA, since what it last pressed would still show its hover, a look of its own.
+
+**A search whose words are in the address is typed key by key** (`pressSequentially`), since `fill` sets the whole value at once and would not show a letter lost while the address catches up, as [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) types a name past the first page on Applications and on Vendors.
 
 **A computed size is compared to a tenth of a pixel.**
 CI's layout can read a 36px box as 36.00003, which is a flake and no difference ([`every-select-draws-one-chevron.spec.ts`](../../../front-end/e2e/every-select-draws-one-chevron.spec.ts)).
@@ -358,6 +364,7 @@ After the fix the same run passes 30 of 30 under the same load.
 
 **A held route makes a race certain.** A `page.route` handler that awaits a promise the test releases holds one read while the page goes on, which turns a suspected race into a yes or no, as the second test of [`undoing-a-verdict.spec.ts`](../../../front-end/e2e/undoing-a-verdict.spec.ts) does.
 Never unroute it with a request still held: unrouting lets the held request go on, and the test's later release then throws "Route is already handled".
+A hold takes whichever matching read comes next, so a spec first waits for what the change before it read to have all come, as [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) waits for the Place button to be enabled before it holds the read of the tables that the press makes.
 
 **A timeout in a long loop of actions may be its count of actions, not the page.** Every Playwright action is at least one round trip to the browser, and each takes longer as the machine's load rises, so a loop of hundreds of them outgrows the 30-second default on a busy machine though the page's own script, layout and style add little to each.
 To tell which it is, read the page's CDP `Performance.getMetrics` (from `page.context().newCDPSession(page)`, after `Performance.enable`) before and after the loop, and time each pass of it.

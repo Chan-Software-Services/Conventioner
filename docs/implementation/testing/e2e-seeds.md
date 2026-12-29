@@ -42,6 +42,8 @@ describes:
   - front-end/e2e/helpers/seeds.ts#startLayout
   - front-end/e2e/helpers/selfCheckIn.ts
   - front-end/e2e/helpers/verifiedUser.ts
+  - front-end/e2e/needs-a-follow-up.spec.ts
+  - front-end/e2e/new-market-org.spec.ts
 sources:
   - E02
   - E11/F01/S01
@@ -82,10 +84,12 @@ A spec that needs an account not yet verified signs up through the real route, `
 So anything that creates a market attaches one: [`helpers/seeds.ts`](../../../front-end/e2e/helpers/seeds.ts) exports `ensureTestOrgAuthenticated()` (for a request context already signed in, by `loginViaApi()` or, on `page.request`, by the page's own sign-in) and `ensureTestOrg()` (which logs in first), both reusing the user's first organization or creating `E2E Test Org`, under the stack's lock after reading again, so two workers that both find none make one ([E2E patterns](e2e-patterns.md#specs-that-need-the-stack-to-themselves)); the seed helpers return it as `orgId`.
 A spec that creates a market through the UI calls `ensureTestOrg()` in `beforeAll`, or the create dialog's organization list is empty and its submit stays disabled.
 `ensureTestOrgs(count)` is for a spec whose subject is a choice of organization, which a split run (CI shards) no longer guaranteed by accident; it reads the user's organizations and creates the rest under the stack's lock, so two workers that both find too few make the rest once.
+With one organization the create-market dialog names it instead of offering a dropdown, so the test of [`new-market-org.spec.ts`](../../../front-end/e2e/new-market-org.spec.ts) that reads the dropdown asks for two.
 `ensureOrganizationAdmin(orgId, person)` ([`helpers/grantMarketRole.ts`](../../../front-end/e2e/helpers/grantMarketRole.ts)) makes a verified user an admin of that organization, through the owner's session the request carries, and so Admin on every market it holds.
 It is idempotent across runs, so it reads the organization first: an admin already is left as they are, a member is made an admin by the place change their row's "Make admin" sends, and anyone else is invited and accepts, as below.
 Every spec using it adds its own account to the shared `E2E Test Org`, so that account is Admin on every market seeded there and no other spec signs in as it.
 Such a spec takes the account off again with `removeFromOrganization(orgId, email)` in a teardown (`afterEach`, or `afterAll` for a grant made in `beforeAll`), which runs however the test ends: the CI shards are [dealt by time](ci-and-the-gate.md#the-e2e-shards), so any spec may run after it on the same database, and Manage market lists the organization's people, so one more of them moves what stands below the list.
+[`needs-a-follow-up.spec.ts`](../../../front-end/e2e/needs-a-follow-up.spec.ts) takes its organization admin off in an `afterEach`.
 A spec whose subject is that list, or the layout under it, seeds its market in an organization of its own, as `handing-a-market-on.spec.ts` and `the-markets-history.spec.ts` do.
 
 **Only an approved organization creates a market, and only the site admin's own is approved as it is made.**
