@@ -51,10 +51,12 @@ import { saveLayout, saveLayoutOnUnload, type UploadedFloorplan } from './layout
 import { turnSelection } from './layoutSelection';
 import {
   LayoutNotSaved,
+  holdingTypes,
   listSavedTypes,
   saveTableTypes,
   saveTypes,
   tablesOfEachType,
+  typesWriteIsOut,
 } from './layoutTypes';
 import { heldBackSaid, useLayoutEditor } from './useLayoutEditor';
 import { useFloorplanImages, type FloorplanImageSource } from './floorplanImages';
@@ -542,11 +544,16 @@ const typeCounts = computed(() =>
   tablesOfEachType(market.value?.setupObject?.floorplans ?? [], floorplan.value),
 );
 
-async function writeTableTypes(types: TableTypeObject[]) {
-  const refused = await editor.flush();
-  if (refused) throw new LayoutNotSaved(refused);
-  await saveTableTypes(marketId.value, types);
-  await refresh().catch(() => {});
+const typesWriteOut = computed(() => typesWriteIsOut(marketId.value));
+
+function writeTableTypes(types: TableTypeObject[]) {
+  const id = marketId.value;
+  return holdingTypes(id, async () => {
+    const refused = await editor.flush();
+    if (refused) throw new LayoutNotSaved(refused);
+    await saveTableTypes(id, types);
+    await refresh().catch(() => {});
+  });
 }
 
 const typesOrganization = () =>
@@ -987,6 +994,7 @@ async function exportPng(choice: { withImage: boolean; withNumbers: boolean }) {
               :counts="typeCounts"
               :settled="settled"
               :save="writeTableTypes"
+              :writeOut="typesWriteOut"
               :listSaved="listSaved"
               :saveAs="saveTheseTypes"
             />
