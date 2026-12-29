@@ -399,7 +399,10 @@ labels) on a market created through the API path, watches the live preview, save
 reloads to confirm it persisted; a second test seeds an application straight into Mongo
 and asserts the D9 lock then renders the builder read-only with its lock banner, that
 `PUT /markets/{id}/application-form` refuses with 409, and that no whole-market PUT exists to
-smuggle one past it (405). A location's layout's specs, which replaced the floorplan beta's, are
+smuggle one past it (405).
+Another of its tests saves two questions, relabels one and moves it down by keyboard: the saved key
+goes with it, and the focus goes to its Move up.
+A location's layout's specs, which replaced the floorplan beta's, are
 [the layout's E2E](implementation/testing/floorplan-e2e.md)'s.
 The access-control suite (`access-control.spec.ts`) covers who can see a market: an org
 member with no explicit market role, a user granted an explicit role but no org membership,
