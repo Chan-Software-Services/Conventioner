@@ -17,17 +17,6 @@ import { MarketSetupPage } from './pages/MarketSetupPage';
 import { OpenApplicationsDialog } from './pages/OpenApplicationsDialog';
 import { saveApplicationForm } from './helpers/saveApplicationForm';
 
-/**
- * Review waits on what reviewers read first and the automatic rejections (T206).
- *
- * The whole fix as an organizer meets it: a fresh draft is refused Review on both decisions, the
- * rail leads to Review setup, and each "none" decides in one click. A market whose vendors apply on
- * its page then opens through "Open applications", which names both decisions; a Google Form
- * market's first import is refused until both are decided, then takes it into Review. A market that
- * reached Review before the fix, with neither decided, is refused nothing new; and a move refused
- * with several things open lists both decisions among the rest, each with its fix.
- */
-
 const EXAMPLE_COLUMNS = join(
   dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -44,7 +33,6 @@ const REJECTIONS_OPEN =
   'The automatic rejections are not decided. On Review setup, add a rule that rejects an answer, or choose No automatic rejections.';
 const DECISIONS = ['review_highlights_decided', 'rejection_rules_decided'];
 
-/** Press one of Review setup's "none"s, and wait for its write to land. */
 async function chooseNone(page: Page, section: 'review-highlights' | 'rejection-rules') {
   const path = section === 'review-highlights' ? '/review-highlights' : '/rejection-rules';
   await Promise.all([
@@ -85,8 +73,6 @@ test.describe('Review waits on the review setup', () => {
       );
     }
 
-    // One click each. The rail moves on to the second, which it names without a link to the page
-    // it is on, and then frees the move.
     await chooseNone(page, 'review-highlights');
     await expect(next).toContainText(REJECTIONS_OPEN);
     await expect(fix).toHaveCount(0);
@@ -94,8 +80,6 @@ test.describe('Review waits on the review setup', () => {
     await chooseNone(page, 'rejection-rules');
     await expect(opening.opener).toBeEnabled();
 
-    // From another page, the dialog names both decisions, and its Change leads back to Review
-    // setup, closing it.
     await setup.setupTab.click();
     await expect(page).toHaveURL(/\/setup$/);
     await opening.start();
@@ -106,7 +90,6 @@ test.describe('Review waits on the review setup', () => {
     await expect(page).toHaveURL(/\/form\?step=review$/);
     await expect(setup.currentPhase).toHaveText('Draft');
 
-    // A mark replaces the "none", and the dialog reads it by its label.
     await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -125,9 +108,6 @@ test.describe('Review waits on the review setup', () => {
     await expect(page).toHaveURL(/\/applications$/);
   });
 
-  // The form comes before Review setup (T260): once the plan gives the form its essential
-  // questions, a draft with none of the organizer's own was told to decide what reviewers read
-  // first.
   for (const { path, label, lands, move } of [
     {
       path: 'form' as const,
@@ -164,7 +144,6 @@ test.describe('Review waits on the review setup', () => {
       await fix.click();
       await expect(page).toHaveURL(lands);
 
-      // With a question of the organizer's own, Review setup is next.
       await saveApplicationForm(page.request, APP_API, market.marketId, {
         fields: APPLICATION_FIELDS,
       });
@@ -173,9 +152,6 @@ test.describe('Review waits on the review setup', () => {
     });
   }
 
-  // A start from the Google Form's responses can leave the form with none of the organizer's own
-  // questions, every column answering an essential question or left out, and nothing then refuses
-  // another start. Once the start has run the form is drafted, so Review setup is next (T260).
   test('a Google Form draft started with every column left out moves on to Review setup', async ({
     authenticatedPage: page,
   }) => {
@@ -229,7 +205,6 @@ test.describe('Review waits on the review setup', () => {
     const importPage = new CsvImportPage(page);
     const fix = page.getByTestId('phase-rail-fix');
 
-    // Refused, naming both open decisions; the rail's fix is its way to Review setup.
     await page.goto(marketScreenPath(market.marketId, 'import'));
     await expect(importPage.wrongPhase).toContainText(
       'This market is not ready for its first import',
@@ -250,7 +225,6 @@ test.describe('Review waits on the review setup', () => {
     await chooseNone(page, 'review-highlights');
     await chooseNone(page, 'rejection-rules');
 
-    // Decided, the rail's next fix is the import itself, and it now takes the file.
     await expect(fix).toHaveText('Import responses');
     await fix.click();
     await expect(importPage.upload).toBeVisible({ timeout: 15000 });
@@ -272,7 +246,6 @@ test.describe('Review waits on the review setup', () => {
       TEST_USER.email,
       TEST_USER.password,
     );
-    // As a market that left draft before the decisions were stored: neither field at all.
     mongoEval(
       `db.markets.updateOne({id: ${JSON.stringify(market.marketId)}}, ` +
         `{$set: {reviewHighlights: [], rejectionRules: []}, ` +
@@ -317,8 +290,6 @@ test.describe('Review waits on the review setup', () => {
     await page.goto(marketSetupPath(seed.marketId, 'form'));
     await expect(opening.opener).toBeEnabled({ timeout: 15000 });
 
-    // While the page stands ready, the market changes under it, as another organizer's writes
-    // would: the location goes, and both decisions are undone.
     await savePlan(page.request, APP_API, TEST_USER.email, seed.marketId, {
       ...completePlan(),
       locations: [],

@@ -3,25 +3,14 @@ import { HUMAN_CHECK_TOKEN } from './helpers/humanCheck';
 import { seedApplicantMarket } from './helpers/seedApplicantMarket';
 import { waitForRoomInWindow } from './helpers/signInWindow';
 
-/**
- * Nobody can use the applicant sign-in to flood an address with codes (T12).
- *
- * One caller may ask for only so many codes to an address in a window
- * (`REQUEST_CODE_PER_CALLER_AND_ADDRESS` in `back-end/sign_in_limits.py`); past that the back end
- * answers 429 with a Retry-After and sends nothing, and the sign-in screen says so in words. The
- * count is per caller and address, so the ones the limit allows are asked for over the API through
- * the dev server's proxy (`APP_API`), which the page's own calls take and so reach the back end as
- * the same caller, and the one past it through the screen, as a vendor would meet it.
- */
-
-const ALLOWED_PER_CALLER_AND_ADDRESS = 5;
+const REQUEST_CODE_PER_CALLER_AND_ADDRESS_LIMIT = 5;
+const LONG_ENOUGH_TO_WAIT_FOR_A_FRESH_WINDOW_MS = 120_000;
 
 test('asking for codes past the limit says to wait, and sends nothing more', async ({
   page,
   request,
 }) => {
-  // The wait for a fresh window can run to a minute, longer than the default test timeout.
-  test.setTimeout(120_000);
+  test.setTimeout(LONG_ENOUGH_TO_WAIT_FOR_A_FRESH_WINDOW_MS);
   const market = await seedApplicantMarket(
     request,
     BACKEND_URL,
@@ -36,7 +25,7 @@ test('asking for codes past the limit says to wait, and sends nothing more', asy
       { data: { email: address, captcha_token: HUMAN_CHECK_TOKEN } },
     );
 
-  for (let i = 0; i < ALLOWED_PER_CALLER_AND_ADDRESS; i += 1) {
+  for (let i = 0; i < REQUEST_CODE_PER_CALLER_AND_ADDRESS_LIMIT; i += 1) {
     expect((await requestCode()).status()).toBe(200);
   }
 

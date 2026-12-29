@@ -3,14 +3,6 @@ import { completePlan, ensureTestOrg } from './helpers/seeds';
 import { decideReviewSetup } from './helpers/decideReviewSetup';
 import { MarketsPage } from './pages/MarketsPage';
 
-/**
- * A public address belongs to one market (E21/F03/S03).
- *
- * The name decides the slug, and the slug is the unauthenticated address a market's applicant
- * links and check-in page are served under. "Café" and "Cafe" are two names and one address, so
- * the second is refused - and the organizer is told why in those terms, where they typed the name,
- * rather than told that a market "with this name" exists when none does.
- */
 test.describe('A public address belongs to one market', () => {
   let orgId: string;
 
@@ -45,7 +37,6 @@ test.describe('A public address belongs to one market', () => {
     await expect(dialog.nameInput, 'the dialog closed on a refusal').toBeVisible();
   });
 
-  /** The name is the address, so past draft it is fixed, and Manage Market says so (E21/F03/S04). */
   test('past draft, Manage Market says why the name is fixed and offers no rename', async ({
     authenticatedPage: page,
   }) => {
@@ -56,7 +47,6 @@ test.describe('A public address belongs to one market', () => {
         name,
         creationDate: new Date().toISOString(),
         organizationId: orgId,
-        // Complete, so it may leave draft (E31/F01/S01).
         setupObject: completePlan(),
         intakeMode: 'form',
       },
@@ -81,7 +71,6 @@ test.describe('A public address belongs to one market', () => {
     );
     await expect(page.getByTestId('manage-market-rename-input')).toHaveCount(0);
 
-    // And the server holds the same line, whatever a client sends.
     const refused = await page.request.put(`${APP_API}/markets/${marketId}/name`, {
       headers: { 'Content-Type': 'application/json' },
       data: { name: `${name} renamed` },

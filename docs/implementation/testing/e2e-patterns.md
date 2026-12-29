@@ -38,6 +38,7 @@ describes:
   - front-end/e2e/one-record-for-a-vendors-day.spec.ts
   - front-end/e2e/pages/
   - front-end/e2e/serialSpecs.ts
+  - front-end/e2e/tables.spec.ts
   - front-end/e2e/what-a-page-throws-is-kept.spec.ts
   - front-end/src/utils/utils.ts#getFormattedDate
 sources:
@@ -155,6 +156,7 @@ The phone of those journeys is a phone's own emulation, not a narrow window: tou
 `expectWholeAddress` ([`helpers/addressBreaks.ts`](../../../front-end/e2e/helpers/addressBreaks.ts)) holds a long email address to breaking only at its `@` or a dot, and its `narrow` mode first makes the line, the content box, too narrow for the address, since a dialog's title keeps room for the close at its right.
 The same fixture hides the Vue DevTools floating panel (`#__vue-devtools-container__`) that the dev server injects, in every tab of its context: it overlays the app and intercepts clicks aimed at it, so a test failed on a click that hit that button instead of its own target.
 A context a test opens itself with `browser.newContext()` is outside the fixture, so it calls [`hideDevToolsPanel`](../../../front-end/e2e/helpers/hideDevToolsPanel.ts), as `withUser()` does: a click there may otherwise wait on the panel until the test times out, as the vendor's Send code did on the Google Form market's page.
+A spec that asserts the panel is hidden reads its `display`, since its box is 0 tall with the panel drawn inside it, so Playwright calls it hidden either way, as [`remember-me-on-the-vendor-page.spec.ts`](../../../front-end/e2e/remember-me-on-the-vendor-page.spec.ts) does in its second tab.
 With `TEST_MAP_OUT` set to a directory, as CI's shards set it on [the nightly Test run](ci-and-the-gate.md#the-nightly-test-map) alone, or one started by hand, `test` also records what each test's pages loaded and called and the API calls the Node helpers made for it, each worker to a file of its own there, for [the test map](the-test-map.md) ([`helpers/testMap.ts`](../../../front-end/e2e/helpers/testMap.ts)); with it unset, no fixture of it is added.
 
 ## Opening a market, and shelling into Mongo
@@ -230,7 +232,7 @@ The lock is a directory, so [`stackLock.test.ts`](../../../front-end/src/__tests
 Its takeover of a gone holder's lock polls a minute apart, so a waiter that waited even once would outsleep the test's timeout.
 Where another waiter holds the takeover, it asserts the waiter's own message, since a file error of the takeover would name the lock too.
 A seed of a spec's own documents needs neither.
-Each entry's comment names the kind of shared state that puts it there; today's are four: the profiler's database-wide read counts, the sign-in counters, the fixture organizer's whole market list, and the host's network.
+Each entry's `shares` field names the kind of shared state that puts it there; today's are four: the profiler's database-wide read counts, the sign-in counters, the fixture organizer's whole market list, and the host's network.
 The sign-in counters' limits are of two kinds, an address's and a caller's ([sharp edges](#sharp-edges)): every test of a pass reaches the stack as the same callers and shares their counts, in both passes, and a spec that clears the counters to make room empties them for every address, so a spec that asserts a limit is reached, or needs the counters it cleared, is serial.
 A spec that fails only beside another, as `people-at-scale-organization.spec.ts` did in `T509`, joins the list rather than gains a wait.
 Only the shard script keeps the list's files apart: a plain `npx playwright test` with `E2E_WORKERS` above one runs them beside the rest ([TESTING.md](../../TESTING.md#end-to-end-e2e-tests)).
@@ -238,14 +240,18 @@ Only the shard script keeps the list's files apart: a plain `npx playwright test
 It also fails when the list names a file twice, or when its expression matches another file's path, which would take that file out of the parallel pass.
 
 **A spec counts the database's reads of `users` with `usersReadsWhile`** ([`helpers/peopleAtScale.ts`](../../../front-end/e2e/helpers/peopleAtScale.ts)), which turns MongoDB's profiler on for that collection alone while its `act` runs, and off however `act` ends.
-A read the page still has out when it starts, such as the one Markets makes on signing in, is counted too, so start it once the page has shown what it read.
+A read the page still has out when it starts, such as the one Markets makes on signing in, is counted too, so start it once the page has shown what it read and the API is quiet, as `requestsWhile(page, {}, …)` waits.
 Turning it off also unsets the filter, since a filter outlives the level and decides, in place of `slowms`, which operations the slow-query log writes.
 `readsMade` leaves out each `getmore`, the rest of a cursor's answer past its first batch and no new read, so a read per person, whatever its filter, shows as one more per person.
+[`people-at-scale-market.spec.ts`](../../../front-end/e2e/people-at-scale-market.spec.ts) holds the count of an opening's reads against the same opening of a one-person market, whose read names no one but its reader, so the batch is the one read the people add.
+An organization's opening reads every organization its viewer is in, so a one-person organization of the same owner is no measure of its database reads, and [`people-at-scale-organization.spec.ts`](../../../front-end/e2e/people-at-scale-organization.spec.ts) holds them under 10 instead.
 
 ## Sharp edges
 
 **Identity comes from the session cookie alone**: the helpers authenticate by logging in, and no spec or seed sends an identity header.
 That, the self-signed certificate and the other suite-wide traps are TESTING.md's [testing gotchas](../../TESTING.md#testing-gotchas).
+
+**The count pills' colours are written out in [`tables.spec.ts`](../../../front-end/e2e/tables.spec.ts)** as the browser reports them, each in a constant named for its token, rather than read from the page, so a token that quietly changes value fails the spec instead of agreeing with it.
 
 **A seed's own market name is made by `uniqueMarketName(prefix)`** ([`helpers/uniqueName.ts`](../../../front-end/e2e/helpers/uniqueName.ts)), the formless phase seed aside, which takes a `randomUUID`: a market's name is its public address, unique across markets, and a name of `Date.now()` alone was made twice when two parallel workers seeded in the same millisecond, so that the second creation was refused.
 It adds four random digits to the time, all digits, so that a spec matching `\d+` after the prefix still reads it.
@@ -365,6 +371,15 @@ CI's layout can read a 36px box as 36.00003, which is a flake and no difference 
 
 **A wait for the read a save sets off is set before the act**, so a read that answers quickly is not missed.
 A refused save sets off none, so `ToolsPage.savePublicMap` leaves that wait to time out unheard and returns once the save is answered.
+
+**A spec waits for each write a press sets off before it navigates**, since a navigation with one in flight reads a market a press behind: [`review-highlights.spec.ts`](../../../front-end/e2e/review-highlights.spec.ts) awaits each highlight tick, which is its own PUT.
+
+**A follow-up's save goes on to hand the next card over**, a round trip after the dialog shuts, and holds the card's verdicts until it has.
+A spec takes the follow-ups into the walk only once the save is done, when Approve is enabled again: taking them in before then asks for the hand-out again, and a late answer can put another card up after the walk has reached the one the spec wants ([`people-at-scale-reviewers.spec.ts`](../../../front-end/e2e/people-at-scale-reviewers.spec.ts)).
+
+**A spec ends a vendor's tab sign-in by spoiling its token** in `sessionStorage`: the server refuses an ended token and a spoilt one alike (`verify_application_token`), and no endpoint hands out an ended one.
+
+**A spec that measures that a press moves nothing scrolls the opener into view first**, since a click scrolls an opener below the fold into view, and that scroll would move what is measured between the two reads.
 
 **A press at a scroller's foot goes through the mouse**, as `VendorExportDialog.pressAtTheBodysFoot` does: it scrolls until the control just shows at the body's foot, as a person does, and presses that point with `page.mouse`, which scrolls nothing, where a locator's `click` may scroll the control first.
 

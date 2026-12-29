@@ -3,22 +3,6 @@ import { marketScreenPath, marketSetupPath } from './helpers/marketScreens';
 import { ensureTestOrg, seedPublishedMarketWithAssignments } from './helpers/seeds';
 import type { Page } from '@playwright/test';
 
-/**
- * Screens say what they mean, rather than what they store (E15/F02).
- *
- * Things a walk found, each small and each on a screen an organizer uses in earnest:
- *
- *   - the form-lock banner read `Current phase: market_days.` - the stored enum, on a screen whose
- *     phase rail names the same state `Market Days` two inches above it;
- *   - Tables and Attendance never named the market they were showing, so an organizer running two
- *     markets in a week could open the screen where a hand placement moves a real vendor to a real
- *     seat and have nothing on it say whose tables these were.
- *
- * The raw-value sweep is the one worth keeping longest: it is generic, so the next enum to reach a
- * surface fails here rather than being noticed on a screenshot months later.
- */
-
-/** Anything that looks like it was written for a database rather than a person. */
 const STORED_SPELLING = /\b[a-z]+_[a-z_]+\b/;
 
 test.describe('Screens say what they mean', () => {
@@ -47,15 +31,11 @@ test.describe('Screens say what they mean', () => {
   test('the form-lock banner says why in words', async ({ authenticatedPage: page }) => {
     await openTheSeededMarket(page);
     await page.goto(marketSetupPath(marketId, 'form'));
-    // A locked form opens on its review setup; the builder, and its lock, are a step back
-    // (E33/F01/S03).
     await page.getByTestId('form-step-questions').click();
 
     const banner = page.getByTestId('form-builder-lock-banner');
     await expect(banner).toBeVisible({ timeout: 15000 });
 
-    // The seeded market is published, so the form is locked by phase - which is the branch that
-    // printed the stored value.
     await expect(banner).toContainText('are fixed');
     await expect(banner).not.toContainText('market_days');
   });
@@ -75,8 +55,6 @@ test.describe('Screens say what they mean', () => {
       await expect(page.getByTestId(ready)).toBeVisible({ timeout: 15000 });
 
       const stored = await page.evaluate((pattern) => {
-        // Visible text only. `<style>` and `<script>` are leaf nodes full of identifiers, and a
-        // sweep that reads them finds a thousand matches and proves nothing.
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
           acceptNode(node) {
             const parent = node.parentElement;
@@ -93,7 +71,6 @@ test.describe('Screens say what they mean', () => {
         const probe = new RegExp(pattern);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           const text = (n.textContent ?? '').trim();
-          // A URL carries its own spellings and is not prose - the vendor page's link is one.
           if (!text || /https?:\/\//.test(text)) continue;
           if (probe.test(text)) found.push(text.slice(0, 80));
         }
@@ -106,7 +83,6 @@ test.describe('Screens say what they mean', () => {
   test('every market screen names its market', async ({ authenticatedPage: page }) => {
     await openTheSeededMarket(page);
 
-    // One bar, rendered by the frame, names the market on every page (E22/F04/S02).
     for (const url of [
       marketScreenPath(marketId, 'assignments'),
       marketScreenPath(marketId, 'attendance'),

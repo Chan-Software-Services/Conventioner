@@ -11,14 +11,6 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { VendorsPage } from './pages/VendorsPage';
 
-/**
- * Rows name their reviewer, and deciding another's carries the warning (E38/F07/S03).
- *
- * The owner chooses themselves and Ana as the reviewers. Five applications are dealt round robin in
- * address order (Ana's address sorts first): Ana, the owner, Ana, the owner, Ana. Each row says whose
- * it is; the owner decides one of Ana's from the drawer after reading its warning, and a selection
- * reaching one of hers says so in the confirmation.
- */
 const PASSWORD = 'e2epassword123';
 const ANA = 'e2e-reviewers-ana@example.com';
 const VENDORS = [1, 2, 3, 4, 5].map((n) => `dealt-row-${n}@moss.test`);
@@ -35,7 +27,6 @@ async function reviewedByTheOwnerAndAna(request: APIRequestContext): Promise<str
   );
   await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
   const api = `${BACKEND_URL}/markets/${marketId}`;
-  // Seeded one after another, so they arrive, and are dealt, in this order.
   for (const vendor of VENDORS) seedApplicationWithStatus(marketId, 'open', vendor);
   await grantMarketRole(request, marketId, { email: ANA, password: PASSWORD }, 'viewer');
   const chosen = await request.put(`${api}/reviewers`, {
@@ -52,13 +43,11 @@ test.describe('rows name their reviewer', () => {
   }) => {
     const marketId = await reviewedByTheOwnerAndAna(request);
     const all = new ApplicationsAllPage(page);
-    // Everyone's rows, not the owner's share alone, which they would land on (E38/F07/S04).
     await all.goto(marketId, 'anyone');
 
     await expect(all.reviewerOf(ANAS_FIRST)).toHaveText(`Reviewer: ${ANA}`);
     await expect(all.reviewerOf(MY_FIRST)).toHaveText('Reviewer: you');
 
-    // Their own carries no warning.
     await all.open(MY_FIRST);
     await expect(all.drawerReviewer).toHaveText('Reviewer: you');
     await expect(all.drawerDealtWarning).toHaveCount(0);
@@ -71,7 +60,6 @@ test.describe('rows name their reviewer', () => {
     );
     await all.drawerButton('approve').click();
     await expect(all.statusOf(ANAS_FIRST)).toHaveText('Approved');
-    // Decided, it is no longer anyone's to warn about; whose share it was stays on the row.
     await expect(all.drawerDealtWarning).toHaveCount(0);
     await expect(all.reviewerOf(ANAS_FIRST)).toHaveText(`Reviewer: ${ANA}`);
 
