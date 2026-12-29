@@ -272,6 +272,8 @@ const swatches = computed(() => {
 }
 
 .day-map--fills .day-map__frame {
+  position: absolute;
+  inset: 0;
   grid-row: 1 / -1;
   height: 100%;
   max-height: none;
@@ -312,6 +314,7 @@ const swatches = computed(() => {
 
 @container (width < 30rem) {
   .day-map--fills .day-map__frame {
+    position: static;
     grid-area: map;
   }
 
