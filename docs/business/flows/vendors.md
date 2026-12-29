@@ -151,6 +151,7 @@ For a Google Sheet and a mail merge such as YAMM: any of the market's vendors, f
    The dialog asks the server again 250ms after the last change (`PREVIEW_DELAY_MS`), so typing asks once it pauses and not at every key.
    With no column chosen it says "Choose a column to export it." and "Download CSV" is disabled; with no vendor matching it says "No vendor matches these filters."; a preview that failed says so on the cart's line, in place of a count and rows it can no longer stand by; the order stays, and once an earlier answer has brought the columns "Download CSV" stays enabled, so the file can still be asked for.
    At 640px wide or less, or 500px tall or less, the cart folds to that line with "Show the file", so the choosing has the room and the buttons stay in view.
+   Showing it scrolls the cart to the file's first rows, so they are read at once, and the order above them is a scroll away.
    It is folded again each time the dialog opens.
 9. "Download CSV" saves one row per vendor, the header the columns as named, a multi-select answer one cell joined by ", ", a box Yes or No. The file is UTF-8 with a byte-order mark, so a spreadsheet reads accents, and is named for the market and the organizer's day, `<market>_vendors_<YYYY-MM-DD>.csv`, a day the dialog sends (`localDay`), since the organizer's evening is already the server's tomorrow.
 
