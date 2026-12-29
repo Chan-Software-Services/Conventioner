@@ -3,12 +3,6 @@ import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary
 import { inTheWindow } from './helpers/phoneWindow';
 import { sweep } from './helpers/contrastSweep';
 
-/**
- * The component library's `primitives` entry (T200): every primitive of `primitives.css` in its
- * variants and states, each in a labelled panel, ending with the choices left for Daniel; at a
- * desk and on a phone, nothing scrolls sideways or is clipped, and the live controls act.
- */
-
 const SECTIONS = [
   'Buttons',
   'Fields',
@@ -57,16 +51,9 @@ eachWindow('the primitives entry', (size) => {
   });
 });
 
-/**
- * A button's words keep AA under the pointer and pressed, as at rest (T229): hover and pressed were
- * `opacity` 0.9 and 0.8, which faded white on green to 3.81:1 and 3.21:1, and a sweep of the page at
- * rest never saw it. At a desk, where a pointer hovers; each live button is hovered, then held down,
- * and the page swept once its fill has settled.
- */
 test('every live button keeps AA when hovered and held down', async ({ page }) => {
   await openEntry(page, 'primitives');
   const entry = page.getByTestId('library-entry-primitives');
-  // The entry's body is loaded on its own, after the frame the entry's test id is on.
   await expect(entry.getByRole('heading', { level: 2, name: 'Buttons' })).toBeVisible();
   const buttons = entry
     .getByRole('region', { name: 'Buttons', exact: true })

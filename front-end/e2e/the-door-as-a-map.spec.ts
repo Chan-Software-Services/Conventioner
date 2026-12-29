@@ -14,39 +14,14 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { AttendanceStatusPage } from './pages/AttendanceStatusPage';
 import { LoginPage } from './pages/LoginPage';
 
-/**
- * The door as a map (T422 ticket 10): Attendance switches from its list to a map of the open day,
- * on the seam's seeded market. Today North Wing's Aisle A 1 is Ember Ceramics' (checked in), 2 is
- * Kiln & Co's (expected), 3 is shared by Loom House (left) and Paper Moth Press (right), and 4 is
- * free; South Wing's Aisle B holds three more.
- *
- * The map shows each table by whether its vendor is checked in, checked out or not checked in, a
- * press on a vendor's table opens their drawer as their row does, each half of the shared table its
- * own, and the map follows a check-in and a check-out made on the list, and a check-in made
- * elsewhere, which the roster's re-read brings with no reload: a vendor checked out is drawn in
- * their section's darker out shade (T501). The legend names the three states, and "No vendor" on
- * North Wing, where Aisle A 4 is free, and not on South Wing, whose tables are all held. The drawer holds no check-in (D39): a check-in is the list's.
- *
- * The map's search finds one vendor of the day in a dropdown, each row saying where they sit, and
- * picking one opens their drawer and outlines their table, on South Wing when they sit there; typing
- * alone outlines nothing (T466, release walk F3).
- */
-
 const VIEWER = { email: 'e2e-door-map-viewer@example.com', password: 'e2epassword123' };
 
-/**
- * The roster reads itself again every 15 seconds; the test runs that re-read on `page.clock`, so a
- * check-in made elsewhere shows with no real wait.
- */
-const REREAD = 15_000;
+const ROSTER_REREAD_EVERY_MS = 15_000;
 
-/** The legend's three states, in its order, at every time of day (T501). */
 const STATES = ['Checked in', 'Checked out', 'Not checked in'];
 
-/** The words the map said of a vendor's day before T501, none of them on it now. */
 const OLD_WORDS = ['Here', 'Expected', 'Did not come', 'here with no table'];
 
-/** The layout sweep's gating findings on the page as it stands: none. */
 async function expectNoLayoutFault(page: Page, what: string): Promise<void> {
   const width = page.viewportSize()!.width;
   const findings = await page.evaluate(detectLayout, {
@@ -60,8 +35,6 @@ async function expectNoLayoutFault(page: Page, what: string): Promise<void> {
   ).toEqual([]);
 }
 
-/** A shape's painted fill, and the colour of the token its `fill` names, as the browser computes
- *  each: the two are one colour when the shape is painted in its token. */
 const paintAndToken = (shape: Locator) =>
   shape.evaluate((element) => {
     const token = /^var\((--[\w-]+)\)$/.exec(element.getAttribute('fill') ?? '')?.[1] ?? '';
@@ -73,13 +46,11 @@ const paintAndToken = (shape: Locator) =>
     return { token, fill: getComputedStyle(element).fill, colour };
   });
 
-/** The vendors of Aisle A today, in the order `DAY_MAP_VENDORS` seats them. */
 function aisleA(seeded: SeededMarketDayMap) {
   const [ember, kiln, loom, moth] = seeded.vendors;
   return { ember: ember!.email, kiln: kiln!.email, loom: loom!.email, moth: moth!.email };
 }
 
-/** The map's one outline stands round `target`: its box holds the target's middle, and no more. */
 async function expectAround(mark: Locator, target: Locator): Promise<void> {
   const round = (await mark.boundingBox())!;
   const box = (await target.boundingBox())!;
@@ -93,8 +64,6 @@ async function expectAround(mark: Locator, target: Locator): Promise<void> {
 
 async function openTheMap(page: Page, seeded: SeededMarketDayMap): Promise<AttendanceStatusPage> {
   const door = new AttendanceStatusPage(page);
-  // On the day it seeded, so a run past midnight does not open on the seeded tomorrow, whose seats
-  // differ; the address keeps the day across a reload.
   await door.goto(seeded.marketId, seeded.today);
   await expect(door.viewList).toHaveAttribute('aria-pressed', 'true');
   await door.viewMap.click();
@@ -127,14 +96,11 @@ for (const size of PHONE_AND_DESK) {
       await expectFits(page, 'The door as a map');
       await expectAccessible('the door as a map');
 
-      // The list's own controls stay the list's: the Show toggles are not on the map.
       await expect(page.getByTestId('attendance-show-all')).toHaveCount(0);
       await expect(door.rows).toHaveCount(0);
       await expect(door.legend).toHaveText([...STATES, 'No vendor']);
       for (const old of OLD_WORDS) await expect(door.dayMap).not.toContainText(old);
       if (!size.phone) {
-        // At a desk the whole map, its zoom and its legend stand in the window as the page opens,
-        // as the layout page's does (T422 ticket 11).
         const bottom = async (locator: typeof door.legend) => {
           const box = (await locator.boundingBox())!;
           return box.y + box.height;
@@ -143,22 +109,17 @@ for (const size of PHONE_AND_DESK) {
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
         expect(await bottom(page.getByTestId('day-map-zoom'))).toBeLessThanOrEqual(height);
         expect(await bottom(door.legend.last())).toBeLessThanOrEqual(height);
-        // The map stands on the screen's 24px inset under the pinned tools, as the list's first
-        // line does: the day map keeps no empty row over it for the switch it does not draw (T466).
         const toolsBottom = await bottom(door.tools);
         const mapTop = (await door.mapFrame.boundingBox())!.y;
         expect(Math.round(mapTop - toolsBottom)).toBe(24);
       }
 
-      // North Wing, the first location, opens: Ember Ceramics here, Kiln & Co expected, the shared
-      // table half here and half expected, and Aisle A 4 with nobody.
       expect(await door.tone('Aisle A 1')).toBe('filled');
       expect(await door.tone('Aisle A 2')).toBe('outlined');
       expect(await door.tone('Aisle A 3', 'left')).toBe('outlined');
       expect(await door.tone('Aisle A 3', 'right')).toBe('outlined');
       expect(await door.tone('Aisle A 4')).toBe('free');
 
-      // A vendor's table opens their drawer, the day and the view kept; Back closes it, on the map.
       await press(door.mapTable('Aisle A 2'));
       await expect(door.drawer).toHaveAttribute('aria-hidden', 'false');
       await expect(door.drawerEmail).toHaveText(vendors.kiln);
@@ -173,7 +134,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(page).toHaveURL(/[?&]view=map(&|$)/);
       await expect(page).not.toHaveURL(/vendor=/);
 
-      // Each half of the shared table opens its own vendor.
       for (const [half, email] of [
         ['left', vendors.loom],
         ['right', vendors.moth],
@@ -184,14 +144,10 @@ for (const size of PHONE_AND_DESK) {
         await expect(door.drawer).toHaveAttribute('aria-hidden', 'true');
       }
 
-      // A table with nobody says so, under the map, and opens nothing.
       await press(door.mapTable('Aisle A 4'));
       await expect(door.mapNote).toHaveText(/^Table Aisle A 4: no vendor on \w{3} \d+, \d{4}\.$/);
       await expect(door.drawer).toHaveAttribute('aria-hidden', 'true');
 
-      // Kiln & Co checked in on the list, and Ember Ceramics checked out there: on the map Kiln's
-      // table is filled, and Ember's drawn in Aisle A's out shade, edged in its colour, each named
-      // by their state to a screen reader (T501).
       await door.viewList.click();
       await door.checkIn(vendors.kiln);
       await expect(door.status(vendors.kiln)).not.toHaveText('Not checked in');
@@ -216,26 +172,22 @@ for (const size of PHONE_AND_DESK) {
       await expectFits(page, 'The door as a map, a vendor checked out');
       await expectNoLayoutFault(page, 'The door as a map, a vendor checked out');
 
-      // Paper Moth Press checks in elsewhere, at a second organizer's door: the re-read brings it.
       const elsewhere = await request.post(`${BACKEND_URL}/markets/${seeded.marketId}/attendance`, {
         data: { vendorEmail: vendors.moth, date: seeded.today },
       });
       expect(elsewhere.ok(), await elsewhere.text()).toBeTruthy();
-      await page.clock.runFor(REREAD);
+      await page.clock.runFor(ROSTER_REREAD_EVERY_MS);
       await expect.poll(() => door.tone('Aisle A 3', 'right')).toBe('filled');
       expect(await door.tone('Aisle A 3', 'left')).toBe('outlined');
       expect(await door.tone('Aisle A 1')).toBe('checkedOut');
 
-      // The map is kept across a reload, and across the other location.
       await page.reload();
       await expect(door.viewMap).toHaveAttribute('aria-pressed', 'true');
       await expect(page).toHaveURL(new RegExp(`[?&]date=${seeded.today}(&|$)`));
-      // The location is the toolbar's select, beside the day (T466).
       await expect(page.getByTestId('day-map-locations')).toHaveCount(0);
       await door.locationSelect.selectOption({ label: 'South Wing' });
       await expect(page).toHaveURL(/[?&]location=loc-south-wing(&|$)/);
       await expect(door.mapTable('Aisle B 1')).toBeVisible();
-      // Every table of South Wing's Aisle B is held today: its legend names no free table.
       await expect(door.legend).toHaveText(STATES);
       await expectFits(page, 'The door as a map, South Wing');
     });
@@ -335,8 +287,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(page.getByRole('combobox', { name: 'Find a vendor' })).toBeVisible();
       await expect(door.search).toHaveCount(0);
 
-      // Typing finds the day's vendors at a table, each row saying where they sit, its list lying
-      // over the map, and outlines nothing.
       await search.field.fill('Aisle A');
       await expect(search.options).toHaveCount(4);
       expect(await search.offered()).toEqual(
@@ -356,8 +306,6 @@ for (const size of PHONE_AND_DESK) {
         [listBox.x + listBox.width / 2, listBox.y + listBox.height / 2],
       );
       expect(onTop, 'the list lies over the map, nothing over it').toBe(true);
-      // From the field's start, as wide as a row reads (32rem) rather than the row's whole room, so
-      // a name and where they sit stand close; on a phone as wide as the field.
       const fieldBox = (await search.field.boundingBox())!;
       expect(Math.abs(listBox.x - fieldBox.x)).toBeLessThanOrEqual(1);
       expect(listBox.width).toBeLessThanOrEqual(Math.min(fieldBox.width, 512) + 1);
@@ -366,7 +314,6 @@ for (const size of PHONE_AND_DESK) {
       );
       await expectFits(page, 'The door as a map, its search open');
 
-      // The arrow keys and Enter pick the second of the shared table's two, outlining their half.
       await search.field.fill('Aisle A 3');
       await expect(search.options).toHaveCount(2);
       const second = await search.options.nth(1).getAttribute('data-value');
@@ -386,12 +333,10 @@ for (const size of PHONE_AND_DESK) {
       await expect(search.field).toHaveValue('');
       await expect(search.list).toHaveCount(0);
 
-      // Closing the drawer clears the outline.
       await door.drawerClose.click();
       await expect(door.drawer).toHaveAttribute('aria-hidden', 'true');
       await expect(marks).toHaveCount(0);
 
-      // A vendor of South Wing, by their name: the map switches there and outlines their table.
       const femi = seeded.vendors.find((one) => one.today.tableCode === 'Aisle B 3')!;
       await search.field.fill(femi.preferredName);
       await expect(search.options).toHaveCount(1);
@@ -403,7 +348,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(marks).toHaveCount(1);
       await expectAround(marks, door.mapTable('Aisle B 3'));
 
-      // Back closes the drawer and leaves the map on South Wing, where the vendor sits.
       await page.goBack();
       await expect(door.drawer).toHaveAttribute('aria-hidden', 'true');
       await expect(door.locationSelect).toHaveValue('loc-south-wing');

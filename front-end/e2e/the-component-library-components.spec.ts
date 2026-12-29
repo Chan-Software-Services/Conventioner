@@ -10,13 +10,6 @@ import {
 } from './helpers/layoutDetectors';
 import { inTheWindow, type PhoneOrDesk } from './helpers/phoneWindow';
 
-/**
- * The component library's `components` entry (T200): each reusable component that exists today,
- * the real one, in the variants and states its props allow, its section naming the screens that
- * use it, ending with the choices left for Daniel; at a desk and on a phone, nothing scrolls
- * sideways or is clipped, and the components that act do.
- */
-
 const COMPONENTS = [
   'ReadFailed',
   'PhaseBadge',
@@ -37,13 +30,6 @@ const COMPONENTS = [
   'NewerNote',
 ];
 
-/**
- * The library's `expectLaidOut`, less one finding the real component brings with it:
- * `StepHeader`'s step is a 32px target, and its one screen, the form tab, is built for a desk
- * (the router's `fitsAPhone` names only Applications among a market's pages), so on a phone its
- * steps are under a thumb's 44px. The entry shows the component as it is, and asks Daniel about
- * it in its choices; every other finding still fails.
- */
 async function expectLaidOut(page: Page, size: PhoneOrDesk, what: string): Promise<void> {
   await inTheWindow(size).expectFits(page, what);
   const { width } = page.viewportSize()!;
@@ -70,8 +56,6 @@ eachWindow('the existing components entry', (size) => {
       await expect(heading).toBeVisible();
       await expect(heading.locator('xpath=following-sibling::p[1]')).toContainText('Used on:');
     }
-    // Six phases on each of the two intake paths, then no phase and an unknown one; and the
-    // market rows' badges.
     await expect(entry.getByTestId('phase-badge')).toHaveCount(6 * 2 + 2 + 3);
     for (const state of ['Failed: offline', 'Empty: nothing counted', 'Empty: no notice']) {
       await expect(entry.getByRole('region', { name: state, exact: true })).toBeVisible();
@@ -81,7 +65,6 @@ eachWindow('the existing components entry', (size) => {
         .getByRole('region', { name: 'Waiting: the link is on its way (disabled)' })
         .getByRole('button', { name: 'Send the link again' }),
     ).toBeDisabled();
-    // The ledger is unfolded, as today: every answer to the question is a row.
     await expect(entry.getByTestId('library-answer')).toHaveCount(228);
     await expect(page.getByTestId('choices-for-you')).toBeVisible();
     await expectLaidOut(page, size, 'the existing components entry');
@@ -108,7 +91,6 @@ eachWindow('the existing components entry', (size) => {
       page.getByRole('region', { name: 'Chosen', exact: true }).getByTestId('read-out'),
     ).toHaveText('Chose: remove');
 
-    // Words on the button: named by them, and the same menu behind it.
     const words = page.getByRole('button', { name: 'organizer@example.com' });
     await press(words);
     await expect(page.getByTestId('library-account-menu')).toBeVisible();
@@ -119,7 +101,6 @@ eachWindow('the existing components entry', (size) => {
       page.getByRole('region', { name: 'Chosen', exact: true }).getByTestId('read-out'),
     ).toHaveText('Chose: sign-out');
 
-    // Choices that stay chosen (T422): ticks the menu keeps open over, the list above its button.
     const view = page.getByTestId('library-view-menu-button');
     await press(view);
     const list = page.getByTestId('library-view-menu');
@@ -132,7 +113,6 @@ eachWindow('the existing components entry', (size) => {
     await expect(list).toBeVisible();
     await expect(shown).toHaveAttribute('aria-checked', 'false');
     await expect(grey).toHaveAttribute('aria-disabled', 'true');
-    // Disabled, a press does nothing (sent as it lands: Playwright waits on an aria-disabled item).
     await grey.dispatchEvent('click');
     await expect(grey).toHaveAttribute('aria-checked', 'true');
     await expect(
@@ -198,7 +178,6 @@ eachWindow('the existing components entry', (size) => {
 
     await expect(page.getByTestId('library-zone-busy')).toHaveAttribute('aria-busy', 'true');
     await expect(page.getByTestId('library-zone-busy-input')).toBeDisabled();
-    // Held by the real component's own rule for a file over it, not a copy of its colours.
     const over = page.getByTestId('library-zone-over');
     await expect(over).toHaveAttribute('data-dragging', 'true');
     await expect(over).not.toHaveCSS(
@@ -223,14 +202,12 @@ eachWindow('the existing components entry', (size) => {
         { top, left },
       );
 
-    // Down.
     await expect(shade('library-scroll-y', 'bottom')).toBeVisible();
     await expect(shade('library-scroll-y', 'top')).toHaveCount(0);
     await scrollTo('library-scroll-y', 1_000_000, 0);
     await expect(shade('library-scroll-y', 'top')).toBeVisible();
     await expect(shade('library-scroll-y', 'bottom')).toHaveCount(0);
 
-    // Sideways, named as a region, and never down.
     await expect(page.getByRole('region', { name: 'Applicants', exact: true })).toBeVisible();
     await expect(shade('library-scroll-x', 'right')).toBeVisible();
     await expect(shade('library-scroll-x', 'left')).toHaveCount(0);
@@ -239,7 +216,6 @@ eachWindow('the existing components entry', (size) => {
     await expect(shade('library-scroll-x', 'left')).toBeVisible();
     await expect(shade('library-scroll-x', 'right')).toHaveCount(0);
 
-    // Both ways, each edge for itself.
     await expect(shade('library-scroll-both', 'bottom')).toBeVisible();
     await expect(shade('library-scroll-both', 'right')).toBeVisible();
     await scrollTo('library-scroll-both', 1_000_000, 1_000_000);
@@ -248,7 +224,6 @@ eachWindow('the existing components entry', (size) => {
     await expect(shade('library-scroll-both', 'bottom')).toHaveCount(0);
     await expect(shade('library-scroll-both', 'right')).toHaveCount(0);
 
-    // The market bar's shade is its own, a light one: a dark shade is lost there.
     const ground = (box: string) =>
       shade(box, 'right').evaluate((el) => getComputedStyle(el).backgroundImage);
     expect(await ground('library-scroll-bar')).toContain('rgba(255, 255, 255');
@@ -256,7 +231,6 @@ eachWindow('the existing components entry', (size) => {
     await expect(shade('library-scroll-x', 'right')).toBeVisible();
     expect(await ground('library-scroll-x')).toContain('rgba(39, 35, 35');
 
-    // A Tab stop stands in for the bar, unless a control inside takes the keys.
     await expect(page.getByTestId('library-scroll-y')).toHaveAttribute('tabindex', '0');
     await expect(page.getByTestId('library-scroll-controls')).not.toHaveAttribute('tabindex', /.*/);
     const stop = page.getByTestId('library-scroll-y');
@@ -265,7 +239,6 @@ eachWindow('the existing components entry', (size) => {
     await page.keyboard.press('ArrowDown');
     await expect.poll(() => stop.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 
-    // A list that has shrunk: no shade, and no stop.
     const shrinking = page.getByTestId('library-scroll-shrinking');
     await expect(shade('library-scroll-shrinking', 'bottom')).toBeVisible();
     await inTheWindow(size).press(page.getByRole('button', { name: 'Shrink it to two' }));
@@ -288,11 +261,6 @@ eachWindow('the existing components entry', (size) => {
   });
 });
 
-/**
- * A press that only dismisses a row's "..." (T209). Focus comes back to the button so the keys carry
- * on from the row, and a mouse's press draws no halo there; a thumb's drag is no press at all, and
- * leaves nothing behind to act on the next tap.
- */
 test.describe("a row's menu dismissed by a press elsewhere", () => {
   const focusIsVisible = (page: Page) =>
     page.getByTestId('library-line-menu-button').evaluate((el) => el.matches(':focus-visible'));
@@ -337,7 +305,6 @@ test.describe("a row's menu dismissed by a press elsewhere", () => {
       });
 
       const cdp = await page.context().newCDPSession(page);
-      // A thumb's own touches: the browser takes the drag for a scroll, and cancels the pointer.
       const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
         cdp.send('Input.dispatchTouchEvent', {
           type,
@@ -352,7 +319,6 @@ test.describe("a row's menu dismissed by a press elsewhere", () => {
       expect(seen).toContain('pointercancel');
       expect(seen).not.toContain('pointerup');
 
-      // Focus goes somewhere else, then a tap on nothing: the closed menu has no say in it.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.touchscreen.tap(4, 700);
       await expect

@@ -15,15 +15,6 @@ import { withUser } from './helpers/withUser';
 import { AttendanceStatusPage } from './pages/AttendanceStatusPage';
 import { LayoutPage } from './pages/LayoutPage';
 
-/**
- * Attendance's map offers the Layout page's floorplan choices (T501, Q6, Daniel: (a)): under the
- * map's legend, one line of three ticks, "Show the floorplan", "Greyscale" and "Faded", in a group
- * named "Floorplan", for everyone who sees the map, an organizer, an Editor with no check-in right
- * and a Viewer alike. They are the Layout page's own remembered choices, so one made on either page
- * is the other's when the person goes there. On a phone each tick is a 44px target and the line
- * wraps inside the window.
- */
-
 const DESK = PHONE_AND_DESK[1].use;
 const PHONE = PHONE_AND_DESK[0];
 
@@ -49,7 +40,6 @@ function ticksOf(page: Page) {
   };
 }
 
-/** The three ticks stand ticked and offered, under the legend. */
 async function expectTheTicks(page: Page, door: AttendanceStatusPage): Promise<void> {
   const ticks = ticksOf(page);
   await expect(ticks.group.getByRole('checkbox')).toHaveCount(3);
@@ -102,7 +92,6 @@ test.describe("Attendance's map offers the Layout page's floorplan choices", () 
         async (theirs) => {
           const door = await openTheMap(theirs, seeded);
           await expectTheTicks(theirs, door);
-          // Neither may check a vendor in, the Editor by the raised row: the ticks are not the door's.
           await door.viewList.click();
           await expect(door.rows.first()).toBeVisible();
           await expect(door.checkIns).toHaveCount(0);
@@ -127,7 +116,6 @@ test.describe("Attendance's map offers the Layout page's floorplan choices", () 
     await expect(door.mapImage).toHaveAttribute('opacity', '0.5');
     await expect(door.mapImage).not.toHaveClass(/layout-map__image--colour/);
 
-    // Faded unticked on the attendance map: the image at full strength, there and on the Layout page.
     await ticks.faded.click();
     await expect(ticks.faded).not.toBeChecked();
     await expect(door.mapImage).not.toHaveAttribute('opacity', /.*/);
@@ -140,7 +128,6 @@ test.describe("Attendance's map offers the Layout page's floorplan choices", () 
     await expect(layout.viewFaded).toHaveAttribute('aria-checked', 'false');
     await expect(layout.viewGrey).toHaveAttribute('aria-checked', 'true');
 
-    // Greyscale unticked on the Layout page: the attendance map draws the image in its colours.
     await layout.viewGrey.click();
     await expect(layout.viewGrey).toHaveAttribute('aria-checked', 'false');
     await expect(layout.mapImage).toHaveClass(/layout-map__image--colour/);
@@ -150,7 +137,6 @@ test.describe("Attendance's map offers the Layout page's floorplan choices", () 
     await expect(ticks.faded).not.toBeChecked();
     await expect(door.mapImage).toHaveClass(/layout-map__image--colour/);
 
-    // Show unticked: no image, and the other two disabled; the Layout page draws none either.
     await ticks.show.click();
     await expect(door.mapImage).toHaveCount(0);
     await expect(door.mapTable('Aisle A 1')).toBeVisible();
@@ -181,7 +167,6 @@ test.describe('on a phone', () => {
     await ticks.group.scrollIntoViewIfNeeded();
     await window.expectInside(ticks.group, 'The Floorplan ticks');
     for (const tick of [ticks.show, ticks.grey, ticks.faded]) {
-      // The label is the target, the box inside it.
       const label = (await tick.locator('xpath=ancestor::label[1]').boundingBox())!;
       expect(label.height).toBeGreaterThanOrEqual(44);
       expect(label.width).toBeGreaterThanOrEqual(44);

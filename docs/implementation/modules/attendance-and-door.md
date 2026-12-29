@@ -22,6 +22,8 @@ describes:
   - back-end/migrations/add_check_outs_from_sheet.py
   - front-end/e2e/helpers/pdfText.ts
   - front-end/e2e/one-record-for-a-vendors-day.spec.ts
+  - front-end/e2e/the-door-at-three-widths.spec.ts
+  - front-end/e2e/the-door-checks-a-vendor-out.spec.ts
   - front-end/src/App.vue#fitsAPhone
   - front-end/src/components/DoorCodeScreen.vue
   - front-end/src/components/DoorRosterPrint.vue
@@ -370,6 +372,8 @@ An unbreakable line made the vendor as wide as their business name, and a phone'
 It reads Attendance by its test ids, not through `AttendanceStatusPage`.
 [`a-viewer-at-the-door-reads-why.spec.ts`](../../../front-end/e2e/a-viewer-at-the-door-reads-why.spec.ts) holds both widths for a Viewer and an Editor, every address on one line, and for an Editor at most one button a row, Check in and Check out one width, each "Undo?" left of its chip, and every row's chips, or who made them, ending at one edge, and for the owner, reading the Editor's check-in and check-out, each chip, who made it and "Undo?" inside the row.
 [`the-door-at-three-widths.spec.ts`](../../../front-end/e2e/the-door-at-three-widths.spec.ts) walks the door at 390x844 under a phone's emulation, at 768x1024 as a tablet and at 1440x900: a check-in, a check-out and the undo of each, the freshness line and Refresh, Print roster and no note, a vendor here at another table and one here with no table, each row inside the window with its address whole, the row layout each width takes, and the layout sweep's gating findings, the phone's 44px targets among them; and at 320x700 and 390x844 under a phone's emulation and at 1200x900 and 1440x900, the moved vendor's check-in served at four times of day, made by the owner and by an organizer with a long address, its chip one line in attention, its "Undo?" and the line after it, "by <who>, at table <code>", inside the row's content box, "at table <code>" on one line, and at a desk the vendor's name and address one line each; then a check-out at that time, made by whoever made the check-in (the owner, then the organizer with a long address), its chip one line, its "Undo?" and the line after it, "by <who>", inside the row's content box too.
+A time whose digits are wider ("10:00 AM") or narrower ("1:11 PM") makes a wider or narrower pill, so the spec serves each of the four in turn and its outcome is the same at whatever minute it runs.
+[`the-door-checks-a-vendor-out.spec.ts`](../../../front-end/e2e/the-door-checks-a-vendor-out.spec.ts) has a vendor scan out on their own phone while the organizer's roster still shows them here: the organizer's Check out answers the stored check-out, and the row says it was the vendor's own at once, never "by you"; the spec holds the roster's re-reads, so only the write's answer can say it (T550).
 
 **An archived market that ran is still served, as a record** ([an archived market that ran stays a record](../../business/rules/an-archived-market-that-ran-stays-a-record.md)).
 Its vendor page's read says it has `ended` (`ended_after_it_ran`), and each vendor's own read carries their seats and when they checked in, so the page shows the record and takes no check-in; a check-in there answers 409 with "This market has ended, so check-in is closed.".

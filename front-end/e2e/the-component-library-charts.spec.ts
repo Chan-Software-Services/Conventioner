@@ -3,24 +3,12 @@ import { rowLayout } from './helpers/barLedger';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
 import { inTheWindow } from './helpers/phoneWindow';
 
-/**
- * The component library's `charts` entry (T201), at a desk and on a phone: the Stats tab's charts on
- * the fixture's data. Its 359 applications over time, a column a day from the opening to the close
- * and a column a week over a long intake, each one image named by its sentence with its numbers in a
- * table; the review as one split bar read by its legend; the room, a meter bar a day and a tier
- * with its mark at the tables, read by its words; how full, a table of sections against days, each
- * cell's step shaded and said in words, scrolling in its own box when it is wider; and the answers' bars, each answer one
- * line in a card wider than 32rem and stacked below it, folded past 8 with the most chosen first.
- */
-
-/** The fixture's question, its answers most chosen first. */
 const ANSWERS = 228;
 const MOST_CHOSEN = 'Stickers';
 const SECOND_CHOSEN = 'Art prints';
 const QUESTION = 'What kinds of work will you sell?';
 const SHOWN = 8;
 
-/** The fixture's 359 applications came in over 17 days, Feb 25 to Mar 12, 2024. */
 const BY_DAY = '359 applications from Feb 23 to Mar 15, 2024, most on Mar 4: 31';
 const BY_WEEK =
   '359 applications from Dec 25, 2023 to Mar 17, 2024, most in the week of Mar 4 to 10: 179';
@@ -56,7 +44,6 @@ eachWindow('the charts entry', (size) => {
     const plot = page.getByTestId('library-charts-days-plot');
     await expect(plot).toHaveAttribute('role', 'img');
     await expect(plot).toHaveAttribute('aria-label', BY_DAY);
-    // Opened two days before the first response and closed three after the last.
     const columns = page.getByTestId('library-charts-days-column');
     await expect(columns).toHaveCount(22);
     const counts = await columns.evaluateAll((all) => all.map((c) => c.getAttribute('data-count')));
@@ -65,7 +52,6 @@ eachWindow('the charts entry', (size) => {
     await expect(page.getByTestId('library-charts-days-most')).toHaveText('31');
     await expect(page.getByTestId('library-charts-days-axis')).toHaveText(/Feb 23\s*Mar 15/);
 
-    // Every column inside its card, however narrow the phone: none past the card's edge.
     const plotBox = (await plot.boundingBox())!;
     const last = (await columns.last().boundingBox())!;
     expect(last.x + last.width).toBeLessThanOrEqual(plotBox.x + plotBox.width + 0.5);
@@ -102,7 +88,6 @@ eachWindow('the charts entry', (size) => {
       'Approved: 160, 45% of applications',
       'Rejected: 64, 18% of applications',
     ]);
-    // The parts share the bar by count, the gaps between them coming out of every part alike.
     const widths = await page
       .getByTestId('library-charts-review-bar-part')
       .evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().width));
@@ -137,8 +122,6 @@ eachWindow('the charts entry', (size) => {
       'true',
     );
 
-    // One scale for the card, its largest asked: Monday's bar fills its track, the mark a third
-    // of the way along it, and what is past the mark in the attention fill.
     const monday = days.first();
     const track = (await monday.getByTestId('library-charts-room-days-bar').boundingBox())!;
     const mark = (await monday.getByTestId('library-charts-room-days-mark').boundingBox())!;
@@ -148,7 +131,6 @@ eachWindow('the charts entry', (size) => {
     const pastBox = (await past.boundingBox())!;
     expect(pastBox.x + pastBox.width).toBeCloseTo(track.x + track.width, 0);
 
-    // Before anyone applies: the tables alone, no bar.
     await expect(page.getByTestId('library-charts-room-empty').first()).toHaveText(
       'Monday, April 22, 2024: 59 tables',
     );
@@ -172,7 +154,6 @@ eachWindow('the charts entry', (size) => {
       'South Wing, Silver',
       'All sections',
     ]);
-    // Every table of the fixture's seats is held.
     await expect(page.getByTestId('library-charts-fill-figures')).toHaveText([
       ...Array(4).fill('31/31'),
       ...Array(4).fill('28/28'),
@@ -180,7 +161,6 @@ eachWindow('the charts entry', (size) => {
     ]);
     await expect(full.getByRole('cell').first()).toHaveAccessibleName('31 of 31 used, full');
 
-    // Partway placed: a cell at each step, each a shade darker, an empty one the card's white.
     const steps = page.getByTestId('library-charts-fill-steps-cell');
     await expect(steps).toHaveCount(8);
     const shades = await steps.evaluateAll((cells) =>
@@ -194,7 +174,6 @@ eachWindow('the charts entry', (size) => {
       full: 'rgb(104, 161, 147)',
     });
 
-    // Nine days: wider than a phone, scrolling in its box while the page stays in the window.
     const nine = page.getByTestId('library-charts-fill-days-scroller');
     await nine.scrollIntoViewIfNeeded();
     const overflows = await nine.evaluate((box) => box.scrollWidth > box.clientWidth);
@@ -212,7 +191,6 @@ eachWindow('the charts entry', (size) => {
       expect(await rowLayout(row), await row.innerText()).toBe(size.phone ? 'stacked' : 'one line');
     }
     if (!size.phone) {
-      // One scale for the card: every bar starts and ends where the others do.
       const tracks = await page.getByTestId('library-charts-answers-bar').evaluateAll((bars) =>
         bars.map((bar) => {
           const { left, right } = bar.getBoundingClientRect();

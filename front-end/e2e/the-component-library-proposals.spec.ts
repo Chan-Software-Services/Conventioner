@@ -6,22 +6,13 @@ import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary
 import { inTheWindow } from './helpers/phoneWindow';
 import { settle } from './helpers/settle';
 
-/**
- * The component library's `proposals` entry (T200), at a desk and on a phone: the chip's five tones
- * at both sizes beside the one-off badges each would replace, the `.data-table` scrolling sideways
- * inside its own scroller, and the `SidePanel` shell opened, and closed by Escape and by its scrim,
- * with the page never scrolling sideways. Its close button and a chosen default's toggle are
- * `sidePanel.test.ts`'s and `filterToggles.test.ts`'s.
- */
-
 const TONES = ['neutral', 'positive', 'attention', 'informational', 'destructive'];
-/** The fixture's first application, which the side panel opens on. */
 const APPLICANT = 'Angela Lee';
+const LETTER_WIDTH_LESS_HALF_INCH_MARGINS_PX = 720;
 
 const panel = (page: Page) => page.getByTestId('library-side-panel-window');
 const closeButton = (page: Page) => page.getByTestId('library-side-panel-close-button');
 const opener = (page: Page) => page.getByTestId('library-panel-open');
-/** What a fixed box spans: the window, less the gutter the page keeps for its scroll bar. */
 const windowWidth = (page: Page) =>
   page.evaluate(() => {
     const probe = document.body.appendChild(document.createElement('div'));
@@ -40,7 +31,6 @@ eachWindow('the proposals entry', (size) => {
     await settle(page);
   }
 
-  /** Closed, and the page is live again with focus back on the button that opened it. */
   async function expectClosed(page: Page) {
     await expect(closeButton(page)).toHaveCount(0);
     await expect(panel(page)).toBeHidden();
@@ -98,8 +88,7 @@ eachWindow('the proposals entry', (size) => {
   });
 
   test('prints the table of 30 whole on a Letter page, with nothing clipped', async ({ page }) => {
-    // A Letter page's width, less half an inch each side.
-    await page.setViewportSize({ width: 720, height: 1056 });
+    await page.setViewportSize({ width: LETTER_WIDTH_LESS_HALF_INCH_MARGINS_PX, height: 1056 });
     await expect(page.getByTestId('library-table-row')).toHaveCount(30);
 
     await page.emulateMedia({ media: 'print' });
@@ -111,9 +100,10 @@ eachWindow('the proposals entry', (size) => {
     );
     await expect(scroller).toHaveCSS('overflow-x', 'visible');
     const last = (await page.getByRole('columnheader', { name: 'Reviewer' }).boundingBox())!;
-    expect(last.x + last.width, 'the last column ends on the page').toBeLessThanOrEqual(720);
+    expect(last.x + last.width, 'the last column ends on the page').toBeLessThanOrEqual(
+      LETTER_WIDTH_LESS_HALF_INCH_MARGINS_PX,
+    );
 
-    // Each word on one line, up to a hyphen, and each piece of an address, which is its own text.
     const split = await scroller.locator('th, td').evaluateAll((cells) =>
       cells.flatMap((cell) => {
         const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);

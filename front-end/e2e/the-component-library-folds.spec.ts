@@ -4,35 +4,22 @@ import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary
 import { inTheWindow } from './helpers/phoneWindow';
 import { settle } from './helpers/settle';
 
-/**
- * The component library's `folds` entry (T200), at a desk and on a phone: L11's bars folded past 10
- * beside today's every bar, and L7's seats by date and section, each section folded past 20 under one
- * "Show all" for the page. The bars unfold in place and fold again, the focus going to the first
- * new row and then staying on the button, which stays in the window. A section's own fold and the
- * page's "Show all" are proven on the Assignments page itself (`lists-at-scale.spec.ts`, "each
- * section shows 20, one unfolds alone, and the page's button unfolds them all"), at three widths.
- */
-
-/** The fixture's question, its answers most chosen first. */
 const ANSWERS = 228;
 const MOST_CHOSEN = 'Stickers';
 const SECOND_CHOSEN = 'Art prints';
 const QUESTION = 'What kinds of work will you sell?';
-/** The fixture's seats: four dates, each with a North Wing and a South Wing. */
 const DATES = ['2024-04-22', '2024-04-23', '2024-04-24', '2024-04-25'];
 
 const foldOf = (page: Page, testid: string) => page.getByTestId(`${testid}-fold`);
 const sectionId = (date: string, wing: string) => `library-l7-${date}-${wing}`;
 const seats = (page: Page, testid: string) => page.getByTestId(`${testid}-row`);
 
-/** A thing's top and bottom, inside the window and clear of the shell's sticky header. */
 async function expectInTheWindow(page: Page, thing: Locator, what: string) {
   await settle(page);
   const box = (await thing.boundingBox())!;
   const { height } = page.viewportSize()!;
   expect(box.y, `${what}: its top is in the window`).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height, `${what}: its bottom is in the window`).toBeLessThanOrEqual(height);
-  // What is on top at its middle is the button, not a header pinned over it.
   const onTop = await thing.evaluate((element) => {
     const { x, y, width, height: tall } = element.getBoundingClientRect();
     const top = document.elementFromPoint(x + width / 2, y + tall / 2);
@@ -134,7 +121,6 @@ eachWindow('the folds entry', (size) => {
   });
 
   test("a seat row is the result's, and a press reads out under it, in view", async ({ page }) => {
-    // A section far down the page, where a line at the section's top would be out of the window.
     const row = seats(page, sectionId(DATES[3]!, 'south')).nth(19);
     await expect(row).toContainText('South Wing 20');
     await expect(row.getByTestId('tables-table-choice')).toHaveText('Full Table');
@@ -157,7 +143,6 @@ eachWindow('the folds entry', (size) => {
   test('a heading longer than the line wraps inside its button', async ({ page }) => {
     const fold = foldOf(page, 'library-group-long');
     await expect(fold).toContainText('Show all 31 in');
-    // A flex item's own rects stay one however it wraps, so its text is measured.
     const lines = await fold.evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);

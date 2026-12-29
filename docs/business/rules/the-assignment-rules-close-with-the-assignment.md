@@ -4,6 +4,7 @@ kind: rule
 describes:
   - back-end/api/markets.py#assignment_rules_lock_reason
   - back-end/assignment/made_from.py#assignment_rules
+  - front-end/e2e/the-assignment-rules-close.spec.ts
 sources:
   - E22/F02
   - E22/F02/S01
@@ -42,3 +43,5 @@ A plan write that leaves the rules as they are asks only Market Setup's row, and
   Whether results are published it asks [the assignment's lifecycle](../../implementation/modules/assignment-lifecycle.md), so a seat changed by hand after results keeps the rules closed.
 - The rules' comparable shape is `assignment_rules` in [`back-end/assignment/made_from.py`](../../../back-end/assignment/made_from.py), the same shape a run fingerprints ([what an assignment was made from](../../implementation/modules/made-from.md)).
 - The rest of the plan settles earlier, on leaving draft, under its own lock (`setupLockReason`).
+- The rules page says the reason once, above the rules, and draws no run button and no refusal of a run beneath it while they are closed: the refusal would only repeat it.
+  [`the-assignment-rules-close.spec.ts`](../../../front-end/e2e/the-assignment-rules-close.spec.ts) holds it.

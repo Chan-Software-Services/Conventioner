@@ -20,7 +20,11 @@ describes:
   - front-end/e2e/screen-sweeps-plan.spec.ts
   - front-end/e2e/screen-sweeps-vendors-to-signed-out.spec.ts
   - front-end/e2e/sizing-model.spec.ts
+  - front-end/e2e/the-brand-reaches-the-browser.spec.ts
   - front-end/e2e/the-code-field.spec.ts
+  - front-end/e2e/the-component-library-components.spec.ts
+  - front-end/e2e/the-component-library-export-vendors.spec.ts
+  - front-end/e2e/the-component-library-primitives.spec.ts
   - front-end/index.html
   - front-end/public/manifest.webmanifest
   - front-end/scripts/brand-icons.ts
@@ -783,6 +787,9 @@ A choice among many, found by typing, is [`SearchPicker.vue`](../front-end/src/c
 In a short scroller that list can lie past the foot, so opening it and typing bring the list and the field into view, the field first where both do not fit, unless the caller gives `listOver`.
 Chips above them may then lie past the top.
 The list and then the field are each brought into view by a call of their own, since the whole picker, holding many chips, can stand past both edges of its scroller, where `scrollIntoView`'s `nearest` moves nothing.
+Each opening makes those calls, not only a change of the active row: reopened, the active row is the one it already was, so nothing else would show the list.
+[`the-component-library-export-vendors.spec.ts`](../front-end/e2e/the-component-library-export-vendors.spec.ts) opens the picker a second time to hold that.
+In a dialog, only its body scrolls for it: the frame around the body holds the list whole, so the title stays where it is.
 Reopened on a choice, it selects that choice's label, so typing replaces it and searches afresh rather than running on from the label; left untouched, the choice stays.
 A picker with no choices at all never opens its list, so the note beside it says why there is nothing to choose; in a picker with choices, "Nobody matches" (the caller's `noneWord` in place of "Nobody", where the choices are not people) shows under the rows once the words find none, no `Use "<words>"` row is offered and no more than one group is drawn, there being no group to say so in; where several are drawn, each named group the words empty says "None match" under its name.
 A group with no choices at all is not drawn.
@@ -862,6 +869,7 @@ The emailed six-digit sign-in code has one field, [`CodeInput.vue`](../front-end
 It is a `.field` 48px tall at `--text-xl`, the one field read at a glance and the one height [the check of typed heights](#what-keeps-this-true) lists, with tabular figures, and the one field whose text is centred: its `letter-spacing` and `text-indent` take one custom property, `--code-spacing`, since a browser adds the spacing after the last digit too and a centred run without the matching indent sat half a space left of centre.
 Its placeholder, `000000`, clears on focus, so the empty field's caret, drawn at the box's centre, is never drawn inside the digit group; the label over it names it, as every label does.
 [`the-code-field.spec.ts`](../front-end/e2e/the-code-field.spec.ts) holds both sign-ins' field inside its card with its digits centred within 1px, at 1280, 390 and 320 wide.
+An input's text has no range to measure, so the spec computes the run of the digits from the field's own font, spacing, indent and alignment, with a canvas's `measureText`.
 A row of pressed buttons that filters a list or switches a view is [`FilterToggles.vue`](../front-end/src/components/FilterToggles.vue) (T200): compact secondary `.btn`s in a named `role="group"`, one choice by default or several with `multiple`, each named by the words it shows, its label then an optional count.
 The row wraps and a long label wraps inside its toggle, so it never scrolls sideways, and on a phone a toggle is at least 44px each way.
 One rule holds in every row, Daniel's choice on 2026-11-04: pressing the chosen toggle again lets it go, and nothing pressed means all, so a row needs no All toggle, and Markets' phase filter has none.
@@ -1001,7 +1009,8 @@ Export vendors' cart mounts it, and the library's `export-vendors` entry shows i
 A row's few actions stand behind one button in [`RowMenu.vue`](../front-end/src/components/RowMenu.vue), so a list of lines does not repeat a row of buttons on each: three dots named by `label`, which open a `role="menu"` list of the same name.
 It is a menu button as the phase rail's "More…" is: opening it focuses the first item, the arrow keys, Home and End walk the items, which are no Tab stops, Tab closes it, and Escape closes it and gives the focus back to the button.
 It takes Escape for itself (`preventDefault`), so a handler under it that reads `defaultPrevented`, as the layout editor's keys do, does nothing with the same press.
-A press anywhere else closes it; that press then moves the focus to what it landed on, and where that takes no focus the button takes it back as the press ends, while a thumb's drag, which ends in `pointercancel`, moves no focus, so nothing waits on after it.
+A press anywhere else closes it; that press then moves the focus to what it landed on, and where that takes no focus the button takes it back as the press ends, so the keys carry on from the row and a mouse's press draws no halo there (T209), while a thumb's drag, which ends in `pointercancel`, moves no focus, so nothing waits on after it.
+[`the-component-library-components.spec.ts`](../front-end/e2e/the-component-library-components.spec.ts) presses away from an open menu to hold that.
 A choice gives the focus back to the button before the menu closes and `select` is emitted, so a dialog the choice opens returns the focus to the button when it closes.
 The `trigger` slot puts words on the button in place of the dots, with the same keys, presses and focus, as [the app bar](implementation/modules/app-bar.md)'s account menu does: the words then name the button and `label` names the open menu alone.
 `disabled` draws the dots as the one disabled state, `--mm-beige` inside a `--mm-border` line, for a row whose actions may not be taken now; the dots carry that line at rest, transparent, so nothing moves when it shows.

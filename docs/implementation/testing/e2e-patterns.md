@@ -39,6 +39,16 @@ describes:
   - front-end/e2e/pages/
   - front-end/e2e/serialSpecs.ts
   - front-end/e2e/tables.spec.ts
+  - front-end/e2e/the-app-bar.spec.ts
+  - front-end/e2e/the-assignment-history.spec.ts
+  - front-end/e2e/the-component-library-combobox.spec.ts
+  - front-end/e2e/the-component-library-components.spec.ts
+  - front-end/e2e/the-component-library-folds.spec.ts
+  - front-end/e2e/the-component-library-list-frame.spec.ts
+  - front-end/e2e/the-door-at-three-widths.spec.ts
+  - front-end/e2e/the-door-checks-a-vendor-out.spec.ts
+  - front-end/e2e/the-door-map-draws-its-floorplan-in-step.spec.ts
+  - front-end/e2e/the-door-names-a-vendors-business.spec.ts
   - front-end/e2e/what-a-page-throws-is-kept.spec.ts
   - front-end/src/utils/utils.ts#getFormattedDate
 sources:
@@ -287,6 +297,7 @@ E2E stays on the dev server rather than a built front end, though a build makes 
 Markets and Organizations show 50 cards at a time, Markets in date order unless the address asks otherwise and Organizations in the order the server answers them, which nothing sorts, and the shared test user gathers hundreds of markets over runs on one stack, so a card made in the spec can be past the first page.
 `MarketsPage.narrowTo(name)` and `OrganizationsPage.findCard(name)` fill the search when the page draws it and use nothing when it does not, since the page then holds 12 or fewer and shows them all.
 Markets' search is drawn only past 12 markets or while the address holds words, so a spec that types into it gives its user 13 markets of its own, as [`finding-a-market.spec.ts`](../../../front-end/e2e/finding-a-market.spec.ts) does, or brings its words in the address (T223).
+A spec that only needs a control every Markets page draws takes a phase toggle instead, as [`the-app-bar.spec.ts`](../../../front-end/e2e/the-app-bar.spec.ts) does.
 
 **A test reads nothing an earlier test of its file left behind.**
 A failed test ends its worker, so its retry and the tests after it run in a new one, whose `beforeAll` seeds afresh, without what the earlier tests published or moved: a test that read it fails there on every try, as it does when run alone.
@@ -346,8 +357,9 @@ The signed-out link tests of [`account-links.spec.ts`](../../../front-end/e2e/ac
 A stub answering that the reader is signed in would hide a page that asked again and sent them to sign-in, as such a stub once hid [bug 22](../../records/MVP_BUGS.md#bug-22).
 
 **A press on an `aria-disabled` option is forced, after the option is centred.**
-Playwright does not press what is `aria-disabled`, and a person can, so the spec passes `force: true`.
+Playwright does not press what is `aria-disabled`, and a person can, so the spec passes `force: true`, as [`the-component-library-combobox.spec.ts`](../../../front-end/e2e/the-component-library-combobox.spec.ts) does on a taken target.
 A forced click still lands on whatever lies over the point, and a press on the sticky chrome is a press outside an open list, which closes it, so [`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls the row to the middle of the window first and checks that the point is the row's own.
+To show that a press on a disabled menu item does nothing, [`the-component-library-components.spec.ts`](../../../front-end/e2e/the-component-library-components.spec.ts) sends it the click with `dispatchEvent`, since Playwright waits on an `aria-disabled` item.
 
 **A list that a press must leave open is read after the timer the press sets.**
 [`SearchPicker`](../../../front-end/src/components/SearchPicker.vue) closes on a timer it sets at the press's `mouseup`, so a list that is closing still reads as open until that timer has run.
@@ -359,6 +371,17 @@ It also moves the pointer to the window's corner before it sweeps a question in 
 [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) moves it there before it reads a list's text at AA, since what it last pressed would still show its hover, a look of its own.
 
 **A spec that checks no letter is lost while the address catches up types the search key by key** (`pressSequentially`), since `fill` sets the whole value at once and would not show it, as [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) types its first search on Applications and on Vendors, for a name past the first page; its other searches use `fill`.
+
+**A spec opens a market's History, after a placement, only once the result strip is drawn** (`result-approved-assigned`), as [`the-assignment-history.spec.ts`](../../../front-end/e2e/the-assignment-history.spec.ts) does.
+The re-read the placement sets off makes the market assigned and swaps the History button for the one in the strip, and a dialog opened on the old button finds it gone when it closes, so focus has nowhere to return to.
+
+**A spec counts a wrapped flex item's lines by measuring a range over its text** (`range.selectNodeContents`, then `range.getClientRects()`), as [`the-component-library-folds.spec.ts`](../../../front-end/e2e/the-component-library-folds.spec.ts) does: the item's own client rects stay one however its text wraps.
+
+**A spec that must see a brief "Loading…" line settles a promise from a `MutationObserver` once the line says it**, as [`the-component-library-list-frame.spec.ts`](../../../front-end/e2e/the-component-library-list-frame.spec.ts) does, so a short read cannot pass before a poll sees it.
+
+**A spec that reads a whole row's box scrolls the row to the window's middle**: brought only as far as its edge, a row rested a fraction of a pixel past the window's foot, as [`the-door-at-three-widths.spec.ts`](../../../front-end/e2e/the-door-at-three-widths.spec.ts), [`the-door-checks-a-vendor-out.spec.ts`](../../../front-end/e2e/the-door-checks-a-vendor-out.spec.ts) and [`the-door-names-a-vendors-business.spec.ts`](../../../front-end/e2e/the-door-names-a-vendors-business.spec.ts) guard against.
+
+**A test of what the browser caches routes no requests**: Playwright turns the browser's cache off while `page.route` is in place, so the reload test of [`the-door-map-draws-its-floorplan-in-step.spec.ts`](../../../front-end/e2e/the-door-map-draws-its-floorplan-in-step.spec.ts) uses none.
 
 **A computed size is compared to a tenth of a pixel.**
 CI's layout can read a 36px box as 36.00003, which is a flake and no difference ([`every-select-draws-one-chevron.spec.ts`](../../../front-end/e2e/every-select-draws-one-chevron.spec.ts)).

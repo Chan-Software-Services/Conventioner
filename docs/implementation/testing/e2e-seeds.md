@@ -45,6 +45,9 @@ describes:
   - front-end/e2e/needs-a-follow-up.spec.ts
   - front-end/e2e/new-market-org.spec.ts
   - front-end/e2e/seed-test-markets.spec.ts
+  - front-end/e2e/the-closed-review-says-why.spec.ts
+  - front-end/e2e/the-door-as-a-map.spec.ts
+  - front-end/e2e/the-door-names-a-vendors-business.spec.ts
 sources:
   - E02
   - E11/F01/S01
@@ -361,6 +364,7 @@ Publish results waits for a table allocation that was run (T316), so a spec that
 It returns the `marketSlug` of the market's vendor page, where its vendors check in.
 
 Publish results is taken in `assignment` only, so a spec whose market is already in `offers` with its results unpublished has no route that publishes them, and writes them into Mongo as Publish results stores them, `resultsPublished` beside `assignmentObject.publishedRevision` ([`phase-state-machine.spec.ts`](../../../front-end/e2e/phase-state-machine.spec.ts)'s `publishedBehindThePagesBack`).
+No route reaches a market that went live before going live waited for results (ADR 0022) either, so [`the-closed-review-says-why.spec.ts`](../../../front-end/e2e/the-closed-review-says-why.spec.ts) writes one, `resultsPublished` and `assignmentObject.publishedRevision` both unset, since neither was ever written (T316).
 
 ## Checking a vendor in
 
@@ -369,7 +373,8 @@ A spec that also reads what a market on its day offers, such as the rail's More 
 A second day does not hold a spec that checks vendors in and then reads the rail, since past midnight the door opens on that second day, where none of its check-ins stand.
 Such a spec, and any that reads what else turns at the browser's midnight on a market seeded on today (the vendor page's today card, the day the public map opens on), keeps its days, reckons them from one instant, `calendarToday(seededAt)`, for the seed and every check-in, and holds each page's clock at that instant with `page.clock.setFixedTime(seededAt)` before the page opens, so the browser's today stays the market's day whatever the clock reads by its last step ([`an-archive-keeps-its-vendor-page.spec.ts`](../../../front-end/e2e/an-archive-keeps-its-vendor-page.spec.ts), [`a-viewer-at-the-door-reads-why.spec.ts`](../../../front-end/e2e/a-viewer-at-the-door-reads-why.spec.ts)).
 A file that seeds once in `beforeAll` holds each test's page in a file-level `test.beforeEach`, at the seed's instant, such as `seedMarketDayMap()`'s `seededAt` ([`the-public-map.spec.ts`](../../../front-end/e2e/the-public-map.spec.ts)).
-A page that reads its day from its address, the door's `?date=`, is given the seeded day there instead of a held clock when the spec does not read which day the page opens on by itself ([`the-door-as-a-map.spec.ts`](../../../front-end/e2e/the-door-as-a-map.spec.ts)), and named again after a phase move, which lands on the door with no day in its address.
+A page that reads its day from its address, the door's `?date=`, is given the seeded day there instead of a held clock when the spec does not read which day the page opens on by itself ([`the-door-as-a-map.spec.ts`](../../../front-end/e2e/the-door-as-a-map.spec.ts), [`the-door-names-a-vendors-business.spec.ts`](../../../front-end/e2e/the-door-names-a-vendors-business.spec.ts)), so a run past midnight does not open on the seed's next day, where the seats differ.
+The address keeps that day across a reload, and it is named again after a phase move, which lands on the door with no day in its address.
 A spec of what check-ins count, the Stats tab's, keeps its days to come and stores its check-ins with `recordCheckIns()` ([file](../../../front-end/e2e/helpers/seeds.ts)): one record per vendor's day, written as the door writes it, at the table the vendor holds that day, by the organizer it names, and with no history entry; it throws on a vendor with no seat that day.
 `seedTheScreens()` checks half of its rules market's first day in this way, for the Stats tab's check-in rows.
 
