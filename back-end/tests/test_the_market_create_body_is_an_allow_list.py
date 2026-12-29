@@ -16,7 +16,6 @@ EVERY_FIELD = {
     "creation_date": "2026-11-01T00:00:00Z",
     "roles": {"someone-else": "owner"},
     "organization_id": ORG_ID,
-    "theme": {"primary_color": "#112233", "secondary_color": "#445566"},
     "setup_object": convert_keys_to_snake_case(COMPLETE_PLAN),
     "modification_list": [{}],
     "assignment_object": {
