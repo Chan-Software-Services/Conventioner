@@ -58,6 +58,7 @@ function measure() {
 }
 
 const KEEP_IN_SIGHT = 'data-keep-in-sight';
+const MOVES_BY_HAND = ['pointerdown', 'wheel', 'keydown', 'focusin'] as const;
 let followed: Element | null = null;
 let movedByHand = false;
 
@@ -94,6 +95,9 @@ let changes: MutationObserver | null = null;
 onMounted(() => {
   const box = scroller.value!;
   const inner = content.value!;
+  for (const move of MOVES_BY_HAND) {
+    box.addEventListener(move, leaveWhereItIsPut, { passive: true });
+  }
   onContentChange();
   if (typeof ResizeObserver !== 'undefined') {
     resizes = new ResizeObserver(onResize);
@@ -135,10 +139,6 @@ defineExpose({ scroller });
       :tabindex="stopIndex"
       :data-scroll-stop="isStop ? '' : undefined"
       @scroll="measure"
-      @pointerdown="leaveWhereItIsPut"
-      @wheel.passive="leaveWhereItIsPut"
-      @keydown="leaveWhereItIsPut"
-      @focusin="leaveWhereItIsPut"
       @blur="measure"
     >
       <div ref="content" class="scroll-box__content">
