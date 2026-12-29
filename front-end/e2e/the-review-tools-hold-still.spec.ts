@@ -226,8 +226,14 @@ for (const size of [
     const readHeld = new Promise<void>((resolve) => {
       landRead = resolve;
     });
+    let listReads = 0;
     await page.route(THE_LIST, async (route) => {
-      if (route.request().resourceType() !== 'document') await readHeld;
+      if (route.request().resourceType() !== 'document') {
+        listReads += 1;
+        const isTheListsOwnReread = listReads > 1;
+        if (isTheListsOwnReread) return;
+        await readHeld;
+      }
       await route.continue();
     });
     await page.goto(marketSetupPath(marketId, 'applications'));
@@ -253,6 +259,9 @@ for (const size of [
     expect(await boxes(), 'the buttons stand where they did as the read landed').toEqual(before);
 
     await page.clock.fastForward(61_000);
+    await expect
+      .poll(() => listReads, "the jump sends the list's own re-read, which is kept out")
+      .toBe(2);
     await expect(page.getByTestId('applications-updated')).toHaveText('Updated 1 minute ago');
     expect(await boxes(), 'the buttons stand where they did as the words aged').toEqual(before);
 
