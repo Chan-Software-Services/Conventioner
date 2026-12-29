@@ -14,6 +14,22 @@ import { MarketPhase, type Market } from '@/assets/types/datatypes';
 import { useMarketStore } from '@/stores/market';
 import { api } from '@/utils/api';
 
+vi.mock('@/views/VendorPage.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('vendor-page'),
+);
+vi.mock('@/views/MarketsView.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('markets-view'),
+);
+vi.mock('@/views/OrganizationsView.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('organizations-view'),
+);
+vi.mock('@/views/MarketSetupView.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('market-setup-view'),
+);
+vi.mock('@/views/StatsView.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('stats-view'),
+);
+
 const ORGANIZER = 'organizer@example.com';
 const HARBOUR = { id: 'm1', name: 'Harbour Makers', phase: MarketPhase.Applications } as Market;
 const LANTERN = { id: 'm2', name: 'Lantern Night', phase: MarketPhase.Applications } as Market;
