@@ -7,20 +7,6 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { uniqueMarketName } from './helpers/uniqueName';
 
-/**
- * Manage market holds together (bug 15, and items 14 and 15 of bug 43; E26/F10/S01).
- *
- * Its buttons were the compact size, smaller than every other button in the product. "Add user",
- * now "Invite someone", turned into a lone Cancel above the row it opened. The owner's own row
- * offered a role select the server refused every use of, and the refusal appeared at the foot of
- * the dialog: it is said under the person's row now, as `changing-a-role-asks-first.spec.ts`
- * proves. Delete asked "Are you sure?" inline, Confirm before Cancel, with focus left on the page.
- *
- * The invite row's email field was narrower than its role select at a desk, cutting off a typed
- * address, and the row kept an address and a role across openings: Escape left them to come back on
- * another market, and Cancel kept the role (T642). `manageMarketInvites.test.ts` proves that Cancel
- * now leaves the row empty at Editor.
- */
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const COLLEAGUE = { email: 'e2e-manage-market@example.com', password: 'e2epassword123' };
@@ -44,7 +30,6 @@ const box = async (locator: Locator) => {
   return b;
 };
 
-/** How far the longest of a select's names runs past the room it leaves beside its arrow. */
 const overrun = (select: Locator) =>
   select.evaluate((el) => {
     const field = el as HTMLSelectElement;
@@ -58,18 +43,16 @@ const overrun = (select: Locator) =>
     return widest - room;
   });
 
-/** An address of an ordinary length, a fixture's. */
-const TYPED = 'someone.new@example.com';
+const ADDRESS_OF_AN_ORDINARY_LENGTH = 'someone.new@example.com';
+const CONTROL_HEIGHT_PX = 36;
 
-/** Types the address into the open row: all of it shows, and every role reads whole. */
 async function expectTypedInFull(manage: ManageMarketPage) {
-  await manage.fillAddUserEmail(TYPED);
+  await manage.fillAddUserEmail(ADDRESS_OF_AN_ORDINARY_LENGTH);
   const hidden = await manage.addUserInput.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(hidden, 'none of the address is scrolled out of the field').toBeLessThanOrEqual(0);
   expect(await overrun(manage.addUserSelect), 'every role reads whole').toBeLessThanOrEqual(0);
 }
 
-/** One line: the field takes what the role and the buttons leave, and the role only its own. */
 async function expectOneLine(page: Page, manage: ManageMarketPage) {
   const [form, field, role, send, cancel] = await Promise.all(
     [
@@ -100,12 +83,10 @@ test('its controls are the product size, and inviting someone is one row with it
   );
   const manage = await openManage(page, marketName);
 
-  // The product's control height, which the fields beside them already have.
   for (const button of [manage.addUserButton, manage.deleteButton]) {
-    expect(await height(button)).toBe(36);
+    expect(await height(button)).toBe(CONTROL_HEIGHT_PX);
   }
 
-  // The owner's own role is a fact, not a choice the server will refuse.
   const owner = page.getByTestId('manage-market-person').filter({ hasText: TEST_USER.email });
   await expect(owner.getByTestId('manage-market-role-select')).toHaveCount(0);
   await expect(owner).toContainText('Owner');
@@ -113,9 +94,8 @@ test('its controls are the product size, and inviting someone is one row with it
   await manage.clickAddUser();
   await expect(manage.addUserButton).toHaveCount(0);
   await expectTypedInFull(manage);
-  // Cancel sits in the row it cancels, on its one line, at the same height.
   await expectOneLine(page, manage);
-  expect(await height(manage.addUserCancel)).toBe(36);
+  expect(await height(manage.addUserCancel)).toBe(CONTROL_HEIGHT_PX);
 
   await manage.addUserCancel.click();
   await expect(manage.addUserInput).toHaveCount(0);
@@ -126,9 +106,6 @@ test('on a phone, the email field and the role each take the invite row, with it
   authenticatedPage: page,
   request,
 }) => {
-  // Beside the role, Add and Cancel at 390, the field and the role were squeezed to 66px each,
-  // "User e" and "Edi" (T142); beside the role alone, Send invitation left Cancel a line of its
-  // own.
   await page.setViewportSize({ width: 390, height: 844 });
   const { marketName } = await seedApplicantMarket(
     request,
@@ -165,7 +142,6 @@ test('on a phone, the email field and the role each take the invite row, with it
   await expectTypedInFull(manage);
 });
 
-// The widths the two tests above do not reach.
 for (const window of [
   {
     width: 641,
@@ -206,8 +182,6 @@ test('an invite row left by Escape comes back empty at Editor on another market'
       name: `${prefix} ${letter}`,
     });
   }
-  // Both markets listed at once: Manage market is mounted once for the list, so no reload may come
-  // between the two openings.
   await page.goto(`/markets?q=${encodeURIComponent(prefix)}`);
   const manage = new ManageMarketPage(page);
   const manageMarket = async (letter: string) => {
@@ -221,7 +195,7 @@ test('an invite row left by Escape comes back empty at Editor on another market'
 
   await manageMarket('A');
   await manage.clickAddUser();
-  await manage.fillAddUserEmail(TYPED);
+  await manage.fillAddUserEmail(ADDRESS_OF_AN_ORDINARY_LENGTH);
   await manage.selectAddUserRole('viewer');
   await manage.addUserInput.press('Escape');
   await expect(manage.window).toHaveCount(0);
@@ -251,7 +225,6 @@ test('deleting is a destructive dialog that opens on Cancel and says what goes',
   await expect(page.getByTestId('manage-market-delete-consequence')).toContainText(
     'its applications, its assignments, its check-in records',
   );
-  // A form market taking applications has its public pages, and they go too (T469).
   await expect(page.getByTestId('manage-market-delete-public')).toHaveText(
     'Its market page and vendor page will stop working for anyone who has the links.',
   );
@@ -280,8 +253,6 @@ test('inviting someone already on the market says so and leaves their role as it
   await grantMarketRole(request, marketId, COLLEAGUE, 'editor');
   const manage = await openManage(page, marketName);
 
-  // "Add user" once overwrote whatever role the address held, the Owner's too: changing a role is
-  // its row's, where the Owner and the market's Admins are guarded, and an invitation is refused.
   await manage.invite(COLLEAGUE.email, 'viewer');
 
   await expect(manage.addUserError).toHaveText(

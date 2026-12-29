@@ -11,12 +11,6 @@ import { settle } from './helpers/settle';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { VendorExportDialog } from './pages/VendorExportDialog';
 
-/**
- * Export vendors finds a column by typing (T217's F14): a find field over the groups, each label on
- * one line with its whole text on hover and in the cart, so a market's columns take a short height
- * and a long question's text takes one line. On a phone, where nothing hovers, a label wraps.
- */
-
 const QUESTION = 'stall_sharing';
 const LONG_LABEL =
   'If you are sharing a stall with someone else, tell us who they are and what each of you will sell';
@@ -47,13 +41,11 @@ async function openExport(page: Page): Promise<VendorExportDialog> {
   return dialog;
 }
 
-/** Its words, the box a tick's label draws them in. */
 const wordsOf = (tick: Locator) => tick.locator('xpath=following-sibling::span');
 
 const lineHeightOf = (words: Locator) =>
   words.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
 
-/** Counts what asks for the file itself, not its preview, from here on. */
 function countDownloads(page: Page): () => number {
   let asked = 0;
   page.on('request', (request) => {
@@ -122,7 +114,6 @@ for (const { name, use, phone } of PHONE_AND_DESK) {
           await expect(words).toHaveCSS('text-overflow', 'ellipsis');
         }
 
-        // A press on its words ticks it, however they are drawn.
         await words.click();
         await expect(tick).toBeChecked();
       },
@@ -156,7 +147,6 @@ test.describe('at a desk', () => {
     await expect(dialog.summary).toHaveText('2 vendors, 5 columns');
     await settle(page);
 
-    /** Wholly between the body's top and bottom, where a person can see it. */
     const expectInTheBody = async (thing: Locator, what: string) => {
       await settle(page);
       const inner = (await thing.boundingBox())!;
@@ -167,8 +157,6 @@ test.describe('at a desk', () => {
       );
     };
 
-    // A person scrolls until the field shows, at the body's foot, and presses it; Playwright's own
-    // click would scroll it to the middle.
     await dialog.body.evaluate((el) => el.scrollTo({ top: 0 }));
     await settle(page);
     const hidden = (await dialog.columnsFind.boundingBox())!;
@@ -204,7 +192,6 @@ test.describe('at a desk', () => {
     await expect(dialog.summary).toHaveText('2 vendors, 4 columns');
     await expect(dialog.columnsFind).toHaveValue('sharing');
 
-    // Its whole text is in the cart, where a long question reads in full.
     const inTheCart = dialog.orderLabels.last();
     const clipped = await inTheCart.evaluate(
       (el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
@@ -227,7 +214,6 @@ test.describe('at a desk', () => {
     await expect(dialog.column('email'), 'moved').toBeChecked();
     await expect(dialog.columnsFind).toHaveValue('email');
 
-    // The server's answer to the move replaces what is offered, and starts nothing over.
     await expect(dialog.previewHeader.getByRole('columnheader')).toHaveText([
       'Email',
       'Name',
@@ -259,12 +245,10 @@ test.describe('at a desk', () => {
     await expect(dialog.window).toBeVisible();
     await expect(dialog.column('email'), 'Enter is not a press of the tick').toBeChecked();
 
-    // Space still is, and the answer to it comes after any download those keys would have asked for.
     await page.keyboard.press('Space');
     await expect(dialog.summary).toHaveText('2 vendors, 2 columns');
     expect(downloads(), 'what asked for the file').toBe(0);
 
-    // Enter on Download CSV still downloads, so the counting above can see one.
     await dialog.downloadButton.focus();
     const download = page.waitForEvent('download');
     await page.keyboard.press('Enter');

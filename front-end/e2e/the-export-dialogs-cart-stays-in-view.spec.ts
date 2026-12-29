@@ -11,15 +11,6 @@ import { settle } from './helpers/settle';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { VendorExportDialog } from './pages/VendorExportDialog';
 
-/**
- * Export vendors keeps what the file will hold in view (T191's F02, F03 and F14).
- *
- * It was 38rem wide and taller than the window, with its order and preview under every filter, and
- * on a browser drawing classic bars the bar lay over the order's corners and its "Move down"
- * buttons. Now it is broad, no taller than 80% of the window, and only the choosing scrolls: the
- * cart and the buttons are pinned, with nothing scrolled to reach them.
- */
-
 let marketId: string;
 
 test.beforeAll(async ({ request }) => {
@@ -41,7 +32,6 @@ async function openExport(page: Page): Promise<VendorExportDialog> {
   return dialog;
 }
 
-/** Wholly inside the window, read where it rests. */
 async function expectInTheWindow(page: Page, thing: Locator, what: string) {
   await settle(page);
   const box = (await thing.boundingBox())!;
@@ -52,7 +42,6 @@ async function expectInTheWindow(page: Page, thing: Locator, what: string) {
   expect(box.x + box.width, `${what}: its right`).toBeLessThanOrEqual(width);
 }
 
-/** Inside the box that clips it, so a person can see all of it. */
 async function expectWithin(thing: Locator, frame: Locator, what: string) {
   const inner = (await thing.boundingBox())!;
   const outer = (await frame.boundingBox())!;
@@ -151,7 +140,6 @@ test.describe('at a desk', () => {
     const x = from.x + from.width / 2;
     await page.mouse.move(x, from.y + from.height / 2);
     await page.mouse.down();
-    // A row at a time, the list settling between, as a hand would take it.
     for (const over of [dialog.orderRows.nth(1), dialog.orderRows.first()]) {
       const box = (await over.boundingBox())!;
       await page.mouse.move(x, box.y + box.height / 2, { steps: 8 });
@@ -161,7 +149,6 @@ test.describe('at a desk', () => {
     await expect(dialog.orderLabels).toHaveText(['Status', 'Email', 'Name']);
     await expect(header).toHaveText(['Status', 'Email', 'Name']);
 
-    // A remove button is named for its column, though it shows an icon alone.
     await expect(dialog.removeButton('email')).toHaveAccessibleName('Remove Email');
     await dialog.removeButton('email').focus();
     await page.keyboard.press('Enter');
@@ -179,7 +166,6 @@ test.describe('at a desk', () => {
     authenticatedPage: page,
   }) => {
     const dialog = await openExport(page);
-    // The ask for no column, which the debounce holds back, so the words are read after its answer.
     const askedForTheCount = page.waitForResponse(
       (response) =>
         response.url().endsWith('/vendor-export/preview') &&
@@ -310,7 +296,6 @@ test.describe('on a phone', () => {
     await expectInTheWindow(page, dialog.cartToggle, 'Hide the file');
     await expectInTheWindow(page, dialog.downloadButton, 'Download CSV');
 
-    // The toggle holds its place at the tray's foot while the file above it scrolls.
     await dialog.tray.evaluate((el) => (el.scrollTop = 80));
     await settle(page);
     await expectWithin(dialog.cartToggle, dialog.tray, 'Hide the file');
@@ -386,7 +371,6 @@ test.describe('on a browser that draws classic scroll bars', () => {
         expect(button.x + button.width, `${id}: inside the list`).toBeLessThanOrEqual(
           box.x + box.width,
         );
-        // What a press at its right edge lands on is the button, and nothing laid over it.
         await down.scrollIntoViewIfNeeded();
         const atItsEdge = await down.evaluate((el) => {
           const { right, top, height } = el.getBoundingClientRect();

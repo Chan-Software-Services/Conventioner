@@ -24,45 +24,19 @@ import {
 } from './helpers/seeds';
 import { StatsPage } from './pages/StatsPage';
 
-/**
- * The organizer's market on the phone in their hand, and at a desk (T180).
- *
- * At the November market an organizer runs the door from a phone (T142), then turns to the
- * Assignment tab's pages to see who still owes. Each of them opened as a desk's 1000px layout in a
- * 390px window, so the vendor drawer opened off screen. A leg per place that fits a phone; each also runs at
- * a desk, where nothing may move.
- *
- * On Assignments a seat's vendor opens their drawer, inside the window as on every other page
- * that holds it (T95 review note 5).
- *
- * Vendors is one tap from the door's own list: the organizer looks a vendor up, reads every tab of
- * their drawer, takes their payment, and an Editor corrects an answer with Update info.
- *
- * On the Applications page a reviewer works the queue One by one, the organizer deals the review
- * to a chosen reviewer who then decides their share, and results are published, each at the
- * phone's own width.
- *
- * Stats tells how the day stands, its strip's tiles each a link to the page that shows the figure,
- * for the organizer and for a Viewer who only reads the market.
- */
-
 const OWES = 'alice@example.com';
 const PAID = 'bob@example.com';
-/** An Editor of the market, who corrects a vendor's answers at the door. */
 const EDITOR = { email: 'e2e-phone-editor@example.com', password: 'e2epassword123' };
-/** A Viewer of the market, who reads the review from their phone. */
 const VIEWER = { email: 'e2e-phone-viewer@example.com', password: 'e2epassword123' };
-/** The one application of the Applications leg's market, still open. */
 const APPLICANT = 'phone-applicant@example.com';
-/** The One by one leg's queue, in the order it arrives, and the follow-up waiting beside it. */
 const QUEUE = [
   'phone-queue-1@example.com',
   'phone-queue-2@example.com',
   'phone-queue-3@example.com',
 ];
 const FOLLOW_UP = 'phone-follow-up@example.com';
-/** The vendor drawer's tabs, in its order. */
 const DRAWER_TABS = ['application', 'assignments', 'payment', 'history'] as const;
+const PHONE_PAGE_GUTTER_PX = 32;
 
 async function call(
   request: APIRequestContext,
@@ -74,7 +48,6 @@ async function call(
   expect(res.ok(), `${method} ${path}: ${await res.text()}`).toBeTruthy();
 }
 
-/** A market taking applications on its own form, with one application still open. */
 async function aMarketInReview(request: APIRequestContext): Promise<string> {
   const { marketId } = await seedPhaseMarket(
     request,
@@ -91,10 +64,6 @@ async function aMarketInReview(request: APIRequestContext): Promise<string> {
   return marketId;
 }
 
-/**
- * A market taking applications on its own form, with a queue of three open applications, a
- * follow-up waiting on its applicant, and the Editor and Viewer the review may be dealt to.
- */
 async function aQueueToReview(request: APIRequestContext): Promise<string> {
   const { marketId } = await seedPhaseMarket(
     request,
@@ -118,7 +87,6 @@ async function aQueueToReview(request: APIRequestContext): Promise<string> {
   return marketId;
 }
 
-/** A form market in assignment with a current run, so its results wait to be published. */
 async function aMarketToPublish(request: APIRequestContext): Promise<string> {
   const date = '2099-08-01';
   const { marketId } = await seedApplicantMarket(
@@ -138,11 +106,6 @@ async function aMarketToPublish(request: APIRequestContext): Promise<string> {
   return marketId;
 }
 
-/**
- * A priced market in assignment: Alice and Bob each hold a Gold table ($35); Bob has paid, Alice
- * still owes. `asks` writes the vendors' answers to the form's choice question first, before the
- * tables are allocated, since answers changed after a run leave it out of date (T316).
- */
 async function aMarketThatIsOwed(
   request: APIRequestContext,
   options: { asks?: boolean } = {},
@@ -175,8 +138,6 @@ async function aMarketThatIsOwed(
     await call(request, 'post', `/markets/${marketId}/transition`, { toPhase });
   }
   if (options.asks) askWhatTheySell(marketId);
-  // The door's market publishes its results, which waits for tables to be allocated (T316): the
-  // seats are hand edits of a run.
   await allocateThenFreeEverySeat(request, BACKEND_URL, marketId);
   for (const [email, table] of [
     [OWES, 'North Wing 1'],
@@ -198,10 +159,6 @@ async function aMarketThatIsOwed(
   return marketId;
 }
 
-/**
- * The owed market on its first market day (T201): results published, in Market Days, and Bob
- * checked in at the door, so Stats draws every section, the money and the check-in among them.
- */
 async function aMarketAtTheDoor(request: APIRequestContext): Promise<string> {
   const marketId = await aMarketThatIsOwed(request, { asks: true });
   await publishResults(request, BACKEND_URL, TEST_USER.email, marketId);
@@ -210,7 +167,6 @@ async function aMarketAtTheDoor(request: APIRequestContext): Promise<string> {
   return marketId;
 }
 
-/** Stats' sections, in the page's order, each drawn once the market has something to say. */
 const STATS_SECTIONS = [
   'stats-over-time',
   'stats-by-status',
@@ -221,17 +177,12 @@ const STATS_SECTIONS = [
   'stats-answers',
 ];
 
-/** The market on its day, as its strip tells it. */
 const AT_THE_DOOR_TILES = [
   '1 of 2 checked in, May 1, 2099',
   '1 not checked in',
   '$35.00 still owed',
 ];
 
-/**
- * The owed market's form asks a choice question too, answered by both vendors, so Stats has a
- * chart and its switch. The form locked at the first application, so the question is written.
- */
 function askWhatTheySell(marketId: string): void {
   const filter = `{ id: ${JSON.stringify(marketId)} }`;
   const field = {
@@ -257,7 +208,6 @@ for (const size of PHONE_AND_DESK) {
     const width = size.use.viewport.width;
     const { expectFits, expectInside, press } = inTheWindow(size);
 
-    /** A box that starts and ends inside the window's width, wherever it stands down the page. */
     async function expectAcross(locator: Locator, what: string): Promise<void> {
       const box = await locator.boundingBox();
       expect(box, `${what} is drawn`).not.toBeNull();
@@ -265,7 +215,6 @@ for (const size of PHONE_AND_DESK) {
       expect(box!.x + box!.width, `${what} ends inside the window`).toBeLessThanOrEqual(width);
     }
 
-    /** On a phone, each of `targets` is one a thumb can hit. */
     async function expectTargets(targets: Locator, what: string): Promise<void> {
       if (!size.phone) return;
       for (const target of await targets.all()) {
@@ -275,7 +224,6 @@ for (const size of PHONE_AND_DESK) {
       }
     }
 
-    /** On a phone, a checkbox's label is the target a thumb taps, the box inside it. */
     async function expectLabelTarget(box: Locator, what: string): Promise<void> {
       if (!size.phone) return;
       const label = await box.evaluate((el) => {
@@ -288,7 +236,6 @@ for (const size of PHONE_AND_DESK) {
       expect(label!.right, `${what} ends inside the window`).toBeLessThanOrEqual(width);
     }
 
-    /** On a phone, each of `targets` is at least as wide as a thumb's target is tall. */
     async function expectWide(targets: Locator, what: string): Promise<void> {
       if (!size.phone) return;
       for (const target of await targets.all()) {
@@ -297,10 +244,6 @@ for (const size of PHONE_AND_DESK) {
       }
     }
 
-    /**
-     * An All-view row read down on a phone, the applicant's name over their status; at a desk the
-     * status stands beside the name, as it always has.
-     */
     async function expectNameOverStatus(row: Locator): Promise<void> {
       const name = (await row.getByTestId('applications-all-name').boundingBox())!;
       const status = (await row.getByTestId('applications-all-status').boundingBox())!;
@@ -316,16 +259,13 @@ for (const size of PHONE_AND_DESK) {
       await expectAcross(row.getByTestId('applications-all-status'), 'the status');
     }
 
-    /**
-     * The review card in the window: on a phone it is the window less the frame's and the page's
-     * gutters, 32px a side as every page that fits a phone, and its verdicts wrap inside it rather
-     * than run past it.
-     */
     async function expectCard(card: Locator): Promise<void> {
       const box = (await card.boundingBox())!;
       if (size.phone) {
-        expect(box.x, 'the card starts at the gutter').toBe(32);
-        expect(box.width, 'the card is the window less its gutters').toBe(width - 64);
+        expect(box.x, 'the card starts at the gutter').toBe(PHONE_PAGE_GUTTER_PX);
+        expect(box.width, 'the card is the window less its gutters').toBe(
+          width - 2 * PHONE_PAGE_GUTTER_PX,
+        );
       }
       await expectAcross(card, 'the card');
       for (const verdict of await card.getByTestId(/^app-monitor-.*-button$/).all()) {
@@ -343,7 +283,6 @@ for (const size of PHONE_AND_DESK) {
     }) => {
       const marketId = await aMarketThatIsOwed(request);
 
-      // From the Assignments page by the Assignment tab's page row, which stands in the window.
       await page.goto(marketScreenPath(marketId, 'assignments'));
       const pages = page.getByTestId('market-pages');
       await expect(pages).toBeVisible({ timeout: 15000 });
@@ -357,11 +296,9 @@ for (const size of PHONE_AND_DESK) {
       await expectFits(page, 'Payments');
       await expectAcross(pages, 'the page row on Payments');
 
-      // The search and its filters wrap in the window, each a thumb's target.
       await expectTargets(page.getByTestId('payments-search'), 'the search');
       await expectTargets(page.getByTestId('payments-shown').getByRole('button'), 'a filter');
 
-      // The figures, and every table, read inside the window.
       const figures = page.getByTestId('payments-totals').getByTestId(/^payments-total-/);
       await expect(figures).toHaveCount(4);
       for (const figure of await figures.all()) {
@@ -375,8 +312,6 @@ for (const size of PHONE_AND_DESK) {
         ).toBe(0);
       }
 
-      // Laid out as blocks on a phone, each table still reads as a table to a screen reader: its
-      // column headings, a row heading per tier, and a value in each cell, as at a desk.
       const byTier = page.getByTestId('payments-by-tier').getByRole('table');
       await expect(byTier.getByRole('columnheader')).toHaveText([
         'Tier',
@@ -408,7 +343,6 @@ for (const size of PHONE_AND_DESK) {
         vendorsTable.getByRole('row').filter({ hasText: PAID }).getByRole('cell'),
       ).toHaveCount(4);
 
-      // The vendor who owes opens their Payment tab in the drawer, inside the window.
       await press(row.getByTestId('payments-row-open'));
       const drawer = page.getByTestId('vendors-detail-panel');
       await expect(drawer.getByTestId('payment-tab')).toBeVisible();
@@ -456,7 +390,6 @@ for (const size of PHONE_AND_DESK) {
       ensureVerifiedUser(EDITOR.email, EDITOR.password);
       await grantMarketRole(request, marketId, EDITOR, 'editor');
 
-      // From Payments by the Assignment tab's page row.
       await page.goto(marketScreenPath(marketId, 'payments'));
       const pages = page.getByTestId('market-pages');
       await expect(pages).toBeVisible({ timeout: 15000 });
@@ -467,8 +400,6 @@ for (const size of PHONE_AND_DESK) {
       await expectFits(page, 'Vendors');
       await expectAcross(pages, 'the page row on Vendors');
 
-      // The search takes its row, and the filters, Export and Add a vendor wrap beneath it, each a
-      // thumb's target.
       await expectTargets(page.getByTestId('vendors-search-input'), 'the search');
       await expectTargets(page.getByTestId('vendors-shown').getByRole('button'), 'a filter');
       await expectTargets(page.getByTestId('vendors-export-button'), 'Export');
@@ -479,7 +410,6 @@ for (const size of PHONE_AND_DESK) {
         await expectAcross(row.getByTestId('vendor-date-count'), "a vendor row's date count");
       }
 
-      // Every tab of the drawer stands inside the window, and scrolls only down.
       await press(rows.filter({ hasText: OWES }));
       const drawer = page.getByTestId('vendors-detail-panel');
       await expect(drawer.getByTestId('vendors-detail-email')).toBeVisible();
@@ -503,7 +433,6 @@ for (const size of PHONE_AND_DESK) {
         );
       }
 
-      // Back on the Payment tab, the payment is taken in its dialog, inside the window.
       await press(drawer.getByTestId('vendor-drawer-tab-payment'));
       await press(drawer.getByTestId('payment-record'));
       const recording = page.getByTestId('record-payment-window');
@@ -515,8 +444,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(drawer.getByTestId('payment-paid')).toHaveText('$35.00');
       await expectFits(page, 'Vendors, the drawer open');
 
-      // An Editor at the door corrects an answer: Update info opens inside the window, its answer
-      // and Save and Cancel inside it, and saves.
       await withUser(
         browser,
         EDITOR.email,
@@ -567,7 +494,6 @@ for (const size of PHONE_AND_DESK) {
       ensureVerifiedUser(VIEWER.email, VIEWER.password);
       await grantMarketRole(request, marketId, VIEWER, 'viewer');
 
-      // T166 note 10: an Editor on a phone saw the page laid out 1001px wide and zoomed out.
       await withUser(
         browser,
         EDITOR.email,
@@ -581,8 +507,6 @@ for (const size of PHONE_AND_DESK) {
           await expectAcross(row, 'the row');
           await expectNameOverStatus(row);
 
-          // The views switch, the filters, Mine, the count and Export wrap in the window, each a
-          // thumb's target; so is the row's tick.
           await expectTargets(editor.getByTestId(/^applications-view-/), 'a view');
           await expectWide(editor.getByTestId(/^applications-view-/), 'a view');
           await expectTargets(editor.getByTestId(/^applications-all-filter-/), 'a filter');
@@ -597,7 +521,6 @@ for (const size of PHONE_AND_DESK) {
           await expectAcross(editor.getByTestId('applications-all-selection'), 'the selection');
           await tap(editor.getByTestId('applications-all-selection-clear'));
 
-          // The drawer opens inside the window, its verdicts inside it, and Update info over it.
           await tap(row.getByTestId('applications-all-name'));
           const drawer = editor.getByTestId('vendors-detail-panel');
           await expect(drawer.getByTestId('applications-all-drawer-verdict')).toBeVisible();
@@ -618,7 +541,6 @@ for (const size of PHONE_AND_DESK) {
         size.use,
       );
 
-      // A Viewer reads the same page at the same width.
       await withUser(
         browser,
         VIEWER.email,
@@ -649,7 +571,6 @@ for (const size of PHONE_AND_DESK) {
       await expectFits(page, 'One by one');
       await expectCard(card);
 
-      // The queue's own controls are a thumb's targets: the follow-ups' label, the highlights.
       await expectLabelTarget(
         page.getByTestId('app-monitor-include-follow-ups'),
         'Include the follow-up',
@@ -657,7 +578,6 @@ for (const size of PHONE_AND_DESK) {
       await expectTargets(page.getByTestId('app-monitor-choose-highlights'), 'Choose highlights');
       await expectAcross(page.getByTestId('applications-refresh'), 'Refresh');
 
-      // What leads the card opens inside the window, each tick a thumb's target, and is put away.
       await press(page.getByTestId('app-monitor-choose-highlights'));
       const choosing = page.getByTestId('choose-highlights-window');
       await expect(choosing).toBeVisible();
@@ -668,7 +588,6 @@ for (const size of PHONE_AND_DESK) {
       await press(page.getByTestId('choose-highlights-done'));
       await expect(choosing).toHaveCount(0);
 
-      // The follow-up dialog opens inside the window, and is put away.
       await press(page.getByTestId('app-monitor-follow-up-button'));
       const followUp = page.getByTestId('follow-up-window');
       await expect(followUp).toBeVisible();
@@ -677,8 +596,6 @@ for (const size of PHONE_AND_DESK) {
       await press(page.getByTestId('follow-up-cancel-button'));
       await expect(followUp).toHaveCount(0);
 
-      // A verdict: the next card stands in the window, the undo line over it, and "Show N reviewed"
-      // beside the counts; its dialog opens inside the window.
       const first = await page.getByTestId('app-monitor-email').innerText();
       await press(page.getByTestId('app-monitor-approve-button'));
       await expect(page.getByTestId('app-monitor-email')).not.toHaveText(first);
@@ -697,8 +614,6 @@ for (const size of PHONE_AND_DESK) {
       await press(page.getByTestId('app-monitor-decided-close-button'));
       await expect(reviewed).toHaveCount(0);
 
-      // The organizer deals the review to the Editor from the reviewers dialog, the field and every
-      // choice a thumb's target.
       await press(page.getByTestId('reviewers-change'));
       const dealing = page.getByTestId('reviewers-dialog-window');
       await expect(dealing).toBeVisible();
@@ -721,7 +636,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(page.getByTestId('reviewers-line')).toHaveText(`1 reviewer: ${EDITOR.email}`);
       await expectFits(page, 'One by one, the review dealt');
 
-      // The chosen reviewer reads their share, then decides it One by one, at the window.
       await withUser(
         browser,
         EDITOR.email,
@@ -742,7 +656,6 @@ for (const size of PHONE_AND_DESK) {
           await fits(editor, "One by one, the reviewer's share");
           await expectCard(theirs);
           await tap(editor.getByTestId('app-monitor-approve-button'));
-          // The share's last card is open on the organizer's page, so the reviewer reads that.
           await expect(editor.getByTestId('app-monitor-all-held')).toBeVisible();
           await expectAcross(editor.getByTestId('app-monitor-undo'), 'the undo line');
           await expectAcross(editor.getByTestId('app-monitor-look-again'), 'Look again');
@@ -794,8 +707,6 @@ for (const size of PHONE_AND_DESK) {
       }
       await expectFits(page, 'Stats');
 
-      // The strip's tiles stand inside the window, two to a row on a phone and one row at a desk,
-      // each tile a link a thumb can hit.
       const tiles = strip.getByRole('listitem');
       expect((await tiles.allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim())).toEqual(
         AT_THE_DOOR_TILES,
@@ -817,11 +728,9 @@ for (const size of PHONE_AND_DESK) {
       }
       await expectTargets(strip.getByRole('link'), "a tile's link");
 
-      // Every section reads inside the window; still owed and who is not checked in are targets.
       for (const section of STATS_SECTIONS) {
         await expectAcross(page.getByTestId(section), section);
       }
-      // On a phone every card spans the column, How full's too, though its table is narrower.
       if (size.phone) {
         const edges = (locator: Locator) =>
           locator.evaluate((element) => {
@@ -835,8 +744,6 @@ for (const size of PHONE_AND_DESK) {
       await expectTargets(stats.money.getByRole('link'), 'still owed');
       await expectTargets(stats.checkIn.getByRole('link'), 'who is not checked in');
 
-      // The answer groups' switch is a row of targets, and the charts read inside the window: the
-      // column a day, the review's split bar, whose legend lines are each a target, and the ledgers.
       const among = page.getByRole('group', { name: 'Count the answers of' }).getByRole('button');
       await expect(among).toHaveText(['All', 'Approved', 'Assigned']);
       await expectWide(among, 'a group');
@@ -854,7 +761,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(among.filter({ hasText: 'Assigned' })).toHaveAttribute('aria-pressed', 'true');
       await expectFits(page, 'Stats, counting the assigned');
 
-      // A tile's link lands on the page it names, at the window's width.
       await press(stats.headline('stillOwed').getByRole('link'));
       await page.waitForURL(/\/payments\?show=owes$/);
       await expect(page.getByTestId('payments-show-owes')).toHaveAttribute('aria-pressed', 'true', {
@@ -863,7 +769,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(page.getByTestId('payments-row')).toHaveCount(1);
       await expectFits(page, 'Payments, from a tile');
 
-      // A Viewer reads the same figures at the window.
       await withUser(
         browser,
         VIEWER.email,
@@ -887,12 +792,6 @@ for (const size of PHONE_AND_DESK) {
   });
 }
 
-/**
- * Between a phone and a desk (T142, T180): every market place that fits a phone lifts the desktop
- * floor at every width under it, so a tablet lays it out at its own width, and a page of the same
- * view that does not, the plan, keeps it. At 768 the market's name
- * drew 0px wide and the tabs ran past the window, so the page scrolled sideways.
- */
 test.describe('between a phone and a desk', () => {
   for (const width of [720, 768]) {
     test(`each market place that fits a phone keeps the window's width at ${width}`, async ({
@@ -919,7 +818,6 @@ test.describe('between a phone and a desk', () => {
         await page.goto(marketScreenPath(seed.marketId, where));
         await expect(page.getByTestId('phase-rail-vendor-page')).toBeVisible({ timeout: 15000 });
         expect((await widths(page)).sideways, `${where} scrolls sideways`).toBe(0);
-        // The name keeps room to be read, and the tabs stay inside the window.
         const title = await page.getByTestId('market-bar-title').boundingBox();
         expect(title!.width, `${where}: the market's name is drawn`).toBeGreaterThanOrEqual(100);
         const tabs = await page.getByTestId('market-bar-tabs').boundingBox();
@@ -928,7 +826,6 @@ test.describe('between a phone and a desk', () => {
           `${where}: the tabs end inside the window`,
         ).toBeLessThanOrEqual(width);
       }
-      // The plan, a page of the same view as Applications, is built at a desk and keeps its floor.
       await page.goto(marketScreenPath(seed.marketId, 'setup'));
       await expect(page.getByTestId('phase-rail-vendor-page')).toBeVisible({ timeout: 15000 });
       expect((await widths(page)).sideways, 'the plan keeps the desktop floor').toBeGreaterThan(0);
@@ -936,12 +833,6 @@ test.describe('between a phone and a desk', () => {
   }
 });
 
-/**
- * The narrowest phone (T180 review): 320px is WCAG 1.4.10's reflow width. Stats' cards kept an
- * 18rem floor there, so in a 256px column they ran past the frame's card to the window's edge,
- * which no sideways scroll showed. With every section drawn (T201), the strip's two tiles a row and
- * each section stay inside the frame, an amount whole on its line.
- */
 test('Stats keeps its strip and every section inside the frame at 320', async ({
   authenticatedPage: page,
   request,
@@ -974,7 +865,6 @@ test('Stats keeps its strip and every section inside the frame at 320', async ({
       `${await part.getAttribute('data-testid')} ends inside the frame`,
     ).toBeLessThanOrEqual(frame.x + frame.width);
   }
-  // Two tiles a row, and an amount kept whole on one line in its half of the window.
   const boxes = await tiles.evaluateAll((items) =>
     items.map((item) => item.getBoundingClientRect().toJSON()),
   );

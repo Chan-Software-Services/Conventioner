@@ -12,27 +12,11 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { withUser } from './helpers/withUser';
 import { ApplicationMonitorPage } from './pages/ApplicationMonitorPage';
 
-/**
- * The next card deals what a dead deal left waiting (T270, ADR 0020).
- *
- * Ana and Ben, both Viewers, are chosen before anyone applies. Two vendors then apply while a deal
- * holds the market, so each application is marked as arriving and left to that deal; the host
- * ends it, its lease runs out, and nobody applies after. Planted as that leaves them: both open,
- * undealt and marked, and the lease run out. Ben, on his share alone, is handed the second, his
- * turn's, rather than told his share is done; the first is Ana's, and the deal is recorded as
- * each vendor's own arrival. With Ben alone chosen, both are his, and the share he reads counts
- * both, since One by one reads its list again after a card whose deal dealt more than the card.
- */
 const PASSWORD = 'e2epassword123';
 const ANA = 'e2e-stranded-ana@example.com';
 const BEN = 'e2e-stranded-ben@example.com';
 const [FIRST, SECOND] = [1, 2].map((n) => `stranded-${n}@moss.test`);
 
-/**
- * Ana and Ben made Viewers, `reviewers` chosen over no applications, then the two vendors' open
- * applications planted as a deal the host ended leaves them: marked as arriving, and its lease run
- * out. Answers the market's id.
- */
 async function stranded(request: APIRequestContext, reviewers: string[]): Promise<string> {
   for (const email of [ANA, BEN]) ensureVerifiedUser(email, PASSWORD);
   const { marketId } = await seedPhaseMarket(
@@ -50,7 +34,6 @@ async function stranded(request: APIRequestContext, reviewers: string[]): Promis
   const chosen = await request.put(`${api}/reviewers`, { data: { reviewers } });
   expect(chosen.ok(), await chosen.text()).toBeTruthy();
 
-  // Seeded one after another, so they arrived in this order.
   const ids = [FIRST, SECOND].map((vendor) => seedApplicationWithStatus(marketId, 'open', vendor));
   for (const [id, vendor] of [
     [ids[0], FIRST],
@@ -80,7 +63,6 @@ test("a chosen reviewer's next card deals the applications a dead deal left wait
     await page.goto(oneByOnePath(marketId));
     await monitor.waitForLoaded();
 
-    // His turn's, the second: the turn stood at 0, and Ana's address sorts first.
     await expect(monitor.email).toHaveText(SECOND);
     await expect(monitor.progress).toHaveText('1 of 1 in your share');
     await expect(monitor.dealtWarning).toHaveCount(0);
@@ -120,8 +102,6 @@ test('the share counts every application the next card dealt, not only the card'
     await page.goto(oneByOnePath(marketId));
     await monitor.waitForLoaded();
 
-    // Both are his, the only one chosen: the list is read again after the deal, so the second
-    // reads as his share too, not as dealt to nobody.
     await expect(monitor.email).toHaveText(FIRST);
     await expect(monitor.progress).toHaveText('1 of 2 in your share');
   });

@@ -25,6 +25,7 @@ describes:
   - front-end/e2e/the-component-library-components.spec.ts
   - front-end/e2e/the-component-library-export-vendors.spec.ts
   - front-end/e2e/the-component-library-primitives.spec.ts
+  - front-end/e2e/the-door-on-a-phone.spec.ts
   - front-end/index.html
   - front-end/public/manifest.webmanifest
   - front-end/scripts/brand-icons.ts
@@ -1176,6 +1177,7 @@ Each tool's key stands after its name in `--text-xs` and `--mm-text-muted`, and 
 The key of a tool that is on, or that cannot be used, takes the button's own ink, because `--mm-text-muted` reads 4.23 on that beige, and under it on the darker ones.
 A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as a `--mark` square with a white check.
 **A tap shows on the control, never as the browser's box** (T142): `base.css` turns off the tap highlight, which flashed a square light-blue box over a tapped control whatever its shape, and a `.btn` shows its press itself, its pressed fill under `:active`, a step past its hover's ([a fill of its own](#the-contrast-contract)).
+No screenshot catches the browser's box, so [`the-door-on-a-phone.spec.ts`](../front-end/e2e/the-door-on-a-phone.spec.ts) reads the highlight's colour on the check-in control.
 The [Vendors page](business/flows/vendors.md)'s open vendor takes `--on-fill` inside a `--mark` border (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), a step darker under the pointer (`--on-fill-hover`), and held down it keeps that ground and moves 1px, as every vendor's row does, since its muted lines read 4.36:1 on `--on-fill-pressed`; its words are black and keep their weight, its muted lines take `--mm-text-muted-on-beige`, and a focused row keeps its white ground and draws the grey border.
 The Payments page's row whose drawer is open is drawn the same (`.payments-row--open` in [`PaymentsView.vue`](../front-end/src/views/PaymentsView.vue)), its edge an outline inside the row, so opening it moves nothing; a row there that is only under the pointer takes the same beige, `--mm-beige`, with no edge.
 Inside either open row a chip keeps its ink on white, since that beige is the neutral chip's own ground, and the muted lines, the address under a name, the date count and a phone's cell labels, take `--mm-text-muted-on-beige`, since `--mm-text-muted` is 4.23:1 on the beige.

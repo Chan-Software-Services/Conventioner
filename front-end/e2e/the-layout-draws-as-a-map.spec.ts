@@ -8,18 +8,9 @@ import {
   type SeededLayout,
 } from './helpers/seeds';
 
-/**
- * A calibrated layout draws as a map (T257 ticket 03): the seeded Upper Hall, 30 m by 22.5 m, with
- * Gold row's 13 tables, Silver aisle's 6, one table in no section, a stage and a pillar. Each table
- * stands where the layout says, at its true size and turn, in its section's colour with its number;
- * the sections are named beside their tables and listed in the panel; and the floorplan lies faded
- * under them. That the map is one Tab stop, its tables reached by the arrow keys, is
- * `a-table-moves-by-keyboard.spec.ts`'s.
- */
 const HALL_MM = { width: 30_000, height: 22_500 };
 const TABLE_MM = { width: 1830, depth: 760 };
 
-/** Where the hall is drawn on the screen: whole in the map's box, centred. */
 async function hallOnScreen(layout: LayoutPage) {
   const box = (await layout.map.boundingBox())!;
   const scale = Math.min(box.width / HALL_MM.width, box.height / HALL_MM.height);
@@ -30,8 +21,9 @@ async function hallOnScreen(layout: LayoutPage) {
   };
 }
 
-/** A shape's box on the screen without the 1.5 px edge drawn half outside it. */
-async function inside(shape: Locator, edge = 1.5) {
+const EDGE_STROKE_PX = 1.5;
+
+async function inside(shape: Locator, edge = EDGE_STROKE_PX) {
   const box = (await shape.boundingBox())!;
   return {
     x: box.x + edge / 2,
@@ -68,7 +60,6 @@ test.describe('A calibrated layout draws as a map', () => {
     await expect(layout.tables).toHaveCount(20);
     const hall = await hallOnScreen(layout);
 
-    // Gold row 1 heads the west wall, turned a quarter: its box is its depth by its width.
     const first = layout.table('Gold row 1, Standard 6 ft');
     const firstBox = await inside(first.getByTestId('layout-table-top'));
     expect(firstBox.x + firstBox.width / 2).toBeCloseTo(hall.left + 1200 * hall.scale, 0);
@@ -76,7 +67,6 @@ test.describe('A calibrated layout draws as a map', () => {
     expect(firstBox.width).toBeCloseTo(TABLE_MM.depth * hall.scale, 0);
     expect(firstBox.height).toBeCloseTo(TABLE_MM.width * hall.scale, 0);
 
-    // Gold row 10 starts the row along the top, not turned.
     const tenth = layout.table('Gold row 10, Standard 6 ft');
     const tenthBox = await inside(tenth.getByTestId('layout-table-top'));
     expect(tenthBox.x + tenthBox.width / 2).toBeCloseTo(hall.left + 3500 * hall.scale, 0);
@@ -85,7 +75,6 @@ test.describe('A calibrated layout draws as a map', () => {
     expect(tenthBox.height).toBeCloseTo(TABLE_MM.depth * hall.scale, 0);
     await expect(tenth.getByTestId('layout-table-number')).toHaveText('10');
 
-    // Each section in the palette's next colour, in the plan's order; no section, grey and no number.
     expect(await paintOf(first)).toEqual({
       fill: 'rgb(247, 228, 191)',
       stroke: 'rgb(169, 122, 27)',
@@ -110,7 +99,6 @@ test.describe('A calibrated layout draws as a map', () => {
     await layout.goto(seeded.marketId, seeded.upper.id);
 
     await expect(layout.sectionLabels).toHaveText(['Gold row', 'Silver aisle']);
-    // A name covers no table.
     const tables = await layout.tables.evaluateAll((drawn) =>
       drawn.map((table) =>
         table.querySelector('[data-testid="layout-table-top"]')!.getBoundingClientRect().toJSON(),
@@ -126,7 +114,6 @@ test.describe('A calibrated layout draws as a map', () => {
           table.top < pill.y + pill.height,
       );
       expect(covered, `${await label.textContent()} covers a table`).toEqual([]);
-      // 22 px tall at any size of hall.
       expect(pill.height).toBeCloseTo(22, 0);
     }
 
@@ -152,7 +139,6 @@ test.describe('A calibrated layout draws as a map', () => {
     const image = layout.mapImage;
     await expect(image).toHaveAttribute('href', /^blob:/);
 
-    // A menu on the zoom bar, all three ticked on a first visit.
     await layout.viewMenuButton.focus();
     await page.keyboard.press('Enter');
     await expect(layout.viewMenu).toBeVisible();
@@ -160,35 +146,28 @@ test.describe('A calibrated layout draws as a map', () => {
     for (const tick of [layout.viewShowImage, layout.viewGrey, layout.viewFaded]) {
       await expect(tick).toHaveAttribute('aria-checked', 'true');
     }
-    // Greyscale off by the keys: the menu stays open on it.
     await page.keyboard.press('ArrowDown');
     await expect(layout.viewGrey).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(layout.viewGrey).toHaveAttribute('aria-checked', 'false');
     await expect(image).toHaveCSS('filter', 'none');
     await expect(image).toHaveCSS('opacity', '0.5');
-    // Faded off by the pointer: whole.
     await layout.viewFaded.click();
     await expect(image).toHaveCSS('opacity', '1');
-    // Escape closes it, the focus back on its button, the tool still Select.
     await page.keyboard.press('Escape');
     await expect(layout.viewMenu).toHaveCount(0);
     await expect(layout.viewMenuButton).toBeFocused();
     await expect(layout.toolSelect).toHaveAttribute('aria-pressed', 'true');
 
-    // Kept in the browser: a reload draws it as it was left, and so does a reader's map.
     await page.reload();
     await expect(image).toHaveAttribute('href', /^blob:/);
     await expect(image).toHaveCSS('filter', 'none');
     await expect(image).toHaveCSS('opacity', '1');
 
-    // The floorplan hidden, Greyscale and Faded do nothing; a press outside closes the menu.
     await layout.openViewMenu();
     await layout.viewShowImage.click();
     await expect(image).toHaveCount(0);
     await expect(layout.viewGrey).toHaveAttribute('aria-disabled', 'true');
-    // A press on it does nothing (Playwright waits for an aria-disabled item to be enabled, so the
-    // click is sent as it would land).
     await layout.viewGrey.dispatchEvent('click');
     await expect(layout.viewGrey).toHaveAttribute('aria-checked', 'false');
     await page.getByRole('heading', { name: 'Layout', exact: true }).click();
@@ -211,12 +190,10 @@ test.describe('A calibrated layout draws as a map', () => {
     await expect(image).toHaveAttribute('href', /^blob:/);
     await expect(image).toHaveCSS('opacity', '0.5');
     await expect(image).toHaveCSS('filter', 'grayscale(1)');
-    // The image is the hall, edge to edge.
     const hall = await hallOnScreen(layout);
     const imageBox = (await image.boundingBox())!;
     expect(imageBox.width).toBeCloseTo(HALL_MM.width * hall.scale, 0);
     expect(imageBox.height).toBeCloseTo(HALL_MM.height * hall.scale, 0);
-    // Shown unless the Floorplan menu's tick is taken off (rows-and-areas-fill-a-hall.spec.ts).
     await layout.openViewMenu();
     await expect(layout.viewShowImage).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Escape');
@@ -263,7 +240,6 @@ test.describe('A calibrated layout draws as a map', () => {
     await expect(layout.table(name)).toHaveAttribute('aria-pressed', 'true');
     const { scale } = await layout.onScreen([0, 0]);
 
-    /** Each line's band, in screen pixels outside the table's edge: its inner and outer side. */
     const bands = () =>
       layout.table(name).evaluate((table, px) => {
         const band = (shape: Element | null, line: number) => {
@@ -294,14 +270,11 @@ test.describe('A calibrated layout draws as a map', () => {
       }
       const drawn = await bands();
       const state = carried ? 'carried' : 'selected';
-      // The focus border lies over the edge, their outer sides together.
       expect(drawn.focus!.outer, state).toBeCloseTo(drawn.edge!.outer, 3);
       expect(drawn.focus!.inner, state).toBeLessThan(drawn.edge!.inner);
-      // The outline's inner side on the edge's outer side, no floor between, 1.5 px wide.
       expect(drawn.outline!.inner, state).toBeCloseTo(drawn.edge!.outer, 3);
       expect(drawn.outline!.outer - drawn.outline!.inner, state).toBeCloseTo(1.5, 3);
       expect(drawn.dashes ?? null, state).toBe(carried ? '6 4' : null);
-      // The frame stands clear of the outline.
       expect(drawn.frame!.inner - drawn.outline!.outer, state).toBeGreaterThan(3);
     }
     await page.keyboard.press('Escape');
@@ -316,7 +289,6 @@ test.describe('A calibrated layout draws as a map', () => {
     const box = (await layout.map.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
-    // The map's box is the floorplan's shape, so the hall fills it.
     expect(box.width / box.height).toBeCloseTo(HALL_MM.width / HALL_MM.height, 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
