@@ -39,6 +39,7 @@ function linkFor(tab: MarketTab): string {
             :class="{ active: activeTab === tab, current: tabOf(current) === tab }"
             :aria-current="tabOf(current) === tab ? 'step' : undefined"
             :data-testid="`market-bar-tab-${tab}`"
+            :data-keep-in-sight="activeTab === tab ? '' : undefined"
           >
             <span
               >{{ pathTabLabel(tab, path, TAB_LABELS)

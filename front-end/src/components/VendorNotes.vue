@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import NewerNote from '@/components/NewerNote.vue';
+import IconExpandDown from '@/components/icons/IconExpandDown.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import { getApiErrorMessage } from '@/utils/api';
 import { useRetryFocus } from '@/utils/retryFocus';
@@ -127,6 +128,7 @@ watch(() => props.email, retry.stopWaiting);
     :data-has-notes="anything"
   >
     <summary class="vendor-notes-summary" :data-testid="`${testid}-summary`">
+      <IconExpandDown class="disclosure-caret" aria-hidden="true" />
       Notes
       <span
         v-if="request"

@@ -31,6 +31,8 @@ export class ApplicationsAllPage {
   readonly drawerDealtWarning: Locator;
   readonly confirmDealt: Locator;
   readonly assignedTo: PersonChooser;
+  readonly rowNames: Locator;
+  readonly rowStatuses: Locator;
   readonly rowReviewers: Locator;
   readonly count: Locator;
   readonly find: Locator;
@@ -60,6 +62,8 @@ export class ApplicationsAllPage {
     this.drawerDealtWarning = page.getByTestId('applications-all-drawer-dealt-warning');
     this.confirmDealt = page.getByTestId('applications-all-confirm-dealt');
     this.assignedTo = new PersonChooser(page, 'applications-all-assigned-to');
+    this.rowNames = this.rows.getByTestId('applications-all-name');
+    this.rowStatuses = this.rows.getByTestId('applications-all-status');
     this.rowReviewers = this.rows.getByTestId('applications-all-reviewer');
     this.count = page.getByTestId('applications-all-list-count');
     this.find = page.getByTestId('applications-all-list-find');

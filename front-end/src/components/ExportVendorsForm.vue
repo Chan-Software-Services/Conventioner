@@ -89,6 +89,7 @@ function tick(column: ExportColumn, ticked: boolean): void {
 const dialog = ref<InstanceType<typeof AppDialog> | null>(null);
 const cartEl = ref<HTMLElement | null>(null);
 const filtersToggle = ref<HTMLElement | null>(null);
+const firstRows = ref<HTMLElement | null>(null);
 
 const cartOpen = ref(false);
 const filtersOpen = ref(false);
@@ -100,6 +101,13 @@ watch(
     filtersOpen.value = false;
   },
 );
+
+async function showOrHideTheFile(): Promise<void> {
+  cartOpen.value = !cartOpen.value;
+  if (!cartOpen.value) return;
+  await nextTick();
+  firstRows.value?.scrollIntoView?.({ block: 'start' });
+}
 
 async function removeColumn(column: ExportColumn, at: number): Promise<void> {
   order.value = tickedColumn(order.value, column, false);
@@ -387,6 +395,7 @@ watch(
               !previewError &&
               ((order.length && preview.header.length) || !preview.count)
             "
+            ref="firstRows"
             class="export-cart__preview"
             aria-labelledby="vendor-export-preview-title"
           >
@@ -443,7 +452,7 @@ watch(
             :aria-expanded="cartOpen ? 'true' : 'false'"
             aria-controls="vendor-export-cart-detail"
             data-testid="vendor-export-cart-toggle"
-            @click="cartOpen = !cartOpen"
+            @click="showOrHideTheFile"
           >
             {{ cartOpen ? 'Hide the file' : 'Show the file' }}
           </button>

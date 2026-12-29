@@ -342,7 +342,7 @@ function statusWords(row: RosterRow): ChipWords {
 function status(row: RosterRow): string {
   const at = getTimestampTime(row.checkedInAt ?? '');
   const where = elsewhere(row);
-  return chipText(arrival(row, at, '')) + (where ? `, ${where}` : '');
+  return chipText(arrival(row, at, '')) + (where ? `, ${where.replaceAll(' ', '\u00a0')}` : '');
 }
 
 function arrival(row: RosterRow, at: string, said: string): ChipWords {
@@ -352,7 +352,7 @@ function arrival(row: RosterRow, at: string, said: string): ChipWords {
 
 function elsewhere(row: RosterRow): string {
   if (row.state !== 'here_elsewhere') return '';
-  return `at table ${row.checkedInTableCode}`.replaceAll(' ', '\u00a0');
+  return `at table ${row.checkedInTableCode}`;
 }
 
 function byWhom(organizer: string | null | undefined): string {
@@ -651,133 +651,144 @@ const drawer = useVendorDrawer();
             Nobody is assigned on this date.
           </p>
           <p v-else-if="lists.length === 0" class="door-note">Nobody matches.</p>
-          <template v-for="list in lists" :key="list.key">
-            <h3 v-if="list.heading" class="door-heading" data-testid="attendance-unseated-heading">
-              {{ list.heading }}
-            </h3>
-            <ul class="door-list" :data-testid="`attendance-list-${list.key}`">
-              <li
-                v-for="row in list.rows"
-                :key="rowKey(row)"
-                class="door-row"
-                :class="{ 'door-row--read': !canCheckIn }"
-                data-testid="attendance-row"
-                :data-vendor="row.vendorEmail"
-              >
-                <span class="door-top">
-                  <span class="door-who">
-                    <VendorNameButton
+          <div v-if="lists.length > 0" class="door-lists">
+            <div class="door-columns" :class="{ 'door-columns--read': !canCheckIn }">
+              <template v-for="list in lists" :key="list.key">
+                <h3
+                  v-if="list.heading"
+                  class="door-heading"
+                  data-testid="attendance-unseated-heading"
+                >
+                  {{ list.heading }}
+                </h3>
+                <ul class="door-list" :data-testid="`attendance-list-${list.key}`">
+                  <li
+                    v-for="row in list.rows"
+                    :key="rowKey(row)"
+                    class="door-row"
+                    :class="{ 'door-row--read': !canCheckIn }"
+                    data-testid="attendance-row"
+                    :data-vendor="row.vendorEmail"
+                  >
+                    <span class="door-top">
+                      <span class="door-who">
+                        <VendorNameButton
+                          :email="row.vendorEmail"
+                          :names="names"
+                          :business="businessNames[row.vendorEmail]"
+                          testid="attendance-vendor"
+                          @open="drawer.open(row.vendorEmail)"
+                        />
+                      </span>
+                      <span v-if="canCheckIn" class="door-action">
+                        <button
+                          v-if="!row.checkedInAt && checkInOpen"
+                          type="button"
+                          class="btn btn--primary btn--compact"
+                          :disabled="isBusy(row)"
+                          :aria-label="`Check in ${whoFor(row)}`"
+                          data-testid="attendance-check-in"
+                          @click="write(row, 'check-in')"
+                        >
+                          Check in
+                        </button>
+                        <button
+                          v-else-if="row.checkedInAt && !row.checkedOutAt"
+                          type="button"
+                          class="btn btn--primary btn--compact"
+                          :disabled="isBusy(row)"
+                          :aria-label="`Check out ${whoFor(row)}`"
+                          data-testid="attendance-check-out"
+                          @click="write(row, 'check-out')"
+                        >
+                          Check out
+                        </button>
+                      </span>
+                    </span>
+                    <span class="door-place">
+                      <span class="door-table" data-testid="attendance-row-table">{{
+                        whereTheySit(row)
+                      }}</span>
+                      <span class="door-chips">
+                        <span class="door-line">
+                          <span class="door-pill-line">
+                            <button
+                              v-if="canCheckIn && row.checkedInAt && !row.checkedOutAt"
+                              type="button"
+                              class="door-undo"
+                              :disabled="isBusy(row)"
+                              :aria-label="`Undo ${whoFor(row)}'s check-in`"
+                              data-testid="attendance-undo"
+                              @click="write(row, 'undo-check-in')"
+                            >
+                              Undo?
+                            </button>
+                            <span
+                              class="chip door-status"
+                              :class="statusTone(row)"
+                              data-testid="attendance-row-status"
+                              >{{ statusWords(row).when }}</span
+                            >
+                          </span>
+                          <span
+                            v-if="statusWords(row).by || statusWords(row).where"
+                            class="door-chip-by"
+                            data-testid="attendance-row-status-by"
+                            ><EmailAddress
+                              v-if="statusWords(row).by"
+                              :words="statusWords(row).by + (statusWords(row).where ? ',' : '')"
+                            /><span v-if="statusWords(row).where" class="door-chip-rest"
+                              >{{ statusWords(row).by ? ' ' : ''
+                              }}<span class="door-chip-where">{{
+                                statusWords(row).where
+                              }}</span></span
+                            ></span
+                          >
+                        </span>
+                        <span v-if="row.checkedOutAt" class="door-line">
+                          <span class="door-pill-line">
+                            <button
+                              v-if="canCheckIn"
+                              type="button"
+                              class="door-undo"
+                              :disabled="isBusy(row)"
+                              :aria-label="`Undo ${whoFor(row)}'s check-out`"
+                              data-testid="attendance-undo-check-out"
+                              @click="write(row, 'undo-check-out')"
+                            >
+                              Undo?
+                            </button>
+                            <span
+                              class="chip chip--neutral door-out"
+                              data-testid="attendance-row-out"
+                              >{{ departure(row).when }}</span
+                            >
+                          </span>
+                          <span
+                            v-if="departure(row).by"
+                            class="door-chip-by"
+                            data-testid="attendance-row-out-by"
+                            ><EmailAddress :words="departure(row).by"
+                          /></span>
+                        </span>
+                      </span>
+                    </span>
+                    <VendorNotes
+                      class="door-notes"
+                      :marketId="marketId"
                       :email="row.vendorEmail"
-                      :names="names"
-                      :business="businessNames[row.vendorEmail]"
-                      testid="attendance-vendor"
-                      @open="drawer.open(row.vendorEmail)"
+                      :entry="entryFor(row.vendorEmail)"
+                      :writing="noteWriting(row.vendorEmail)"
+                      :canWrite="canWriteNotes"
+                      onlyWhenNoted
+                      :testid="`attendance-notes-${row.vendorEmail}`"
+                      @changed="loadNotes"
                     />
-                  </span>
-                  <span v-if="canCheckIn" class="door-action">
-                    <button
-                      v-if="!row.checkedInAt && checkInOpen"
-                      type="button"
-                      class="btn btn--primary btn--compact"
-                      :disabled="isBusy(row)"
-                      :aria-label="`Check in ${whoFor(row)}`"
-                      data-testid="attendance-check-in"
-                      @click="write(row, 'check-in')"
-                    >
-                      Check in
-                    </button>
-                    <button
-                      v-else-if="row.checkedInAt && !row.checkedOutAt"
-                      type="button"
-                      class="btn btn--primary btn--compact"
-                      :disabled="isBusy(row)"
-                      :aria-label="`Check out ${whoFor(row)}`"
-                      data-testid="attendance-check-out"
-                      @click="write(row, 'check-out')"
-                    >
-                      Check out
-                    </button>
-                  </span>
-                </span>
-                <span class="door-place">
-                  <span class="door-table" data-testid="attendance-row-table">{{
-                    whereTheySit(row)
-                  }}</span>
-                  <span class="door-chips">
-                    <span class="door-line">
-                      <span class="door-pill-line">
-                        <button
-                          v-if="canCheckIn && row.checkedInAt && !row.checkedOutAt"
-                          type="button"
-                          class="door-undo"
-                          :disabled="isBusy(row)"
-                          :aria-label="`Undo ${whoFor(row)}'s check-in`"
-                          data-testid="attendance-undo"
-                          @click="write(row, 'undo-check-in')"
-                        >
-                          Undo?
-                        </button>
-                        <span
-                          class="chip door-status"
-                          :class="statusTone(row)"
-                          data-testid="attendance-row-status"
-                          >{{ statusWords(row).when }}</span
-                        >
-                      </span>
-                      <span
-                        v-if="statusWords(row).by || statusWords(row).where"
-                        class="door-chip-by"
-                        data-testid="attendance-row-status-by"
-                        ><EmailAddress
-                          v-if="statusWords(row).by"
-                          :words="statusWords(row).by + (statusWords(row).where ? ',' : '')"
-                        /><span v-if="statusWords(row).where" class="door-chip-where"
-                          >{{ statusWords(row).by ? ' ' : '' }}{{ statusWords(row).where }}</span
-                        ></span
-                      >
-                    </span>
-                    <span v-if="row.checkedOutAt" class="door-line">
-                      <span class="door-pill-line">
-                        <button
-                          v-if="canCheckIn"
-                          type="button"
-                          class="door-undo"
-                          :disabled="isBusy(row)"
-                          :aria-label="`Undo ${whoFor(row)}'s check-out`"
-                          data-testid="attendance-undo-check-out"
-                          @click="write(row, 'undo-check-out')"
-                        >
-                          Undo?
-                        </button>
-                        <span
-                          class="chip chip--neutral door-out"
-                          data-testid="attendance-row-out"
-                          >{{ departure(row).when }}</span
-                        >
-                      </span>
-                      <span
-                        v-if="departure(row).by"
-                        class="door-chip-by"
-                        data-testid="attendance-row-out-by"
-                        ><EmailAddress :words="departure(row).by"
-                      /></span>
-                    </span>
-                  </span>
-                </span>
-                <VendorNotes
-                  class="door-notes"
-                  :marketId="marketId"
-                  :email="row.vendorEmail"
-                  :entry="entryFor(row.vendorEmail)"
-                  :writing="noteWriting(row.vendorEmail)"
-                  :canWrite="canWriteNotes"
-                  onlyWhenNoted
-                  :testid="`attendance-notes-${row.vendorEmail}`"
-                  @changed="loadNotes"
-                />
-              </li>
-            </ul>
-          </template>
+                  </li>
+                </ul>
+              </template>
+            </div>
+          </div>
         </template>
       </div>
     </PinnedTools>
@@ -882,28 +893,45 @@ const drawer = useVendorDrawer();
   font-weight: 600;
 }
 
-.door-list {
+.door-lists {
   container: door-list / inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+}
+
+.door-columns {
+  display: grid;
+  grid-template-columns: minmax(14rem, max-content) minmax(16rem, 1fr) auto auto;
+  gap: var(--space-4);
+}
+
+.door-columns--read {
+  grid-template-columns: minmax(14rem, max-content) minmax(16rem, 1fr) auto;
+}
+
+.door-heading,
+.door-list,
+.door-row {
+  grid-column: 1 / -1;
+}
+
+.door-list,
+.door-row {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.door-list {
+  row-gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .door-row {
-  display: grid;
-  grid-template-columns: 14rem minmax(16rem, 1fr) auto auto;
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--mm-border);
   border-radius: var(--radius-card);
-}
-
-.door-row--read {
-  grid-template-columns: 14rem minmax(16rem, 1fr) auto;
 }
 
 .door-notes {
@@ -953,9 +981,14 @@ const drawer = useVendorDrawer();
   white-space: normal;
 }
 
-.door-chip-where {
+.door-chip-rest {
   white-space: normal;
+}
+
+.door-chip-where {
+  display: inline-block;
   overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .door-line,
@@ -1043,8 +1076,13 @@ const drawer = useVendorDrawer();
 }
 
 @container door-list (width < 64rem) {
-  .door-row,
-  .door-row--read {
+  .door-columns,
+  .door-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .door-row {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'top'

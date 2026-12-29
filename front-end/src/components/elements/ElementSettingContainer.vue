@@ -61,6 +61,25 @@
   box-shadow: var(--shadow-card);
 }
 
+::v-deep(.row-container.setup-row) {
+  min-height: 2rem;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+::v-deep(.row-remove-button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
 ::v-deep(.column-titles.row-container) {
   background-color: transparent;
   box-shadow: none;

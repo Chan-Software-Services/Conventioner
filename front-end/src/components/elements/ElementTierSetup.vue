@@ -98,7 +98,7 @@ const dragOptions = computed(() => ({
 
 <template>
   <div class="container" ref="container">
-    <div class="column-titles row-container" ref="columnTitles">
+    <div class="column-titles row-container" ref="columnTitles" data-testid="setup-tier-headings">
       <h3>Priority</h3>
       <h3>Tier name</h3>
       <h3></h3>
@@ -107,8 +107,9 @@ const dragOptions = computed(() => ({
       <draggable class="priority-rows" v-model="tierObjects" item-key="id" v-bind="dragOptions">
         <template #item="{ element, index: parentIndex }">
           <div
-            class="priority-row row-container"
+            class="priority-row row-container setup-row"
             :key="element.id"
+            :data-testid="'setup-tier-row-' + parentIndex"
             @mouseover="hoverParentIndex = parentIndex"
             @mouseleave="hoverParentIndex = null"
           >
@@ -148,6 +149,7 @@ const dragOptions = computed(() => ({
               type="button"
               class="row-remove-button"
               :aria-label="`Remove tier ${parentIndex + 1}`"
+              :data-testid="'setup-tier-remove-' + parentIndex"
               @click="
                 () => {
                   removeTierRow(parentIndex);
@@ -191,7 +193,6 @@ h3 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
 }
 
 .input-container {
@@ -208,9 +209,6 @@ h3 {
 .priority-row {
   display: grid;
   grid-template-columns: var(--tier-columns);
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
-  min-height: 48px;
   overflow: visible;
 }
 
@@ -295,19 +293,6 @@ h3 {
   height: 24px;
   position: absolute;
   left: 0;
-}
-
-.row-remove-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
 }
 
 .icon-close-round {

@@ -9,6 +9,12 @@ import {
   tableName,
   type MapSeat,
 } from '@/components/layout/layoutDrawing';
+import PublicMapLegend from '@/components/publicmap/PublicMapLegend.vue';
+import {
+  FREE_TABLE,
+  sectionLabel,
+  type PublicMapLegendItem,
+} from '@/components/publicmap/publicMapPaint';
 import ChoicesForYou from '../parts/ChoicesForYou.vue';
 import LibraryPanel from '../parts/LibraryPanel.vue';
 import LibrarySection from '../parts/LibrarySection.vue';
@@ -103,12 +109,26 @@ function pickFilling(box: string, tableId: string, seatKey: string | null) {
 
 const upper = day.locations.find((l) => l.id === 'loc-upper')!;
 const firstSection = layoutSections(upper.layout, upper.sections).find((s) => s.tables.length)!;
+function legendItem(
+  kind: PublicMapLegendItem['kind'],
+  label: string,
+  paint: ReturnType<typeof seatPaint>,
+): PublicMapLegendItem {
+  return {
+    kind,
+    label,
+    fill: paintValue(paint.fill),
+    edge: paintValue(paint.edge),
+    dashed: Boolean(paint.dashes),
+  };
+}
 const FILLS_LEGEND = [
-  {
-    label: firstSection.section.name,
-    paint: seatPaint('filled', firstSection.paint),
-  },
-  { label: 'Free table', paint: seatPaint('free', firstSection.paint) },
+  legendItem(
+    'section',
+    sectionLabel(firstSection.section.name),
+    seatPaint('filled', firstSection.paint),
+  ),
+  legendItem('free', FREE_TABLE, seatPaint('free', firstSection.paint)),
 ];
 </script>
 
@@ -213,24 +233,7 @@ const FILLS_LEGEND = [
             @pick="(tableId, seatKey) => pickFilling(box.key, tableId, seatKey)"
           >
             <template #legend>
-              <ul class="library-fills-legend" aria-label="Legend">
-                <li v-for="item in FILLS_LEGEND" :key="item.label">
-                  <svg class="library-fills-swatch" viewBox="0 0 14 14" aria-hidden="true">
-                    <rect
-                      x="0.75"
-                      y="0.75"
-                      width="12.5"
-                      height="12.5"
-                      rx="3"
-                      :fill="paintValue(item.paint.fill)"
-                      :stroke="paintValue(item.paint.edge)"
-                      stroke-width="1.5"
-                      :stroke-dasharray="item.paint.dashes"
-                    />
-                  </svg>
-                  {{ item.label }}
-                </li>
-              </ul>
+              <PublicMapLegend :items="FILLS_LEGEND" />
             </template>
           </DayMap>
         </div>
@@ -313,31 +316,5 @@ const FILLS_LEGEND = [
 
 .library-fills-box--phone {
   height: 24rem;
-}
-
-.library-fills-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  margin: 0;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--mm-border-soft);
-  border-radius: var(--radius-pill);
-  background: var(--mm-white);
-  box-shadow: var(--shadow-float);
-  list-style: none;
-  font-size: var(--text-xs);
-}
-
-.library-fills-legend li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.library-fills-swatch {
-  flex: none;
-  width: 14px;
-  height: 14px;
 }
 </style>

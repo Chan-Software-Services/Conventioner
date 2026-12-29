@@ -66,7 +66,7 @@ defineEmits<{ open: []; tick: [on: boolean] }>();
 
 .application-row__open {
   display: grid;
-  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(22rem, 1fr);
+  grid-template-columns: minmax(0, max(14rem, 33%)) minmax(8rem, 1fr) minmax(min(22rem, 40%), 1fr);
   align-items: center;
   gap: var(--space-3);
   width: 100%;

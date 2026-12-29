@@ -10,7 +10,7 @@ defineProps<{ applications: readonly LibraryFixture['applications'][number][] }>
     <li v-for="application in applications" :key="application.id">
       <details class="paged-row" data-testid="library-paged-row">
         <summary class="paged-row__heading">
-          <IconExpandDown class="paged-row__caret" aria-hidden="true" />
+          <IconExpandDown class="disclosure-caret paged-row__caret" aria-hidden="true" />
           <span class="paged-row__who">
             <span class="paged-row__name">{{ application.name }}</span>
             <span class="paged-row__email">{{ application.email }}</span>
@@ -39,12 +39,7 @@ defineProps<{ applications: readonly LibraryFixture['applications'][number][] }>
   gap: var(--space-2);
   min-height: var(--target-min);
   padding: var(--space-1) 0;
-  list-style: none;
   cursor: pointer;
-}
-
-.paged-row__heading::-webkit-details-marker {
-  display: none;
 }
 
 .paged-row__heading:hover {
@@ -52,16 +47,7 @@ defineProps<{ applications: readonly LibraryFixture['applications'][number][] }>
 }
 
 .paged-row__caret {
-  flex: none;
-  width: var(--space-4);
-  height: var(--space-4);
   color: var(--mm-text-muted-on-beige);
-  transform: rotate(-90deg);
-  transition: transform 0.12s ease;
-}
-
-.paged-row[open] .paged-row__caret {
-  transform: none;
 }
 
 .paged-row__who {

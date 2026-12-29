@@ -36,6 +36,7 @@ function linkTo(marketId: string, page: MarketPage) {
         :class="{ active: here === page, current: current === page }"
         :aria-current="here === page ? 'page' : undefined"
         :data-testid="`market-pages-${page}`"
+        :data-keep-in-sight="here === page ? '' : undefined"
       >
         {{ PAGE_LABELS[page]
         }}<span

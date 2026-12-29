@@ -406,7 +406,7 @@ describe("a checked-out row's chips", () => {
     });
     const wrapper = await open();
     expect(status(wrapper, ANA).text()).toMatch(/^Checked in \d{1,2}:\d{2}\s[AP]M$/);
-    expect(statusBy(wrapper, ANA).text()).toBe('by you, at\u00a0table\u00a0A7');
+    expect(statusBy(wrapper, ANA).text()).toBe('by you, at table A7');
     expect(status(wrapper, ANA).classes()).toContain('chip--attention');
     expect(outSaid(wrapper, ANA)).toMatch(/^Checked out .+ by you$/);
   });

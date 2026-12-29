@@ -24,7 +24,6 @@ const ALICE = 'alice@example.com';
 
 const PLAN = {
   priority: [],
-  marketDates: [{ date: SEED_MARKET_DATE }, { date: SECOND_DATE }],
   tiers: [GOLD, SILVER],
   locations: [{ name: 'Main Hall' }],
   sections: [
@@ -53,20 +52,26 @@ async function call(
 }
 
 /** A priced market in assignment, Alice on a Gold full table on both of its days. */
-async function aliceOnTwoGoldDays(request: APIRequestContext): Promise<string> {
+async function aliceOnTwoGoldDays(
+  request: APIRequestContext,
+  secondDate: string = SECOND_DATE,
+): Promise<string> {
   const seed = await seedMarketWithVendors(
     request,
     BACKEND_URL,
     TEST_USER.email,
     TEST_USER.password,
-    { dates: [SEED_MARKET_DATE, SECOND_DATE] },
+    { dates: [SEED_MARKET_DATE, secondDate] },
   );
   const marketId = seed.marketId;
   mongoEval(
     `db.applications.updateMany({ market_id: ${JSON.stringify(marketId)} },
       { $set: { 'form_data.essential_section_ranking': ['North Wing', 'Landing'] } })`,
   );
-  await savePlan(request, BACKEND_URL, TEST_USER.email, marketId, PLAN);
+  await savePlan(request, BACKEND_URL, TEST_USER.email, marketId, {
+    ...PLAN,
+    marketDates: [{ date: SEED_MARKET_DATE }, { date: secondDate }],
+  });
   for (const [person, role] of [
     [EDITOR, 'editor'],
     [VIEWER, 'viewer'],
@@ -76,7 +81,7 @@ async function aliceOnTwoGoldDays(request: APIRequestContext): Promise<string> {
   for (const toPhase of ['applications', 'assignment']) {
     await call(request, 'post', `/markets/${marketId}/transition`, { toPhase });
   }
-  for (const date of [SEED_MARKET_DATE, SECOND_DATE]) {
+  for (const date of [SEED_MARKET_DATE, secondDate]) {
     await call(request, 'put', `/markets/${marketId}/placements`, {
       email: ALICE,
       date,
@@ -315,7 +320,7 @@ test.describe('the Payment tab', () => {
     authenticatedPage: page,
     request,
   }) => {
-    const marketId = await aliceOnTwoGoldDays(request);
+    const marketId = await aliceOnTwoGoldDays(request, '2099-08-01');
     const tab = await paymentTab(page, marketId);
     // One payment, alone in its list, beside two table-days, on a day whose name is too long to
     // stand after "E-transfer, paid" at a desk: "Wednesday, September 30, 2099".
@@ -367,8 +372,6 @@ test.describe('the Payment tab', () => {
       return bottoms.size;
     };
 
-    // 1440 and 390 are the final design's; at 375 and 320 a box too narrow for its words beside
-    // its amount puts the amount and "..." under the words.
     for (const size of [
       { width: 1440, height: 900 },
       { width: 390, height: 844 },
@@ -422,13 +425,16 @@ test.describe('the Payment tab', () => {
         expect(await day.evaluate(linesOf), `day ${i} ${at}: one line`).toBe(1);
       }
 
-      // At a desk each whole date, its weekday too, keeps one line of its own: "E-transfer, paid"
-      // then "Tuesday, November 10, 2026", never "Tuesday," left behind.
       const wholeDates = await tab.getByTestId(/^payment-(line|entry)-date$/).all();
       expect(wholeDates).toHaveLength(3);
-      if (size.width >= 1440)
+      const seats = await tab.getByTestId('payment-line-source').all();
+      expect(seats).toHaveLength(2);
+      if (size.width >= 375) {
         for (const [i, date] of wholeDates.entries())
           expect(await date.evaluate(linesOf), `date ${i} ${at}: one line`).toBe(1);
+        for (const [i, seat] of seats.entries())
+          expect(await seat.evaluate(linesOf), `seat ${i} ${at}: one line`).toBe(1);
+      }
 
       const boxesDrawn = [];
       for (const { box, menu } of boxes) {

@@ -30,16 +30,18 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
 <template>
   <section class="public-map-card" :aria-labelledby="headingId" data-testid="public-map-card">
     <div class="public-map-card__head">
-      <h2 :id="headingId" class="public-map-card__title">
-        <span class="visually-hidden">Table </span>
-        <span
-          class="public-map-card__code"
-          :style="paint ? { background: paint.fill, borderColor: paint.edge } : undefined"
-          data-testid="public-map-card-code"
-          >{{ card.code }}</span
-        >
-      </h2>
-      <p class="public-map-card__hall">{{ hallName }}</p>
+      <div class="public-map-card__where">
+        <h2 :id="headingId" class="public-map-card__title">
+          <span class="visually-hidden">Table </span>
+          <span
+            class="public-map-card__code"
+            :style="paint ? { background: paint.fill, borderColor: paint.edge } : undefined"
+            data-testid="public-map-card-code"
+            >{{ card.code }}</span
+          >
+        </h2>
+        <p class="public-map-card__hall" data-testid="public-map-card-hall">{{ hallName }}</p>
+      </div>
       <button
         type="button"
         class="public-map-card__close"
@@ -121,8 +123,18 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
   min-width: 0;
 }
 
+.public-map-card__where {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
 .public-map-card__title {
   display: flex;
+  min-width: 0;
   margin: 0;
   font-size: var(--text-xs);
   font-weight: 600;
@@ -133,19 +145,18 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
   align-items: center;
   justify-content: center;
   min-width: calc(var(--space-8) + var(--space-3));
-  height: var(--space-6);
+  min-height: var(--space-6);
   padding-inline: var(--space-2);
   border: 1.5px solid var(--mm-border-soft);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-bubble);
   background: var(--layout-floor);
   color: var(--mm-black);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .public-map-card__hall {
-  flex: 1 1 auto;
-  min-width: 0;
   margin: 0;
   font-size: var(--text-xs);
   color: var(--mm-text-muted);
@@ -158,7 +169,6 @@ const HALF_NAMES = { left: 'Left half', right: 'Right half' } as const;
   justify-content: center;
   min-width: var(--control-height-compact);
   height: var(--control-height-compact);
-  margin-inline-start: auto;
   padding: 0;
   border: none;
   border-radius: var(--radius-pill);

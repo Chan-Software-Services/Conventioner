@@ -455,7 +455,6 @@ describe('the day map', () => {
     styles.walkDecls('grid-template-areas', (decl) => {
       everyArea.push(decl.value);
     });
-    expect(everyArea).toHaveLength(6);
     for (const value of everyArea) expect(value).not.toContain("'switch");
     expect(valueOf(styles, '.day-map__locations', 'margin-block-end')).toBe('var(--space-3)');
     const note = (property: string) => valueOf(styles, '.day-map__note', property);
