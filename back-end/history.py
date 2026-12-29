@@ -23,6 +23,7 @@ history_collection = db[HISTORY_COLLECTION]
 legacy_placement_collection = db[LEGACY_PLACEMENT_COLLECTION]
 
 RENAMED = "renamed"
+LOOK_CHANGED = "look_changed"
 PLAN = "plan"
 PRICING = "pricing"
 FLOORPLAN = "floorplan"

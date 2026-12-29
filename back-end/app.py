@@ -648,6 +648,19 @@ def update_organization(org_id: str) -> Response:
     }), 200
 
 
+@app.route('/organizations/<org_id>/look', methods=['PUT'])
+@login_required
+def set_organization_look(org_id: str) -> Response:
+    result, status_code = OrgsApi.set_look(org_id, authenticated_email(), request)
+    return answered(result, status_code)
+
+
+@app.route('/organizations/<org_id>/look/logo', methods=['GET'])
+@login_required
+def get_organization_logo(org_id: str) -> Response:
+    return OrgsApi.read_look_logo(org_id, authenticated_email(), request)
+
+
 @app.route('/organizations/<org_id>/history', methods=['GET'])
 @login_required
 def get_organization_history(org_id: str) -> Response:

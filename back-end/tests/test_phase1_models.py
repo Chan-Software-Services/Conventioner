@@ -199,7 +199,6 @@ def _make_existing_market_doc(**overrides):
         "creation_date": "2025-01-01",
         "roles": {"owner1": "owner"},
         "organization_id": None,
-        "theme": None,
         "setup_object": {
             "priority": [
                 {"id": 1, "target": "returning_vendor", "ordering": ["yes", "no"]},

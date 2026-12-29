@@ -3,7 +3,6 @@ import {
   type OrganizationPerson,
   type OrganizationRoleType,
   type PermissionTableRow,
-  type ThemeObject,
 } from '@/assets/types/datatypes';
 import { api } from '@/utils/api';
 
@@ -14,7 +13,6 @@ export type RawOrganization = {
   owner_email?: string;
   adminPeople?: OrganizationPerson[];
   memberPeople?: OrganizationPerson[];
-  theme?: ThemeObject;
   userRole?: OrganizationRoleType;
   user_role?: OrganizationRoleType;
   defaultPermissionTable?: PermissionTableRow[];
@@ -31,7 +29,6 @@ export function parseOrgFromApi(org: RawOrganization): Organization {
     ownerEmail: org.ownerEmail ?? org.owner_email,
     adminPeople: org.adminPeople ?? [],
     memberPeople: org.memberPeople ?? [],
-    theme: org.theme,
     userRole: userRole ?? undefined,
     defaultPermissionTable: org.defaultPermissionTable,
     marketCount: org.marketCount,

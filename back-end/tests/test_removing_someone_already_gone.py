@@ -80,7 +80,7 @@ def organization(monkeypatch, people, history):
     return install_organizations(monkeypatch, FakeOrganizations({
         "id": ORG_ID, "name": "Ember Markets",
         "people": {OWNER.id: "owner", ADMIN.id: "admin", MEMBER.id: "member"},
-        "markets": [], "theme": None,
+        "markets": [],
     }))
 
 

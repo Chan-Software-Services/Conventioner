@@ -371,6 +371,8 @@ One block per action, in the order its constants stand in `history.py`; a new ki
 
 - `renamed`: renaming the organization
   - Detail: `name`
+- `look_changed`: a request that changed the organization's [look](organization-document.md#the-look), one entry for its colour and logo together
+  - Detail: `colour` and `logo` (the logo's version, never its id), each before and after, only the part that changed, and null for none
 
 **`manage-organization-admins`**
 

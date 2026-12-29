@@ -152,7 +152,7 @@ class TestAnOrganizationUpdate:
     def organization(self, monkeypatch):
         return install_organizations(monkeypatch, FakeOrganizations({
             "_id": "org-object-id", "id": ORG_ID, "name": "Night Market Society",
-            "people": {OWNER_ID: "owner"}, "markets": ["market-1"], "theme": None,
+            "people": {OWNER_ID: "owner"}, "markets": ["market-1"],
         }))
 
     def test_it_changes_only_the_name(self, signed_in, organization):
@@ -163,7 +163,7 @@ class TestAnOrganizationUpdate:
             "members": ["someone-else"],
             "people": {"someone-else": "owner"},
             "markets": [],
-            "theme": {"primary_color": "#000000", "secondary_color": "#ffffff"},
+            "look": {"colour": "#000000", "logo": None},
             "$where": "1",
         })
 

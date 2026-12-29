@@ -49,7 +49,7 @@ def organization(**overrides):
     return {
         "_id": "mongo-org", "id": ORG_ID, "name": "Ember Markets",
         "people": {ORG_OWNER: "owner", ORG_ADMIN: "admin", ORG_MEMBER: "member", OWNER: "member"},
-        "markets": ["market-123"], "theme": None,
+        "markets": ["market-123"],
         **overrides,
     }
 

@@ -29,6 +29,17 @@ const APPROVED_WITHOUT_ACTOR: Record<string, string> = {
   operator: 'Conventioner approved the organization for its test markets',
 };
 
+function colourClause(before: unknown, after: unknown): string {
+  if (!str(after)) return "removed the organization's colour";
+  if (!str(before)) return `set the organization's colour to ${str(after)}`;
+  return `changed the organization's colour from ${str(before)} to ${str(after)}`;
+}
+
+function logoClause(before: unknown, after: unknown): string {
+  if (!str(after)) return "removed the organization's logo";
+  return `${str(before) ? 'changed' : 'added'} the organization's logo`;
+}
+
 export const readers: HistoryReaders = {
   'approve-organization/approved': {
     parts(entry, context) {
@@ -48,6 +59,16 @@ export const readers: HistoryReaders = {
     parts(entry, context) {
       const { text } = sentence(entry, context);
       return [text("Conventioner withdrew the organization's approval to create markets")];
+    },
+  },
+  'change-organization/look_changed': {
+    parts(entry, context) {
+      const { actor, text, before, after } = sentence(entry, context);
+      const clauses = [
+        'colour' in after ? colourClause(before.colour, after.colour) : '',
+        'logo' in after ? logoClause(before.logo, after.logo) : '',
+      ];
+      return [actor, text(clauses.filter(Boolean).join(' and '))];
     },
   },
   'change-organization/renamed': {

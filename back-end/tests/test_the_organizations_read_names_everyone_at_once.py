@@ -38,7 +38,7 @@ def organization(org_id, owner, admins, members):
             **{person.id: "admin" for person in admins},
             **{person.id: "member" for person in members},
         },
-        "markets": [], "theme": None,
+        "markets": [],
     }
 
 
@@ -46,7 +46,7 @@ def folded(org_id, people):
     return {
         "_id": f"mongo-{org_id}", "id": org_id, "name": f"Example {org_id}",
         "people": {person.id: place for person, place in people},
-        "markets": [], "theme": None,
+        "markets": [],
     }
 
 

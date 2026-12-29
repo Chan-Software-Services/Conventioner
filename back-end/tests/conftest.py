@@ -1096,6 +1096,7 @@ def market_records(monkeypatch):
     import deletion_trail as DeletionTrail
     import history as History
     import invitations as Invitations
+    import organization_look as OrganizationLook
     import payments as Payments
     import remembered_sign_ins as RememberedSignIns
     import services.gridfs_service as GridfsService
@@ -1108,7 +1109,7 @@ def market_records(monkeypatch):
         history=FakeApplicationsCollection(), notes=FakeApplicationsCollection(),
         placement_history=FakeApplicationsCollection(), payments=FakeApplicationsCollection(),
         amounts_owed=FakeApplicationsCollection(), images=FakeGridFS(),
-        trail=FakeApplicationsCollection(),
+        trail=FakeApplicationsCollection(), logos=FakeApplicationsCollection(),
     )
     for built_at_boot in (fakes.attendance, fakes.payments, fakes.amounts_owed, fakes.invitations,
                           fakes.approval_links):
@@ -1121,6 +1122,7 @@ def market_records(monkeypatch):
     monkeypatch.setattr(ApplicantAuth, "challenges_collection", fakes.challenges)
     monkeypatch.setattr(RememberedSignIns, "remembered_collection", fakes.remembered)
     monkeypatch.setattr(History, "history_collection", fakes.history)
+    monkeypatch.setattr(OrganizationLook, "logos_collection", fakes.logos)
     monkeypatch.setattr(Invitations, "invitations_collection", fakes.invitations)
     monkeypatch.setattr(ApprovalLinks, "approval_links_collection", fakes.approval_links)
     monkeypatch.setattr(History, "legacy_placement_collection", fakes.placement_history)
@@ -1568,6 +1570,10 @@ if not STUBBED_MODULES:
     _approval_links_fake = FakeApplicationsCollection()
     _approval_links_fake.index_information = lambda: {}
     _stand_in(_approval_links_module, "approval_links_collection", _approval_links_fake)
+
+    import organization_look as _organization_look_module
+
+    _stand_in(_organization_look_module, "logos_collection", FakeApplicationsCollection())
 
 
 def a_solver_vendor(application_id: str = "app-1", **overrides):

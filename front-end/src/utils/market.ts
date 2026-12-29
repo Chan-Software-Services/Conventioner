@@ -76,7 +76,6 @@ export function parseMarketFromApi(market: any): Market {
     roles,
     organizationId: market.organizationId ?? market.organization_id ?? undefined,
     organizationName: market.organizationName ?? market.organization_name ?? market.organization,
-    theme: market.theme,
     isDraft: phaseRaw
       ? (phaseRaw as MarketPhase) === 'draft'
       : (market.isDraft ?? market.is_draft ?? true),

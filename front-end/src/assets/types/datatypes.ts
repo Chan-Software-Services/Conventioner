@@ -22,12 +22,6 @@ export enum OrganizationRole {
   Member = 'member',
 }
 
-export interface ThemeObject {
-  primaryColor: string;
-  secondaryColor: string;
-  logoUrl?: string;
-}
-
 export interface PriorityObject {
   id: number;
   target: string | null;
@@ -217,7 +211,6 @@ export interface Market {
   peopleOnMarket?: string[];
   organizationId?: string | null;
   organizationName?: string | null;
-  theme?: ThemeObject;
   setupObject: SetupObject | null;
   modificationList: ModificationObject[];
   assignmentObject: AssignmentObject;
@@ -319,7 +312,6 @@ export interface Organization {
   ownerEmail?: string;
   adminPeople: OrganizationPerson[];
   memberPeople: OrganizationPerson[];
-  theme?: ThemeObject;
   userRole?: OrganizationRoleType;
   defaultPermissionTable?: PermissionTableRow[];
   marketCount: number;

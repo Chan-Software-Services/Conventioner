@@ -1398,6 +1398,7 @@ BODY_READ_ELSEWHERE = [
      ApplicantAuthApi, "request_login_code"),
     ("post", "/public/markets/<market_slug>/applicant-login/verify-code",
      ApplicantAuthApi, "verify_login_code"),
+    ("put", "/organizations/<org_id>/look", OrgsApi, "set_look"),
 ]
 BODY_VIEW_ARGS = {
     "<org_id>": ORG_ID, "<market_id>": "market-123", "<user_id>": "user-2",

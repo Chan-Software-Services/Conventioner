@@ -7,6 +7,7 @@ from api.applications import APPLICATIONS_COLLECTION
 from deletion_trail import DELETION_TRAIL_COLLECTION
 from history import HISTORY_COLLECTION
 from market_documents import MARKETS_COLLECTION, market_doc_key
+from organization_look import LOGOS_COLLECTION as ORGANIZATION_LOGOS_COLLECTION
 from payments import PAYMENTS_COLLECTION
 from vendor_notes import VENDOR_NOTES_COLLECTION
 
@@ -49,6 +50,9 @@ LOOKUP_INDEXES: Dict[str, List[Tuple[str, ...]]] = {
         ("market_id", "vendor_email"),
     ],
     DELETION_TRAIL_COLLECTION: [
+        ("organization_id",),
+    ],
+    ORGANIZATION_LOGOS_COLLECTION: [
         ("organization_id",),
     ],
 }

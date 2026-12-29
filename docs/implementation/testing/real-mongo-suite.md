@@ -241,6 +241,11 @@ Each thread judges on its own read and meets the other once, just before its fir
 
 After each, the organization parses with one owner, and holds no `owner`, `admins` or `members`.
 
+## An organization's look
+
+A change to an organization's look is one write conditional on the look its request read ([the look](../data/organization-document.md#the-look)).
+[`real_mongo/test_the_look_write_on_the_server.py`](../../../back-end/tests/real_mongo/test_the_look_write_on_the_server.py) writes a first look where none, or a null, was stored; lands two changes made from one read, which keeps the winner's look and no logo of the loser's; and replaces a logo, which leaves the new one alone.
+
 ## The integrity invariants
 
 Each of [the integrity invariants](../data/integrity-invariants.md) is a pipeline, so only a real server says what it names.

@@ -5,6 +5,7 @@ from db_config import get_database, require_named_database
 
 APP_COLLECTIONS = (
     'organizations',
+    'organization_logos',
     'markets',
     'users',
     'applications',

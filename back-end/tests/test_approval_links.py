@@ -75,7 +75,7 @@ def an_organization(**overrides):
     org_id = overrides.get("id", ORG_ID)
     return {
         "_id": f"mongo-{org_id}", "id": org_id, "name": "Ember Markets", "people": dict(PLACES),
-        "markets": [], "theme": None, **overrides,
+        "markets": [], **overrides,
     }
 
 

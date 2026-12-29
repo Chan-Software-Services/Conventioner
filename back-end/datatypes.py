@@ -116,12 +116,6 @@ class OrganizationRole(str, Enum):
     MEMBER = "member"
 
 
-class ThemeObject(BaseModel):
-    primary_color: str
-    secondary_color: str
-    logo_url: Optional[str] = None
-
-
 FULL_TABLE = "Full Table"
 HALF_TABLE_LEFT = "Half Table (Left)"
 HALF_TABLE_RIGHT = "Half Table (Right)"
@@ -479,7 +473,6 @@ class Market(BaseModel):
     creation_date: str
     roles: Dict[str, MarketRole]
     organization_id: Optional[str] = None
-    theme: Optional[ThemeObject] = None
     setup_object: Optional[SetupObject] = None
     modification_list: List[ModificationObject]
     assignment_object: AssignmentObject
@@ -551,7 +544,6 @@ class Organization(BaseModel):
     name: str
     people: Dict[str, OrganizationRole]
     markets: List[str]
-    theme: Optional[ThemeObject] = None
     approval: Optional[OrganizationApproval] = None
 
     @model_validator(mode='after')

@@ -261,9 +261,10 @@ A body that is not JSON is no body, rather than Werkzeug's HTML 415.
 JSON that is not an object (a list, a string, a number, a boolean) raises a `BadRequestError`, `A JSON object is required`, 400, rather than the generic 500 of an `AttributeError` or a model's own words.
 A required body that is missing or an empty object raises `No data provided`, 400; an optional one reads none as `{}`, and the route answers what is then missing in its own words (`csvContent is required`, a swap that names no vendors).
 The body is required for the organization and market role writes, creating a market, the plan, the application form, a phase move, adding a vendor, writing a placement, an applicant's save, a verdict on one application and the CSV start's confirm; every other body route reads it as optional.
-Two groups of routes have a body another module reads.
+Three groups of routes have a body another module reads.
 The account routes' views hand on to [`back-end/api/users.py`](../../../back-end/api/users.py), which reads each body with `json_object` as optional, so no body, a body that is not JSON and broken JSON read as none, and each route answers its own missing-field 400.
 The applicant sign-in's code request and verify read theirs in [`back-end/api/applicant_auth.py`](../../../back-end/api/applicant_auth.py), for answers that say nothing of who applied: one for every code request, and for a code that cannot pass, one "spent" body beside a wrong try's "retry".
+An organization's look is a multipart form, which [`back-end/organization_look.py`](../../../back-end/organization_look.py) reads, so a body of another kind is a form with none of its fields, refused in [the look](../data/organization-document.md#the-look)'s own words.
 A value of the wrong type inside is read as a missing one ([a request value is a string](a-request-value-is-a-string.md)): a market name that is not a string is no name, review highlights that are not a list of strings are no keys, and a ticked review entry that is not an object names no application and is skipped as not one here.
 
 The operator's seeder (`main` in [`back-end/seed_test_markets.py`](../../../back-end/seed_test_markets.py)) catches only its own refusals and client errors, saying each as `Not done: <its copy>`, and lets anything else raise with its traceback, which is what the operator needs for a bug.

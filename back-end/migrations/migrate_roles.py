@@ -34,8 +34,6 @@ def migrate_market_roles():
 
         if 'organization' not in market:
             set_data["organization"] = None
-        if 'theme' not in market:
-            set_data["theme"] = None
 
         if update_data["$unset"] or set_data:
             if set_data:
@@ -65,23 +63,8 @@ def migrate_organization_structure():
     print(f"\nFound {len(organizations)} organizations to clean up...")
 
     for org in organizations:
-        org_id = org.get("_id")
-        update_data = {"$unset": {}}
-
         if 'users' in org:
-            update_data["$unset"]["users"] = ""
-
-        set_data = {}
-        if 'theme' not in org:
-            set_data["theme"] = None
-
-        if update_data["$unset"] or set_data:
-            if set_data:
-                update_data["$set"] = set_data
-            organizations_collection.update_one(
-                {"_id": org_id},
-                update_data
-            )
+            organizations_collection.update_one({"_id": org.get("_id")}, {"$unset": {"users": ""}})
             migrated_count += 1
             print(f"  ✓ Cleaned up organization: {org.get('name', 'unknown')}")
 

@@ -183,6 +183,8 @@ BODIES = {
     ("POST", "/markets/<market_id>/applications-stopped"): {"json": {"stopped": True}},
     ("POST", "/markets/<market_id>/hand-on"): {"json": {"userId": "user-someone"}},
     ("PUT", "/organizations/<org_id>/users/<user_id>"): {"json": {"place": "member"}},
+    ("PUT", "/organizations/<org_id>/look"): {
+        "data": {"colour": "#1d3557"}, "content_type": "multipart/form-data"},
     ("POST", "/organizations/<org_id>/invitations"): {
         "json": {"email": "nobody@example.com", "place": "member"}},
     ("PUT", "/markets/<market_id>/plan"): {"json": {"setupObject": {}}},

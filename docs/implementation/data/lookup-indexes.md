@@ -45,6 +45,8 @@ One block per collection, its fields one index each.
 
 **`deletion_trail`**: `organization_id` ([market deletion](../modules/market-deletion.md))
 
+**`organization_logos`**: `organization_id`, which deleting an organization removes every logo under it by; a logo is read by its `_id` ([the look](organization-document.md#the-look))
+
 **`floorplan_images.files`**: `metadata.marketId`, which an organization's floorplan bytes are summed by ([usage limits](../modules/usage-limits.md))
 
 Market fields are named through `market_doc_key`, so the list holds the stored camelCase spelling ([the market document](market-document.md#key-spelling)).

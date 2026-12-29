@@ -725,7 +725,7 @@ It prints application ids, never an address, takes `--dry-run`, and leaves an ap
 
 #### `migrate_roles.py`
 
-[`migrate_roles.py`](../back-end/migrations/migrate_roles.py) removes the old `owner`, `editors` and `viewers` lists from each market that holds a `roles` map, naming and leaving one that holds none, and the old `users` list from each organization, and sets a missing `organization` or `theme` to null.
+[`migrate_roles.py`](../back-end/migrations/migrate_roles.py) removes the old `owner`, `editors` and `viewers` lists from each market that holds a `roles` map, naming and leaving one that holds none, and the old `users` list from each organization, and sets a market's missing `organization` to null.
 It has no dry run.
 
 #### `migrate_to_uuid.py`

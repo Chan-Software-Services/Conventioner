@@ -41,7 +41,7 @@ NOT_THE_SITE_ADMIN = "Only Conventioner's site admin does this."
 def organization(**overrides):
     return {
         "_id": "mongo-org", "id": ORG, "name": "Ember Markets", "people": {OWNER.id: "owner"},
-        "markets": [], "theme": None, **overrides,
+        "markets": [], **overrides,
     }
 
 

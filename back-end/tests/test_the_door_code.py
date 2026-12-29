@@ -266,24 +266,28 @@ class TestTheHistory:
 
 
 class TestNoMarketReadServesIt:
-    def test_the_market_read(self, client):
+    def test_the_market_read(self, client, world):
         code = made(client)["code"]
+        world.markets.doc["theme"] = {"primary_color": "#000000"}
 
         response = client.get(f"/markets/{MARKET}")
 
         assert response.status_code == 200, response.get_json()
         assert "doorCode" not in response.get_json()["market"]
+        assert "theme" not in response.get_json()["market"]
         assert code not in response.get_data(as_text=True)
 
-    def test_the_market_list(self, client, monkeypatch):
+    def test_the_market_list(self, client, world, monkeypatch):
         monkeypatch.setattr(MarketsApi.OrgsApi, "organization_documents_of", lambda _user_id: [])
         code = made(client)["code"]
+        world.markets.doc["theme"] = {"primary_color": "#000000"}
 
         response = client.get("/markets")
 
         assert response.status_code == 200, response.get_json()
         [entry] = response.get_json()["markets"]
         assert "doorCode" not in entry
+        assert "theme" not in entry
         assert code not in response.get_data(as_text=True)
 
     def test_the_stored_document_keeps_it(self, client, world):

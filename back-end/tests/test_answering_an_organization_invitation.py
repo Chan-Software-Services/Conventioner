@@ -82,7 +82,7 @@ def mail(monkeypatch):
 def an_organization(org_id=ORG_ID, name="Ember Markets", places=PLACES, **overrides):
     return {
         "id": org_id, "name": name, "people": dict(places),
-        "markets": [], "theme": None, **overrides,
+        "markets": [], **overrides,
     }
 
 
