@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join, resolve as resolvePath } from 'node:path';
+import { join, relative, resolve as resolvePath } from 'node:path';
 import postcss from 'postcss';
 import { parse as parseSfc } from 'vue/compiler-sfc';
+import { elementsOf, vueFiles, type TemplateNode } from './helpers/componentSources';
 
 const SRC = resolvePath(process.cwd(), 'src');
 const PRIMITIVES = postcss.parse(readFileSync(join(SRC, 'assets/primitives.css'), 'utf8'));
@@ -114,32 +115,135 @@ describe('the primitives exist and own what tokens cannot', () => {
     expect(intents.sort()).toEqual(['compact', 'destructive', 'primary', 'secondary']);
   });
 
-  it("gives a row's destructive action the secondary weight, in the destructive ink", () => {
+  it("draws a row's destructive action exactly as the secondary button", () => {
     const quiet = '.btn--secondary.btn--destructive';
-    expect(declaration(PRIMITIVES, quiet, 'background')).toBe('white');
-    expect(declaration(PRIMITIVES, quiet, 'color')).toBe('var(--mm-red)');
-    expect(declaration(PRIMITIVES, quiet, 'border-color')).toBe(
-      declaration(PRIMITIVES, '.btn--secondary', 'border-color'),
-    );
+    for (const property of ['background', 'color', 'border-color']) {
+      expect(declaration(PRIMITIVES, quiet, property), property).toBe(
+        declaration(PRIMITIVES, '.btn--secondary', property),
+      );
+      expect(declaration(PRIMITIVES, quiet, property), property).not.toBeNull();
+    }
     expect(declaration(PRIMITIVES, quiet, 'font-weight')).toBe('400');
+    expect(declaration(PRIMITIVES, quiet, '--focus-border')).toBe(
+      declaration(BASE, ':root', '--focus-border'),
+    );
+    for (const state of [':hover:not(:disabled)', ':active:not(:disabled)']) {
+      expect(declaration(PRIMITIVES, `${quiet}${state}`, 'background'), state).toBe(
+        declaration(PRIMITIVES, `.btn--secondary${state}`, 'background'),
+      );
+    }
   });
 
-  it('marks a pressed toggle with the positive tint and its measured ink', () => {
-    expect(declaration(PRIMITIVES, ".btn[aria-pressed='true']", 'color')).toBe(
-      'var(--mm-text-green)',
+  it('fills the destructive button with the grey, in white words', () => {
+    expect(declaration(PRIMITIVES, '.btn--destructive', 'background')).toBe('var(--mm-grey)');
+    expect(declaration(PRIMITIVES, '.btn--destructive', 'color')).toBe('white');
+  });
+
+  it('draws the main button from the brand alone', () => {
+    const drawn: Array<[string, string]> = [
+      ['background', 'var(--brand-fill)'],
+      ['color', 'var(--brand-ink)'],
+      ['border-color', 'var(--brand-edge)'],
+      ['--focus-border', 'var(--brand-focus)'],
+    ];
+    for (const [property, value] of drawn) {
+      expect(declaration(PRIMITIVES, '.btn--primary', property), property).toBe(value);
+    }
+  });
+
+  const ON = ".btn[aria-pressed='true']";
+
+  it('marks a toggle that is on with the beige ground, the grey edge and black bold words', () => {
+    expect(declaration(PRIMITIVES, ON, 'background')).toBe('var(--on-fill)');
+    expect(declaration(PRIMITIVES, ON, 'border-color')).toBe('var(--mark)');
+    expect(declaration(PRIMITIVES, ON, 'color')).toBe('var(--mm-black)');
+    expect(declaration(PRIMITIVES, ON, 'font-weight')).toBe('600');
+  });
+
+  it('keeps the grey edge and the bold words on a disabled toggle that is on', () => {
+    const [off] = rulesWith(PRIMITIVES, '.btn:disabled');
+    const [on] = rulesWith(PRIMITIVES, `${ON}:disabled`);
+    expect(ownValue(on!, 'border-color')).toBe('var(--mark)');
+    expect(ownValue(on!, 'font-weight')).toBe('600');
+    expect(ownValue(on!, 'color')).toBeNull();
+    expect(ownValue(on!, 'background')).toBeNull();
+    expect(PRIMITIVES.index(on!)).toBeGreaterThan(PRIMITIVES.index(off!));
+  });
+
+  it('holds the width of its words open at both weights on a button that switches', () => {
+    for (const [held, drawn] of [
+      ['.btn[data-words]::before', ON],
+      ['.btn[data-words]::after', '.btn'],
+    ] as const) {
+      expect(declaration(PRIMITIVES, held, 'content'), held).toBe('attr(data-words)');
+      expect(declaration(PRIMITIVES, held, 'visibility'), held).toBe('hidden');
+      expect(declaration(PRIMITIVES, held, 'font-weight'), held).toBe(
+        declaration(PRIMITIVES, drawn, 'font-weight'),
+      );
+    }
+  });
+
+  it('stands the cross of a filter that is on a gap from its words, and holds that gap open', () => {
+    const cross = ".btn[data-words] > [aria-hidden='true']";
+    expect(declaration(PRIMITIVES, cross, 'display')).toBe('inline-block');
+    expect(declaration(PRIMITIVES, cross, 'margin-inline-start')).toBe(
+      declaration(PRIMITIVES, '.btn', 'gap'),
     );
-    expect(declaration(PRIMITIVES, ".btn[aria-pressed='true']", 'background')).toBe(
-      declaration(PRIMITIVES, '.chip--positive', 'background'),
+    for (const held of ['::before', '::after']) {
+      expect(
+        declaration(PRIMITIVES, `.btn[data-words*='×']${held}`, 'padding-inline-end'),
+        held,
+      ).toBe(declaration(PRIMITIVES, '.btn', 'gap'));
+    }
+  });
+
+  it('gives every button that switches the words that hold its width', () => {
+    const named = (node: TemplateNode, attribute: string) =>
+      (node.props ?? []).find((prop) => (prop.arg?.content ?? prop.name) === attribute);
+    const hasWords = (node: TemplateNode): boolean =>
+      (node.children ?? []).some((child) =>
+        child.tag ? hasWords(child) : child.loc.source.trim() !== '',
+      );
+    const switches = vueFiles(SRC).flatMap((file) =>
+      elementsOf(readFileSync(file, 'utf8'))
+        .filter((node) =>
+          (node.props ?? []).some(
+            (prop) =>
+              prop.name === 'class' && prop.value?.content.split(/\s+/).includes('btn') === true,
+          ),
+        )
+        .filter((node) => named(node, 'aria-pressed') && hasWords(node))
+        .map((node) => ({ file: relative(SRC, file), holds: Boolean(named(node, 'data-words')) })),
     );
+    expect(switches.filter(({ holds }) => holds).length).toBeGreaterThan(0);
+    expect(switches.filter(({ holds }) => !holds)).toEqual([]);
+  });
+
+  it('holds the width of the very words a button shows, where they are written out by hand', () => {
+    const wordsOf = (node: TemplateNode): string =>
+      (node.children ?? [])
+        .map((child) => (child.tag ? wordsOf(child) : String(child.content ?? '')))
+        .join('');
+    const spaceless = (words: string) => words.replace(/\s+/g, '');
+    const written = vueFiles(SRC).flatMap((file) =>
+      elementsOf(readFileSync(file, 'utf8')).flatMap((node) => {
+        const held = node.props?.find((prop) => prop.name === 'data-words')?.value?.content;
+        return held === undefined
+          ? []
+          : [{ held: spaceless(held), shown: spaceless(wordsOf(node)) }];
+      }),
+    );
+    expect(written.length).toBeGreaterThan(0);
+    expect(written.map(({ held }) => held)).toEqual(written.map(({ shown }) => shown));
   });
 
   it('darkens the fill under the pointer and pressed, and never dims the button (T229)', () => {
     const states: Array<[string, string, string]> = [
-      ['.btn--primary', '--mm-green-hover', '--mm-green-pressed'],
+      ['.btn--primary', '--brand-fill-hover', '--brand-fill-pressed'],
       ['.btn--secondary', '--mm-white-hover', '--mm-white-pressed'],
-      ['.btn--destructive', '--mm-red-hover', '--mm-red-pressed'],
+      ['.btn--destructive', '--mm-grey-hover', '--mm-grey-pressed'],
       ['.btn--secondary.btn--destructive', '--mm-white-hover', '--mm-white-pressed'],
-      [".btn[aria-pressed='true']", '--mm-chip-positive-hover', '--mm-chip-positive-pressed'],
+      [ON, '--on-fill-hover', '--on-fill-pressed'],
     ];
     for (const [button, hover, pressed] of states) {
       expect(declaration(PRIMITIVES, `${button}:hover:not(:disabled)`, 'background'), button).toBe(
@@ -239,9 +343,9 @@ describe('the primitives exist and own what tokens cannot', () => {
     expect(rulesWith(PRIMITIVES, '.field:focus')).toEqual([]);
   });
 
-  it('draws a green border on a focused button, taking no room', () => {
+  it('draws a grey border on a focused button, taking no room', () => {
     expect(declaration(BASE, ':root', '--focus-border-width')).toBe('2px');
-    expect(declaration(BASE, ':root', '--focus-border')).toBe('var(--mm-green)');
+    expect(declaration(BASE, ':root', '--focus-border')).toBe('var(--mark)');
     expect(declaration(BASE, ':root', '--focus-border-offset')).toBe(
       'calc(-1 * var(--focus-border-width))',
     );
@@ -264,20 +368,18 @@ describe('the primitives exist and own what tokens cannot', () => {
     }
   });
 
-  it('takes the deep green where the plain green would not show', () => {
-    for (const button of ['.btn--primary', '.btn--destructive', ".btn[aria-pressed='true']"]) {
+  it('takes the deep line where the grey would not show, or would read as the edge of a toggle that is on', () => {
+    expect(declaration(BASE, ':root', '--brand-focus')).toBe('var(--focus-border-on-fill)');
+    for (const button of ['.btn--destructive', ON]) {
       expect(declaration(PRIMITIVES, button, '--focus-border'), button).toBe(
         'var(--focus-border-on-fill)',
       );
     }
-    expect(declaration(PRIMITIVES, '.btn--secondary.btn--destructive', '--focus-border')).toBe(
-      'var(--mm-green)',
-    );
   });
 
   it('gives every other control the soft halo rather than a ring', () => {
     expect(declaration(BASE, ':root', '--focus-halo')).toBe(
-      '0 0 0 2px white, 0 0 0 5px rgba(54, 130, 111, 0.35)',
+      '0 0 0 2px white, 0 0 0 5px rgba(119, 116, 116, 0.35)',
     );
     expect(declaration(BASE, ':root', '--focus-halo-on-dark')).toBe(
       '0 0 0 3px rgba(255, 255, 255, 0.35)',

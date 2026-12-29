@@ -11,7 +11,7 @@ It ends with `## Why`, linking up to the rules and concepts it implements.
 
 One line per node, sorted by file name.
 
-- [The app bar](app-bar.md) - `AppBar`: the way between the organizer's places, one fixed 44px band, which place is current, the account menu, the one `signOut`
+- [The app bar](app-bar.md) - `AppBar`: the way between the organizer's places, one fixed 44px band, which place is current, a market's name in the logo's place, the account menu, the one `signOut`
 - [The assignment's lifecycle](assignment-lifecycle.md) - `lifecycle.py`: the stored `none | pinned | run`, the served `allocation`, every transition and the one write of the rows, Publish results' need for a run, the migration
 - [The assignment solver](assignment-solver.md) - `assign_market` over the approved applications, the one seam `vendor_input.py`, vendor-driven placement
 - [Attendance and the door](attendance-and-door.md) - the roster off the stored assignment, the two doors that check a vendor in, the phone-sized door among the organizer market screens
@@ -29,7 +29,7 @@ One line per node, sorted by file name.
 - [What an assignment was made from](made-from.md) - `madeFrom` fingerprints: the one place they are computed, written only by a run
 - [The market's actions](market-actions.md) - `market_actions.py`: the table of who may do what, one row per action, every check asking a row, each route's row
 - [Market deletion, and the deletion trail](market-deletion.md) - every record a market keeps goes with it by either door; the trail written before anything is destroyed
-- [The market frame](market-frame.md) - `MarketFrame` and `MarketBar`: the bar and tabs, the sticky top, the arrival states, the one width
+- [The market frame](market-frame.md) - `MarketFrame` and `MarketBar`: the seven tabs, the sticky top, the arrival states, the one width
 - [The market guide](market-guide.md) - `marketGuide.ts`, the one table of what each screen says per phase and path
 - [The market store](market-store.md) - `stores/market.ts`, `refresh()`, `useOpenMarket` and the `lastMarketId` pointer
 - [The market write](market-write.md) - `write_market`: the one judged write to a market, holding its phase and what the rule read, `MarketChanged` and its one sentence, the guard over every markets write

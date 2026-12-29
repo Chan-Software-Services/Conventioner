@@ -265,6 +265,7 @@ function sendInvitation() {
           type="button"
           class="btn btn--secondary"
           :aria-pressed="keptScroll === scroll.id"
+          :data-words="scroll.label"
           @click="keptScroll = scroll.id"
         >
           {{ scroll.label }}

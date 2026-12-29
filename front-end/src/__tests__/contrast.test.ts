@@ -8,6 +8,12 @@ const AA_NORMAL = 4.5;
 
 const DESIGN_SYSTEM = readFileSync(resolvePath(process.cwd(), '../docs/design-system.md'), 'utf8');
 
+const VENDORS_VIEW = readFileSync(resolvePath(process.cwd(), 'src/views/VendorsView.vue'), 'utf8');
+const PAYMENTS_VIEW = readFileSync(
+  resolvePath(process.cwd(), 'src/views/PaymentsView.vue'),
+  'utf8',
+);
+
 const tokenHex = (name: string): string =>
   `#${resolve(name)
     .map((channel) => channel.toString(16).padStart(2, '0'))
@@ -94,16 +100,34 @@ const LAYOUT_OUTS: Array<[string, string]> = Array.from({ length: 8 }, (_, i) =>
 
 const BUTTON_STATES: Array<[string, string[], string[]]> = [
   ['--mm-green', ['--mm-green-hover', '--mm-green-pressed'], ['white']],
-  ['--mm-red', ['--mm-red-hover', '--mm-red-pressed'], ['white']],
+  ['--mm-grey', ['--mm-grey-hover', '--mm-grey-pressed'], ['white']],
   ['white', ['--mm-white-hover', '--mm-white-pressed'], ['--mm-black', '--mm-red']],
-  [
-    '--mm-chip-positive',
-    ['--mm-chip-positive-hover', '--mm-chip-positive-pressed'],
-    ['--mm-text-green'],
-  ],
+  ['--on-fill', ['--on-fill-hover', '--on-fill-pressed'], ['--mm-black']],
   ['--mm-yellow', ['--mm-yellow-hover'], ['--mm-black']],
   ['--mm-beige', ['--mm-beige-hover'], ['--mm-black']],
 ];
+
+const ROLES: Record<string, string> = {
+  '--mark': '--mm-grey',
+  '--on-fill': '--mm-beige',
+  '--brand-fill': '--mm-green',
+  '--brand-fill-hover': '--mm-green-hover',
+  '--brand-fill-pressed': '--mm-green-pressed',
+  '--brand-ink': '--mm-white',
+  '--brand-line': '--mm-green',
+  '--brand-words': '--mm-green',
+  '--brand-sign': '--mm-green',
+  '--brand-focus': '--focus-border-on-fill',
+  '--bar-fill': '--mm-black',
+  '--bar-ink': '--mm-white',
+  '--bar-ink-quiet': '--mm-text-muted-on-dark',
+  '--bar-ink-hover': '--mm-text-hover-on-dark',
+  '--bar-shade': '--edge-shade-on-dark',
+  '--bar-sign': '--mm-green',
+  '--look-ground': '--mm-white',
+  '--look-ground-line': '--mm-border',
+  '--look-ground-quiet': '--mm-text-muted',
+};
 
 const MIN_STEP = 1.04;
 
@@ -184,6 +208,7 @@ describe('the palette carries a contrast contract', () => {
     ['--mm-yellow', '--mm-black'],
     ['--mm-beige', '--mm-black'],
     ['--mm-red', 'white'],
+    ['--mm-grey', 'white'],
     ['--mm-blue', 'white'],
     ['--layout-floor', '--mm-black'],
     ...FILL_STEPS.map((step): [string, '--mm-black'] => [step, '--mm-black']),
@@ -381,6 +406,11 @@ describe('the palette carries a contrast contract', () => {
       '--layout-zone-fill',
       'the floor is the plain ground of the whole map; a no-table zone on it is hatched with diagonal lines inside a dashed edge',
     ],
+    [
+      '--on-fill-pressed',
+      '--layout-zone-hatch',
+      'a pressed switch is a flat block with bold words, for as long as it is held; the hatch is thin lines across a no-table zone of the map',
+    ],
   ];
 
   const opaqueLiterals = literals.filter((name) => alphaOf(tokens[name]!) === 1);
@@ -443,6 +473,12 @@ describe('the palette carries a contrast contract', () => {
     expect(resolve('--mm-white')).toEqual(WHITE);
   });
 
+  it('names each role as the colour it stands for, so its pairs are the ones measured here', () => {
+    expect(Object.fromEntries(Object.keys(ROLES).map((role) => [role, aliases[role]]))).toEqual(
+      ROLES,
+    );
+  });
+
   it('exempts only tokens that never carry text', () => {
     const known = new Set([
       ...INK_ON_LIGHT,
@@ -457,6 +493,7 @@ describe('the palette carries a contrast contract', () => {
       ...BUTTON_STATES.flatMap(([, steps]) => steps),
       ...Object.keys(SHARED_COLOURS),
       ...CHART_MARKS,
+      ...Object.keys(ROLES),
       '--focus-border',
       '--focus-border-on-fill',
       '--mm-border',
@@ -610,10 +647,11 @@ describe('the focus halo measures what the design system states', () => {
   const glow = haloColour('--focus-halo');
   const darkGlow = haloColour('--focus-halo-on-dark');
 
-  it('the green glow is 1.58:1 on white and 1.50:1 on beige', () => {
-    expect(contrast(over(glow.rgb, glow.alpha, WHITE), WHITE)).toBe(1.58);
+  it('the glow is the mark, 1.57:1 on white and 1.49:1 on beige', () => {
+    expect(glow.rgb).toEqual(resolve('--mark'));
+    expect(contrast(over(glow.rgb, glow.alpha, WHITE), WHITE)).toBe(1.57);
     const beige = resolve('--mm-beige');
-    expect(contrast(over(glow.rgb, glow.alpha, beige), beige)).toBe(1.5);
+    expect(contrast(over(glow.rgb, glow.alpha, beige), beige)).toBe(1.49);
   });
 
   it('the white halo is 3.17:1 on --mm-black, past the 3:1 a focus indicator wants', () => {
@@ -627,39 +665,51 @@ describe('the focus halo measures what the design system states', () => {
     expect(haloColour('--focus-halo-on-dark-inset')).toEqual(darkGlow);
   });
 
-  it('the inset green halo is the same colour as the green halo', () => {
+  it('the inset grey halo is the same colour as the grey halo', () => {
     expect(haloColour('--focus-halo-inset')).toEqual(glow);
   });
 
-  it('the green border is past 3:1 on white, beige and --mm-black', () => {
-    const green = resolve('--mm-green');
-    expect(contrast(green, WHITE)).toBe(4.59);
-    expect(contrast(green, resolve('--mm-beige'))).toBe(3.68);
-    expect(contrast(green, resolve('--mm-black'))).toBe(3.39);
+  it('the grey border is past 3:1 on white, beige, --mm-black and a toggle that is on', () => {
+    const ring = resolve('--focus-border');
+    expect(ring).toEqual(resolve('--mark'));
+    expect(contrast(ring, WHITE)).toBe(4.63);
+    expect(contrast(ring, resolve('--mm-beige'))).toBe(3.72);
+    expect(contrast(ring, resolve('--mm-black'))).toBe(3.36);
+    expect(contrast(resolve('--mark'), resolve('--on-fill'))).toBe(3.72);
   });
 
-  it('the deep green is past 3:1 on the green and red fills it marks, and on a pressed toggle', () => {
+  it('the deep line is past 3:1 on the green and grey fills it marks, on their hovers and on a toggle that is on', () => {
     const deep = resolve('--focus-border-on-fill');
-    expect(contrast(deep, resolve('--mm-green'))).toBe(3.62);
-    expect(contrast(deep, resolve('--mm-red'))).toBe(3.05);
-    expect(contrast(deep, resolve('--mm-chip-positive'))).toBe(13.57);
+    expect(contrast(deep, resolve('--brand-fill'))).toBe(3.62);
+    expect(contrast(deep, resolve('--brand-fill-hover'))).toBe(3.17);
+    expect(contrast(deep, resolve('--mm-grey'))).toBe(3.58);
+    expect(contrast(deep, resolve('--mm-grey-hover'))).toBe(3.13);
+    expect(contrast(deep, resolve('--on-fill'))).toBe(13.32);
   });
 });
 
-describe('the selected row is legible on its tint', () => {
-  const tint = resolve('--mm-chip-positive');
+describe.each([
+  {
+    row: "the open vendor's row",
+    view: VENDORS_VIEW,
+    rule: /\.vendor-row--open \.vendor-row-button[^{]*\{[^}]*background:\s*var\((--[\w-]+)\)/g,
+  },
+  {
+    row: "the open payment's row",
+    view: PAYMENTS_VIEW,
+    rule: /\.payments-row--open(?::hover)?\s*\{[^}]*background:\s*var\((--[\w-]+)\)/g,
+  },
+])('$row is legible on every ground it takes', ({ view, rule }) => {
+  const grounds = [...view.matchAll(rule)].map((found) => found[1]);
 
-  for (const ink of ['--mm-black', '--mm-text-muted-on-beige']) {
-    it(`${ink} is legible on the selected row`, () => {
-      expect(contrast(inkOn(ink, tint), tint)).toBeGreaterThanOrEqual(AA_NORMAL);
-    });
-  }
-
-  it('--mm-text-muted is not, so the row swaps it', () => {
-    expect(contrast(inkOn('--mm-text-muted', tint), tint)).toBe(4.27);
+  it('its grounds are the on ones', () => {
+    expect(grounds).toEqual(['--on-fill', '--on-fill-hover']);
   });
 
-  it('the green border is 3.75:1 on the tint, past the 3:1 a boundary wants', () => {
-    expect(contrast(resolve('--mm-green'), tint)).toBe(3.75);
+  it.each(grounds)('its muted lines are legible on %s', (ground) => {
+    const fill = resolve(ground);
+    expect(contrast(inkOn('--mm-text-muted-on-beige', fill), fill)).toBeGreaterThanOrEqual(
+      AA_NORMAL,
+    );
   });
 });

@@ -88,7 +88,7 @@ function move(index: number, delta: number) {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--mm-green);
+  background: var(--mark);
   color: var(--mm-white);
   display: flex;
   align-items: center;
@@ -107,8 +107,8 @@ function move(index: number, delta: number) {
 
 .ranked-first-badge {
   font-size: var(--text-xs);
-  color: var(--mm-green);
-  border: 1px solid var(--mm-green);
+  color: var(--mark);
+  border: 1px solid var(--mark);
   border-radius: var(--radius-card);
   padding: var(--space-hairline) var(--space-2);
   white-space: nowrap;
@@ -153,8 +153,8 @@ function move(index: number, delta: number) {
 }
 
 .ranked-btn:hover:not(:disabled) {
-  border-color: var(--mm-green);
-  color: var(--mm-green);
+  border-color: var(--mark);
+  color: var(--mark);
 }
 
 .ranked-btn:disabled {

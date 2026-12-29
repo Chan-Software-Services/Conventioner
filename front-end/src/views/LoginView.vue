@@ -689,8 +689,8 @@ const submitOTPLogin = () => {
 }
 
 .mode-tab.active {
-  color: var(--mm-green);
-  border-bottom-color: var(--mm-green);
+  color: var(--brand-words);
+  border-bottom-color: var(--brand-words);
   font-weight: 600;
 }
 

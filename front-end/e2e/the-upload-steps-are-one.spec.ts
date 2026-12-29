@@ -16,7 +16,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const CORPUS = join(HERE, '..', '..', 'back-end', 'tests', 'test_data', 'google_forms');
 
 /** The halo's outer ring, as the browser computes `--focus-halo`. */
-const HALO = 'rgba(54, 130, 111, 0.35)';
+const HALO = 'rgba(119, 116, 116, 0.35)';
 
 async function edges(panel: Locator): Promise<{ left: number; right: number }> {
   await expect(panel).toBeVisible();

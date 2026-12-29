@@ -122,6 +122,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
             class="btn btn--compact"
             :class="option.zoom === zoom ? 'btn--primary' : 'btn--secondary'"
             :aria-pressed="option.zoom === zoom"
+            :data-words="option.label"
             :data-testid="`library-map-zoom-${option.label.replace('%', '')}`"
             @click="zoom = option.zoom"
           >

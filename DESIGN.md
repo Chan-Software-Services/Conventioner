@@ -22,6 +22,9 @@ colors:
   mm-green-tint: "#dfebe8"
   mm-red: "#c0392b" # white text on it: 5.44
   mm-blue: "#1a6f8b" # white text on it: 5.69
+  mm-grey: "#777474"
+  mm-grey-hover: "#6d6b6b"
+  mm-grey-pressed: "#656363"
   mm-chart-yellow: "#bd8619" # on white: 3.19
   mm-fill-third: "#e3eeeb" # --mm-black on it: 13.10
   mm-fill-two-thirds: "#bfd7d1" # 10.26
@@ -29,12 +32,8 @@ colors:
   mm-fill-full: "#68a193" # 5.26
   mm-green-hover: "#327866" # --mm-green and 8% black; white text on it: 5.23
   mm-green-pressed: "#2e6f5e" # 15% black; white text on it: 5.91
-  mm-red-hover: "#b13428" # --mm-red and 8% black; white text on it: 6.19
-  mm-red-pressed: "#a33025" # 15% black; white text on it: 6.98
   mm-white-hover: "#f6f6f6" # white and 4% --mm-black; --mm-black on it: 14.38
   mm-white-pressed: "#eeeded" # 8%; --mm-black on it: 13.30
-  mm-chip-positive-hover: "#d7e6e2" # --mm-chip-positive and 5% --mm-green
-  mm-chip-positive-pressed: "#cee1dc" # 10%
   mm-yellow-hover: "#d29926" # --mm-yellow and 8% black; --mm-black on it: 6.16
   mm-beige-hover: "#d6d4cf" # --mm-beige and 8% black; --mm-black on it: 10.49
   mm-chip-positive: "{colors.mm-green-tint}" # rgba(54, 130, 111, 0.16) over white
@@ -74,6 +73,29 @@ colors:
   layout-zone-fill: "#efedea" # --mm-black on it: 13.30
   layout-zone-hatch: "#c9c5bf" # --mm-black on it: 9.05
   layout-zone-edge: "#817d78" # on the floor: 3.66; on white: 4.09
+  mark: "{colors.mm-grey}"
+  on-fill: "{colors.mm-beige}"
+  on-fill-hover: "{colors.mm-beige-hover}"
+  on-fill-pressed: "#c6c4bf"
+  brand-fill: "{colors.mm-green}"
+  brand-fill-hover: "{colors.mm-green-hover}"
+  brand-fill-pressed: "{colors.mm-green-pressed}"
+  brand-ink: "{colors.mm-white}"
+  brand-edge: "transparent"
+  brand-line: "{colors.mm-green}"
+  brand-words: "{colors.mm-green}"
+  brand-sign: "{colors.mm-green}"
+  brand-focus: "{colors.focus-border-on-fill}"
+  bar-fill: "{colors.mm-black}"
+  bar-edge: "transparent"
+  bar-ink: "{colors.mm-white}"
+  bar-ink-quiet: "{colors.mm-text-muted-on-dark}"
+  bar-ink-hover: "{colors.mm-text-hover-on-dark}"
+  bar-shade: "{colors.edge-shade-on-dark}"
+  bar-sign: "{colors.mm-green}"
+  look-ground: "{colors.mm-white}"
+  look-ground-line: "{colors.mm-border}"
+  look-ground-quiet: "{colors.mm-text-muted}"
   mm-border: "rgba(39, 35, 35, 0.25)"
   mm-scrim: "rgba(0, 0, 0, 0.5)"
   mm-scrim-soft: "rgba(0, 0, 0, 0.4)"
@@ -81,7 +103,7 @@ colors:
   hover-grey: "rgba(192, 192, 192, 0.486)"
   edge-shade: "rgba(39, 35, 35, 0.12)"
   edge-shade-on-dark: "rgba(255, 255, 255, 0.25)"
-  focus-border: "{colors.mm-green}"
+  focus-border: "{colors.mark}"
   focus-border-on-fill: "#07231c"
   color-background: "{colors.mm-white}"
   color-text: "#2c3e50" # 10.35 on white
@@ -216,22 +238,22 @@ components:
     padding: "0 var(--space-3)"
     height: "{spacing.control-height-compact}"
   btn-primary:
-    backgroundColor: "{colors.mm-green}"
-    textColor: "white"
+    backgroundColor: "{colors.brand-fill}"
+    textColor: "{colors.brand-ink}"
     typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-primary-hover:
-    backgroundColor: "{colors.mm-green-hover}"
-    textColor: "white"
+    backgroundColor: "{colors.brand-fill-hover}"
+    textColor: "{colors.brand-ink}"
     typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-primary-pressed:
-    backgroundColor: "{colors.mm-green-pressed}"
-    textColor: "white"
+    backgroundColor: "{colors.brand-fill-pressed}"
+    textColor: "{colors.brand-ink}"
     typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
@@ -258,21 +280,21 @@ components:
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-destructive:
-    backgroundColor: "{colors.mm-red}"
+    backgroundColor: "{colors.mm-grey}"
     textColor: "white"
     typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-destructive-hover:
-    backgroundColor: "{colors.mm-red-hover}"
+    backgroundColor: "{colors.mm-grey-hover}"
     textColor: "white"
     typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-destructive-pressed:
-    backgroundColor: "{colors.mm-red-pressed}"
+    backgroundColor: "{colors.mm-grey-pressed}"
     textColor: "white"
     typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
@@ -280,42 +302,42 @@ components:
     height: "{spacing.control-height}"
   btn-row-destructive:
     backgroundColor: "white"
-    textColor: "{colors.mm-red}"
+    textColor: "{colors.mm-black}"
     typography: "{typography.text-sm}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-row-destructive-hover:
     backgroundColor: "{colors.mm-white-hover}"
-    textColor: "{colors.mm-red}"
+    textColor: "{colors.mm-black}"
     typography: "{typography.text-sm}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-row-destructive-pressed:
     backgroundColor: "{colors.mm-white-pressed}"
-    textColor: "{colors.mm-red}"
+    textColor: "{colors.mm-black}"
     typography: "{typography.text-sm}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-on:
-    backgroundColor: "{colors.mm-chip-positive}"
-    textColor: "{colors.mm-text-green}"
+    backgroundColor: "{colors.on-fill}"
+    textColor: "{colors.mm-black}"
     typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-on-hover:
-    backgroundColor: "{colors.mm-chip-positive-hover}"
-    textColor: "{colors.mm-text-green}"
+    backgroundColor: "{colors.on-fill-hover}"
+    textColor: "{colors.mm-black}"
     typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
   btn-on-pressed:
-    backgroundColor: "{colors.mm-chip-positive-pressed}"
-    textColor: "{colors.mm-text-green}"
+    backgroundColor: "{colors.on-fill-pressed}"
+    textColor: "{colors.mm-black}"
     typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
@@ -324,6 +346,13 @@ components:
     backgroundColor: "{colors.mm-beige}"
     textColor: "{colors.mm-text-muted-on-beige}"
     typography: "{typography.text-sm}"
+    rounded: "{rounded.radius-control}"
+    padding: "0 var(--space-4)"
+    height: "{spacing.control-height}"
+  btn-on-disabled:
+    backgroundColor: "{colors.mm-beige}"
+    textColor: "{colors.mm-text-muted-on-beige}"
+    typography: "{typography.text-sm-strong}"
     rounded: "{rounded.radius-control}"
     padding: "0 var(--space-4)"
     height: "{spacing.control-height}"
@@ -517,7 +546,7 @@ components:
 ## Overview
 
 Conventioner runs a vendor market from applications to the door: organizers work at a desk in dense lists, tables and plans, and vendors use a phone at the door.
-The look is quiet and legible: white cards on a white page, one brand green, Outfit for all but headings, and every text colour held to WCAG AA on the ground it sits on.
+The look is quiet and legible: white cards on a white page, one brand green for what acts, one grey for what is marked, Outfit for all but headings, and every text colour held to WCAG AA on the ground it sits on.
 This file is the contract to read first: `front-end/src/assets/base.css` and `front-end/src/assets/primitives.css` are the source of every value in it, and [the design language](docs/design-system.md) is the long statement of each decision and why.
 Write the token, never its value: `var(--mm-green)` in a component, never the hex it stands for.
 A token's name here is its CSS custom property without the `--`, and a component's name stands for the selectors listed beside it under Components.
@@ -528,6 +557,7 @@ After changing either file, run `npm run design-md` in `front-end/` and commit t
 
 A colour token's name says its role: `--mm-text-*`, `--mm-black` and `--color-text` are ink, held to WCAG AA on each ground they are set on.
 Ink on a dark ground is its own family (`--mm-text-muted-on-dark`), and ink on beige or on a tint is its own token (`--mm-text-muted-on-beige`, `--mm-text-yellow-on-tint`): a colour is AA only on the ground it was measured on.
+A colour is asked for by its role: `--brand-fill` and the other `--brand-*` tokens for a fill that acts or a sign of where you are, `--mark` for what is ticked, chosen, on, hovered or focused, and `--mm-green` for a good status, a success or a figure.
 Hover and pressed are fills of their own, a step darker each (`--mm-green-hover`, `--mm-green-pressed`), never an opacity.
 `--mm-border`, `--mm-border-soft` and `--edge-shade` are lines and shades, and carry no text.
 Where a colour's note gives a figure on a ground, that is its contrast there, from `base.css`; `front-end/src/__tests__/contrast.test.ts` holds every pair, and the lint's own contrast check reads colours without their alpha.
@@ -588,13 +618,14 @@ Each entry below is one under `components` in the tokens: its selectors, then th
 ### Buttons
 
 `.btn` and one intent: `.btn--primary`, `.btn--secondary` or `.btn--destructive`, and `.btn--compact` in a toolbar.
-A row's destructive action is `.btn--secondary.btn--destructive`, red ink on the secondary button, which asks before it acts.
-A toggle that is on is a `.btn` with `aria-pressed="true"`, tinted rather than filled.
-There is one disabled look for every intent.
+A row's destructive action is `.btn--secondary.btn--destructive`, drawn as the plain secondary button, which asks before it acts; the filled `.btn--destructive` is grey with white words.
+A toggle that is on is a `.btn` with `aria-pressed="true"`: a beige ground, a grey edge and black bold words.
+A toggle carries its own words again in `data-words`, held open unseen at both weights, so it stays as wide on as off.
+There is one disabled look for every intent, in which a toggle that is on keeps its grey edge and bold words.
 
 - **`btn`** (`.btn`): `display: inline-flex`, `align-items: center`, `justify-content: center`, `gap: var(--space-2)`, `border: 1px solid transparent`, `font-family: inherit`, `font-weight: 400`, `line-height: normal`, `white-space: nowrap`, `cursor: pointer`, `transition: background-color 0.15s ease-in-out`.
 - **`btn-compact`** (`.btn`, `.btn--compact`).
-- **`btn-primary`** (`.btn`, `.btn--primary`): `--focus-border: var(--focus-border-on-fill)`.
+- **`btn-primary`** (`.btn`, `.btn--primary`): `--focus-border: var(--brand-focus)`, `border-color: var(--brand-edge)`.
 - **`btn-primary-hover`** (`.btn`, `.btn--primary`, `.btn--primary:hover:not(:disabled)`).
 - **`btn-primary-pressed`** (`.btn`, `.btn--primary`, `.btn--primary:active:not(:disabled)`).
 - **`btn-secondary`** (`.btn`, `.btn--secondary`): `border-color: var(--mm-border)`.
@@ -603,13 +634,14 @@ There is one disabled look for every intent.
 - **`btn-destructive`** (`.btn`, `.btn--destructive`): `--focus-border: var(--focus-border-on-fill)`.
 - **`btn-destructive-hover`** (`.btn`, `.btn--destructive`, `.btn--destructive:hover:not(:disabled)`).
 - **`btn-destructive-pressed`** (`.btn`, `.btn--destructive`, `.btn--destructive:active:not(:disabled)`).
-- **`btn-row-destructive`** (`.btn`, `.btn--secondary`, `.btn--destructive`, `.btn--secondary.btn--destructive`): `--focus-border: var(--mm-green)`, `border-color: var(--mm-border)`, `font-weight: 400`.
+- **`btn-row-destructive`** (`.btn`, `.btn--secondary`, `.btn--destructive`, `.btn--secondary.btn--destructive`): `--focus-border: var(--mark)`, `border-color: var(--mm-border)`, `font-weight: 400`.
 - **`btn-row-destructive-hover`** (`.btn`, `.btn--secondary`, `.btn--destructive`, `.btn--secondary.btn--destructive`, `.btn--secondary.btn--destructive:hover:not(:disabled)`).
 - **`btn-row-destructive-pressed`** (`.btn`, `.btn--secondary`, `.btn--destructive`, `.btn--secondary.btn--destructive`, `.btn--secondary.btn--destructive:active:not(:disabled)`).
-- **`btn-on`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`): `--focus-border: var(--focus-border-on-fill)`, `border-color: var(--mm-green)`.
+- **`btn-on`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`): `--focus-border: var(--focus-border-on-fill)`, `border-color: var(--mark)`.
 - **`btn-on-hover`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`, `.btn[aria-pressed='true']:hover:not(:disabled)`).
 - **`btn-on-pressed`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`, `.btn[aria-pressed='true']:active:not(:disabled)`).
 - **`btn-disabled`** (`.btn`, `.btn:disabled`): `border-color: var(--mm-border)`, `font-weight: 400`, `cursor: not-allowed`.
+- **`btn-on-disabled`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`, `.btn:disabled`, `.btn[aria-pressed='true']:disabled`): `border-color: var(--mark)`.
 
 ### Fields
 
@@ -680,12 +712,12 @@ There is one disabled look for every intent.
 ### Choice cards
 
 `.choice-card` is one of a few ways of doing something, with its label and a line of help.
-`.chosen` marks the chosen card, and `.disabled` freezes them all: the chosen one keeps its white ground, a green ring and a bold label, and the others go beige.
+`.chosen` marks the chosen card, and `.disabled` freezes them all: the chosen one keeps its white ground, a grey ring and a bold label, and the others go beige.
 
 - **`choice-card`** (`.choice-card`): `display: flex`, `flex-direction: row`, `align-items: flex-start`, `gap: var(--space-2)`, `border: 1px solid var(--mm-border)`, `cursor: pointer`, `text-align: left`.
-- **`choice-card-chosen`** (`.choice-card`, `.choice-card.chosen`): `border-color: var(--mm-green)`.
+- **`choice-card-chosen`** (`.choice-card`, `.choice-card.chosen`): `border-color: var(--mark)`.
 - **`choice-card-frozen`** (`.choice-card`, `.choice-card.disabled`): `cursor: not-allowed`.
-- **`choice-card-frozen-chosen`** (`.choice-card`, `.choice-card.disabled`, `.choice-card.chosen`, `.choice-card.disabled.chosen`): `outline: 1px solid var(--mm-green)`, `outline-offset: -2px`.
+- **`choice-card-frozen-chosen`** (`.choice-card`, `.choice-card.disabled`, `.choice-card.chosen`, `.choice-card.disabled.chosen`): `outline: 1px solid var(--mark)`, `outline-offset: -2px`.
 - **`choice-card-input`** (`.choice-card input`): `margin-top: var(--space-hairline)`, `flex: 0 0 auto`.
 - **`choice-card-text`** (`.choice-card-text`): `display: flex`, `flex-direction: column`, `gap: var(--space-hairline)`.
 - **`choice-card-label`** (`.choice-card-label`).
@@ -695,9 +727,9 @@ There is one disabled look for every intent.
 
 ### Focus
 
-A button shows a green outline inside its edge on `:focus-visible`, `--focus-border`, or `--focus-border-on-fill` on a fill of its own green or red.
+A button shows a grey outline inside its edge on `:focus-visible`, `--focus-border`, or the deep `--focus-border-on-fill` on a fill of its own colour or while it is on.
 `.add-row`, `.drag-handle` and the step header's `.step-button` wear the same outline.
-A link or any other stop shows the soft `--focus-halo`, and `--focus-halo-on-dark` on the dark bar.
+A link or any other stop shows the soft `--focus-halo`, and a tab of the dark bar `--bar-halo-inset`, inside its edge.
 A field shows no focus at all, only its caret: that was decided knowing a keyboard user loses the ring too, so do not add one.
 
 - **`btn-focus`** (`.btn`, `.btn:focus-visible` with `.add-row:focus-visible`, `.drag-handle:focus-visible`, `.step-button:focus-visible`, `button:focus-visible`, `[role='button']:focus-visible`): `outline: var(--focus-border-width) solid var(--focus-border)`, `outline-offset: var(--focus-border-offset)`.
@@ -708,18 +740,26 @@ A field shows no focus at all, only its caret: that was decided knowing a keyboa
 
 | Token | Value |
 | --- | --- |
+| `--bar-hover-underline` | `none` |
+| `--bar-halo-inset` | `var(--focus-halo-on-dark-inset)` |
 | `--font-ui` | `Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif` |
 | `--font-display` | `'Merge One', sans-serif` |
 | `--font-code` | `monospace` |
 | `--scroll-box-overflow` | `auto hidden` |
 | `--focus-border-offset` | `calc(-1 * var(--focus-border-width))` |
-| `--focus-halo` | `0 0 0 2px white, 0 0 0 5px rgba(54, 130, 111, 0.35)` |
-| `--focus-halo-inset` | `inset 0 0 0 2px white, inset 0 0 0 5px rgba(54, 130, 111, 0.35)` |
+| `--focus-halo` | `0 0 0 2px white, 0 0 0 5px rgba(119, 116, 116, 0.35)` |
+| `--focus-halo-inset` | `inset 0 0 0 2px white, inset 0 0 0 5px rgba(119, 116, 116, 0.35)` |
 | `--focus-halo-on-dark` | `0 0 0 3px rgba(255, 255, 255, 0.35)` |
 | `--focus-halo-on-dark-inset` | `inset 0 0 0 3px rgba(255, 255, 255, 0.35)` |
 
 ### Rules no entry ends on
 
+- `.btn[data-words]`: `display: inline-block`.
+- `.btn[data-words]::before, .btn[data-words]::after`: `content: attr(data-words)`, `display: block`, `height: 0`, `overflow: hidden`, `visibility: hidden`.
+- `.btn[data-words]::before`: `font-weight: 600`.
+- `.btn[data-words]::after`: `font-weight: 400`.
+- `.btn[data-words*='×']::before, .btn[data-words*='×']::after`: `padding-inline-end: var(--space-2)`.
+- `.btn[data-words] > [aria-hidden='true']`: `display: inline-block`, `margin-inline-start: var(--space-2)`.
 - `.chip`: `display: inline-flex`, `align-items: center`, `gap: var(--space-1)`, `padding: var(--space-hairline) var(--space-2)`, `border-radius: var(--radius-pill)`, `font-size: var(--text-xs)`, `font-weight: 400`, `line-height: 1.5`, `white-space: nowrap`.
 - `.data-table :is(th, td)`: `padding: var(--space-2) var(--space-3)`, `text-align: left`, `vertical-align: middle`.
 - `:where(:focus-visible:not(input, textarea, select, [tabindex='-1'], .btn, button, [role='button']))`: `outline: none`, `box-shadow: var(--focus-halo)`.

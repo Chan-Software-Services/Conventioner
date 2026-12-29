@@ -8,7 +8,6 @@ const props = defineProps<{
   items: readonly {
     id: string;
     label: string;
-    destructive?: boolean;
     checked?: boolean;
     disabled?: boolean;
   }[];
@@ -148,10 +147,7 @@ const menuId = `${props.testid}-${useId()}-menu`;
         :aria-disabled="item.disabled || undefined"
         tabindex="-1"
         class="row-menu-item"
-        :class="{
-          'row-menu-item--destructive': item.destructive,
-          'row-menu-item--tick': item.checked !== undefined,
-        }"
+        :class="{ 'row-menu-item--tick': item.checked !== undefined }"
         :data-testid="`${testid}-${item.id}`"
         @click="choose(item)"
       >
@@ -249,10 +245,6 @@ const menuId = `${props.testid}-${useId()}-menu`;
   background: var(--mm-beige);
 }
 
-.row-menu-item--destructive {
-  color: var(--mm-red);
-}
-
 .row-menu-list--above {
   top: auto;
   bottom: calc(100% + var(--space-1));
@@ -299,8 +291,8 @@ const menuId = `${props.testid}-${useId()}-menu`;
 }
 
 .row-menu-tick--on {
-  border-color: var(--mm-green);
-  background: var(--mm-green);
+  border-color: var(--mark);
+  background: var(--mark);
 }
 
 .row-menu-item[aria-disabled='true'] .row-menu-tick {

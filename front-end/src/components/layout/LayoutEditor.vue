@@ -1973,6 +1973,7 @@ defineExpose({
         class="btn btn--secondary btn--compact layout-tool"
         data-tool="select"
         data-testid="layout-tool-select"
+        data-words="SelectV"
         :aria-pressed="tool === 'select'"
         :tabindex="effectiveStop === 'select' ? 0 : -1"
         @click="tool = 'select'"
@@ -1986,6 +1987,7 @@ defineExpose({
         class="btn btn--secondary btn--compact layout-tool"
         data-tool="add"
         data-testid="layout-tool-add"
+        data-words="Add tableT"
         :aria-pressed="tool === 'add'"
         :disabled="settled"
         :tabindex="effectiveStop === 'add' ? 0 : -1"
@@ -2000,6 +2002,7 @@ defineExpose({
         class="btn btn--secondary btn--compact layout-tool"
         data-tool="row"
         data-testid="layout-tool-row"
+        data-words="Row of tablesW"
         :aria-pressed="tool === 'row'"
         :disabled="settled"
         :tabindex="effectiveStop === 'row' ? 0 : -1"
@@ -2014,6 +2017,7 @@ defineExpose({
         class="btn btn--secondary btn--compact layout-tool"
         data-tool="fill"
         data-testid="layout-tool-fill"
+        data-words="Fill an areaA"
         :aria-pressed="tool === 'fill'"
         :disabled="settled"
         :tabindex="effectiveStop === 'fill' ? 0 : -1"
@@ -2028,6 +2032,7 @@ defineExpose({
         class="btn btn--secondary btn--compact layout-tool"
         data-tool="zone"
         data-testid="layout-tool-zone"
+        data-words="No-table zoneZ"
         :aria-pressed="tool === 'zone'"
         :tabindex="effectiveStop === 'zone' ? 0 : -1"
         @click="tool = 'zone'"
@@ -2421,8 +2426,9 @@ defineExpose({
   flex: 1;
 }
 
-.layout-tool {
-  gap: var(--space-2);
+.layout-tool[data-words]::before,
+.layout-tool[data-words]::after {
+  padding-inline-end: var(--space-2);
 }
 
 .layout-tool__key {
@@ -2431,26 +2437,7 @@ defineExpose({
   color: var(--mm-text-muted);
 }
 
-.layout-tool[aria-pressed='true'] {
-  background: var(--mm-green);
-  border-color: var(--mm-green);
-  color: var(--mm-white);
-}
-
-.layout-tool[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--mm-green-hover);
-  border-color: var(--mm-green-hover);
-}
-
-.layout-tool[aria-pressed='true']:active:not(:disabled) {
-  background: var(--mm-green-pressed);
-  border-color: var(--mm-green-pressed);
-}
-
-.layout-tool[aria-pressed='true'] .layout-tool__key {
-  color: var(--mm-white);
-}
-
+.layout-tool[aria-pressed='true'] .layout-tool__key,
 .layout-tool:disabled .layout-tool__key {
   color: inherit;
 }

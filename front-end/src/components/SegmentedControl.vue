@@ -35,6 +35,7 @@ function press(id: string): void {
       type="button"
       class="btn btn--secondary btn--compact segmented__option"
       :aria-pressed="option.id === modelValue"
+      :data-words="option.label"
       :data-testid="`${testid}-${option.id}`"
       @click="press(option.id)"
     >
@@ -70,7 +71,7 @@ function press(id: string): void {
 }
 
 .segmented__option:has(+ [aria-pressed='true']) {
-  border-inline-end-color: var(--mm-green);
+  border-inline-end-color: var(--mark);
 }
 
 @media (width <= 640px) {

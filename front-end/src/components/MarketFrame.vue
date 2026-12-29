@@ -8,6 +8,7 @@ import MarketBar from '@/components/MarketBar.vue';
 import MarketPages from '@/components/MarketPages.vue';
 import PhaseRail from '@/components/PhaseRail.vue';
 import { useMarketStore } from '@/stores/market';
+import { marketShown } from '@/utils/currentPlace';
 import { fitsAPhone } from '@/utils/fitsAPhone';
 import { tabNote } from '@/utils/marketGuide';
 import { MARKET_PAGES, pageOfRoute, tabOf, type MarketPage } from '@/utils/marketPage';
@@ -37,6 +38,25 @@ const readOnlyNote = computed(() =>
 );
 
 const onAPhoneLayout = computed(() => fitsAPhone(route));
+
+const thisFrame = Symbol('market frame');
+const marketHere = computed(() => {
+  const id = route.params.marketId;
+  return typeof id === 'string' ? id : null;
+});
+const nameHere = computed(() =>
+  props.market?.id === marketHere.value ? (props.market?.name ?? null) : null,
+);
+const readHasEnded = computed(
+  () => !props.market && (status.value === 'missing' || status.value === 'failed'),
+);
+watch(
+  [marketHere, nameHere, readHasEnded],
+  ([marketId, name, ended]) =>
+    marketShown(thisFrame, marketId === null || ended ? null : { marketId, name }),
+  { immediate: true },
+);
+onBeforeUnmount(() => marketShown(thisFrame, null));
 
 function retry(): void {
   void store.refresh();

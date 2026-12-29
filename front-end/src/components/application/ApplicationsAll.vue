@@ -920,15 +920,15 @@ async function decideSelection() {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--mm-green);
+  border: 1px solid var(--mark);
   border-radius: var(--radius-control);
-  background: var(--mm-chip-positive);
+  background: var(--on-fill);
 }
 
 .all-selected {
   margin-right: auto;
   font-size: var(--text-sm);
-  color: var(--mm-text-green);
+  color: var(--mm-black);
 }
 
 .all-result {
@@ -1008,7 +1008,7 @@ async function decideSelection() {
 }
 
 .all-row-button:hover {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
 }
 
 .all-who {

@@ -6,14 +6,16 @@ import type { Locator } from '@playwright/test';
 
 /**
  * The vendor whose details are open reads as selected (E38 follow-up to F01): its row takes the
- * design language's selected look, the on toggle's green tint inside a green border, where it once
- * drew a 2px black outline. A row focused by the keyboard draws the green focus border on its white
- * ground instead, so the two states never read alike.
+ * design language's selected look, the on toggle's beige ground inside a grey edge, its black words
+ * no bolder. A row focused by the keyboard draws the grey focus border on its white ground instead,
+ * so the two states never read alike.
  */
 
-/** As the browser computes `--mm-chip-positive`, `--mm-green`. */
-const SELECTED_GROUND = 'rgb(223, 235, 232)';
-const GREEN = 'rgb(54, 130, 111)';
+/** As the browser computes `--on-fill`, `--mark`, `--mm-black`, `--mm-text-muted-on-beige`. */
+const SELECTED_GROUND = 'rgb(233, 230, 225)';
+const GREY = 'rgb(119, 116, 116)';
+const BLACK = 'rgb(39, 35, 35)';
+const MUTED_ON_BEIGE = 'rgba(39, 35, 35, 0.7)';
 const WHITE = 'rgb(255, 255, 255)';
 const FOCUS_BORDER = 'solid 2px';
 
@@ -24,6 +26,8 @@ function lookOf(row: Locator) {
     return {
       ground: s.backgroundColor,
       border: s.borderTopColor,
+      words: s.color,
+      weight: s.fontWeight,
       outline: s.outlineStyle === 'none' ? 'none' : `${s.outlineStyle} ${s.outlineWidth}`,
     };
   });
@@ -33,7 +37,7 @@ for (const size of [
   { name: 'a desk', width: 1440, height: 900 },
   { name: 'a phone', width: 390, height: 844 },
 ]) {
-  test(`on ${size.name}, the open vendor's row reads as selected and a focused one draws the green border`, async ({
+  test(`on ${size.name}, the open vendor's row reads as selected and a focused one draws the grey border`, async ({
     authenticatedPage: page,
     request,
   }) => {
@@ -61,6 +65,7 @@ for (const size of [
     const focused = await lookOf(first);
     expect(focused.outline).toBe(FOCUS_BORDER);
     expect(focused.ground).toBe(WHITE);
+    await expect(first).toHaveCSS('outline-color', GREY);
 
     // Open it: the row behind the drawer is the selected one, and no other row is.
     await page.keyboard.press('Enter');
@@ -69,7 +74,13 @@ for (const size of [
     const open = await lookOf(first);
     expect(open.outline).toBe('none');
     expect(open.ground).toBe(SELECTED_GROUND);
-    expect(open.border).toBe(GREEN);
+    expect(open.border).toBe(GREY);
+    expect(open.words).toBe(BLACK);
+    expect(open.weight).toBe(focused.weight);
+    await expect(first.locator('[data-testid="vendor-identity-email"]')).toHaveCSS(
+      'color',
+      MUTED_ON_BEIGE,
+    );
     expect((await lookOf(rows.nth(1))).ground).toBe(WHITE);
 
     // Closed, focus comes back to the row, which is focused and no longer open.

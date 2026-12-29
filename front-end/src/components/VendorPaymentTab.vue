@@ -195,7 +195,7 @@ function onLineMenu(line: PaymentLine, id: string): void {
 
 const ENTRY_ITEMS = [
   { id: 'edit', label: 'Edit' },
-  { id: 'remove', label: 'Remove', destructive: true },
+  { id: 'remove', label: 'Remove' },
 ];
 
 function onEntryMenu(entry: Payment, id: string): void {

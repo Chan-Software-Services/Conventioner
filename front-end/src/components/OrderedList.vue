@@ -165,8 +165,8 @@ async function move(index: number, by: -1 | 1): Promise<void> {
 }
 
 .ordered-list__move:hover:not(:disabled) {
-  border-color: var(--mm-green);
-  color: var(--mm-green);
+  border-color: var(--mark);
+  color: var(--mark);
 }
 
 .ordered-list__move:disabled {

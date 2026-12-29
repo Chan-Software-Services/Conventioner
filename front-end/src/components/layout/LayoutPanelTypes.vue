@@ -142,7 +142,7 @@ async function remove(type: TableTypeObject) {
 
 const MENU = [
   { id: 'edit', label: 'Edit' },
-  { id: 'remove', label: 'Remove', destructive: true },
+  { id: 'remove', label: 'Remove' },
 ];
 
 function onMenu(type: TableTypeObject, item: string) {

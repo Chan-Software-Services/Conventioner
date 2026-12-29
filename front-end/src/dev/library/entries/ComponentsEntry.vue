@@ -130,7 +130,7 @@ const LINE_ITEMS = [
 ];
 const ENTRY_ITEMS = [
   { id: 'edit', label: 'Edit' },
-  { id: 'remove', label: 'Remove', destructive: true },
+  { id: 'remove', label: 'Remove' },
 ];
 const ACCOUNT_ITEMS = [{ id: 'sign-out', label: 'Sign out' }];
 const viewChoices = reactive({ shown: true, grey: true, faded: true });
@@ -694,13 +694,13 @@ const invitee = people[1]!.email;
         </p>
       </ScrollBox>
     </LibraryPanel>
-    <LibraryPanel label="On the dark ground, as the market bar's tabs">
+    <LibraryPanel label="On the bar's ground, as the market bar's tabs">
       <ScrollBox
         axis="x"
-        tone="dark"
-        class="library-scroll-across library-scroll-dark"
-        testid="library-scroll-dark"
-        label="Applicants, on the dark ground"
+        tone="bar"
+        class="library-scroll-across library-scroll-bar"
+        testid="library-scroll-bar"
+        label="Applicants, on the bar's ground"
       >
         <p class="library-scroll-line">
           <span v-for="applicant in scrolling" :key="applicant.id">{{ applicant.name }}</span>
@@ -960,9 +960,9 @@ const invitee = people[1]!.email;
   overflow: hidden;
 }
 
-.library-scroll-dark {
-  background: var(--mm-black);
-  color: var(--mm-text-muted-on-dark);
+.library-scroll-bar {
+  background: var(--bar-fill);
+  color: var(--bar-ink-quiet);
 }
 
 .library-scroll-rows {

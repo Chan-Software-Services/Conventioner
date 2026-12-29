@@ -193,7 +193,7 @@ const chips = computed(() => {
 
 .filter-chip:hover {
   background-color: var(--mm-white);
-  border-color: var(--mm-green);
+  border-color: var(--mark);
 }
 
 .filter-chip-close {

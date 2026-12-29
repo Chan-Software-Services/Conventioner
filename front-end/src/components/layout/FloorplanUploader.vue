@@ -299,7 +299,7 @@ onUnmounted(() => {
   width: 16px;
   height: 16px;
   border: 2px solid var(--mm-beige);
-  border-top-color: var(--mm-green);
+  border-top-color: var(--mark);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

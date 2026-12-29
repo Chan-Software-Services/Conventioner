@@ -4,10 +4,17 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import RowMenu from '@/components/RowMenu.vue';
 import ScrollBox from '@/components/ScrollBox.vue';
 import SignOutEverywhereDialog from '@/components/SignOutEverywhereDialog.vue';
+import IconBack from '@/components/icons/IconBack.vue';
 import IconCloseRound from '@/components/icons/IconCloseRound.vue';
 import IconExpandDown from '@/components/icons/IconExpandDown.vue';
 import IconMenu from '@/components/icons/IconMenu.vue';
-import { currentPlace, standsApart, vendorLinkFor, type AppPlace } from '@/utils/currentPlace';
+import {
+  currentPlace,
+  shownMarketFor,
+  standsApart,
+  vendorLinkFor,
+  type AppPlace,
+} from '@/utils/currentPlace';
 import { vendorPagePath } from '@/utils/market';
 import { signOut } from '@/utils/sessionEnded';
 import { siteAdmin } from '@/utils/siteAdmin';
@@ -41,6 +48,8 @@ const user = inject<Ref<string | null>>('user', ref(null));
 const here = computed(() => currentPlace(route));
 const places = computed(() => (siteAdmin.value ? [...PLACES, APPROVALS] : PLACES));
 const organizer = computed(() => (standsApart(route) ? null : user.value));
+
+const market = computed(() => shownMarketFor(route));
 
 const vendorLink = computed(() => {
   const link = vendorLinkFor(route);
@@ -93,7 +102,11 @@ function toggleSheet() {
   void nextTick(() => sheet.value?.querySelector('a')?.focus());
 }
 
-useInertBehind(sheetOpen, () => [scrim.value, sheet.value, menuButton.value]);
+useInertBehind(
+  sheetOpen,
+  () => [scrim.value, sheet.value, menuButton.value],
+  () => market.value,
+);
 useEscapeToClose(sheetOpen, closeSheet);
 useFocusGoesBack(() => sheetOpen.value);
 watch(() => route.fullPath, closeSheet);
@@ -123,7 +136,31 @@ onUnmounted(stopWatchingTheWindow);
   <div class="app-bar" data-testid="app-bar">
     <div class="app-bar-row">
       <template v-if="organizer">
-        <RouterLink to="/markets" class="app-bar-logo-link" aria-current-value="false">
+        <template v-if="market">
+          <RouterLink
+            to="/markets"
+            class="app-bar-back"
+            aria-label="Back to Markets"
+            data-testid="app-bar-back"
+          >
+            <IconBack class="app-bar-back-arrow" aria-hidden="true" />
+          </RouterLink>
+          <h1
+            v-if="market.name !== null"
+            class="app-bar-market"
+            data-testid="market-bar-title"
+            :title="market.name"
+          >
+            {{ market.name }}
+          </h1>
+          <span
+            v-else
+            class="app-bar-market-loading"
+            data-testid="market-bar-loading"
+            aria-hidden="true"
+          />
+        </template>
+        <RouterLink v-else to="/markets" class="app-bar-logo-link" aria-current-value="false">
           <img
             class="app-bar-logo"
             alt="Conventioner, Markets"
@@ -289,6 +326,30 @@ onUnmounted(stopWatchingTheWindow);
   opacity: 0.8;
 }
 
+.app-bar-back {
+  display: none;
+}
+
+.app-bar-market {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mm-black);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+}
+
+.app-bar-market-loading {
+  width: 12rem;
+  min-width: 0;
+  height: var(--text-lg);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--mm-text-muted) 20%, transparent);
+}
+
 .app-bar-links {
   display: flex;
   align-self: stretch;
@@ -317,7 +378,7 @@ onUnmounted(stopWatchingTheWindow);
 }
 
 .app-bar-link:hover {
-  color: var(--mm-green);
+  color: var(--brand-words);
 }
 
 .app-bar-link:focus-visible {
@@ -325,7 +386,7 @@ onUnmounted(stopWatchingTheWindow);
 }
 
 .app-bar-link[aria-current='page'] {
-  color: var(--mm-green);
+  color: var(--brand-words);
   font-weight: 600;
 }
 
@@ -336,7 +397,7 @@ onUnmounted(stopWatchingTheWindow);
   bottom: 0;
   left: 0;
   height: 2px;
-  background: var(--mm-green);
+  background: var(--brand-words);
 }
 
 .app-bar-vendor-link {
@@ -348,8 +409,12 @@ onUnmounted(stopWatchingTheWindow);
 }
 
 .app-bar .app-bar-account {
-  flex-shrink: 1;
-  min-width: 0;
+  --address-min: 120px;
+
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: calc(var(--address-min) + var(--space-1) + 16px + 2 * var(--space-2));
   max-width: 260px;
   margin-left: auto;
 }
@@ -420,7 +485,7 @@ a.app-bar-sheet-row:focus-visible {
 }
 
 .app-bar-sheet-row[aria-current='page'] {
-  color: var(--mm-green);
+  color: var(--brand-words);
   font-weight: 600;
 }
 
@@ -452,6 +517,32 @@ a.app-bar-sheet-row:focus-visible {
 
   .app-bar-logo-link:focus-visible {
     box-shadow: var(--focus-halo-inset);
+  }
+
+  .app-bar-back {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--target-min);
+    height: var(--target-min);
+    margin-left: calc(-1 * var(--space-4));
+    border-bottom: 1px solid transparent;
+    background-clip: padding-box;
+    color: var(--mm-black);
+  }
+
+  .app-bar-back:hover {
+    background-color: var(--mm-beige);
+  }
+
+  .app-bar-back:focus-visible {
+    box-shadow: var(--focus-halo-inset);
+  }
+
+  .app-bar-back-arrow {
+    width: 20px;
+    height: 20px;
   }
 
   .app-bar-menu-button {

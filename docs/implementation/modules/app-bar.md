@@ -10,9 +10,11 @@ describes:
   - front-end/src/__tests__/theAppBarsApprovalsLink.test.ts
   - front-end/src/__tests__/theAppBarsVendorLink.test.ts
   - front-end/src/__tests__/theBarsCurrentPlace.test.ts
+  - front-end/src/__tests__/theTopBarNamesTheMarket.test.ts
   - front-end/src/components/AppBar.vue
   - front-end/src/components/PageNotFound.vue
   - front-end/src/components/SignOutEverywhereDialog.vue
+  - front-end/src/components/icons/IconBack.vue
   - front-end/src/utils/currentPlace.ts
   - front-end/src/utils/sessionEnded.ts#endTheSessionOnTheServer
   - front-end/src/utils/sessionEnded.ts#forgetTheSession
@@ -27,7 +29,7 @@ describes:
 
 # The app bar
 
-[`AppBar`](../../../front-end/src/components/AppBar.vue) is the way between the organizer's places, always in sight and always the same.
+[`AppBar`](../../../front-end/src/components/AppBar.vue) is the way between the organizer's places, always in sight; in a market's workspace it says which market, too.
 `App.vue` renders it once, in its sticky `header`; the [market bar](market-frame.md), the black band beneath it on a market screen, is the market's own navigation and stays separate.
 The header is sticky, not fixed, so it keeps its place in the flow and no screen pads for it, and it is in reach at any scroll position (E17/F04/S01).
 It sticks only while the page is what scrolls, so the shell grows past the window rather than taking a viewport height ([layout](../../design-system.md#layout)), and no ancestor of the header may clip or scroll.
@@ -37,15 +39,17 @@ The routed view is wrapped in the app's one `main` landmark, on every route, apa
 
 **A fixed 44px white band with a thin line under it and no shadow.**
 `--banner-h` is `44px` at every window size, and everything sticky reads the token, so nothing measures the bar.
-Its `--space-4` of side padding lines the logo up with the market frame's card edge and the phone's gutter.
-On a phone a market screen pins 44 + 94 = 138px, inside the layout sweep's 150px limit.
+Its `--space-4` of side padding lines what stands first in it up with the market frame's card edge and the phone's gutter.
+On a phone a market screen pins this bar and the tabs under it, 44 + 44 = 88px, inside the layout sweep's 150px limit.
+
+**In a market's workspace the market's name stands where the logo does everywhere else** ([below](#the-markets-name)).
 
 **The whole logo, 26px tall, leads to Markets.**
 Signed in, it is a link named "Conventioner, Markets"; signed out, it is an image with no link.
 On Markets the link says nothing of being current, `aria-current-value="false"`, so a screen reader hears the current page once, on the place's own link.
 
 **Markets and Organizations are links in a `nav` named "Main", and Approvals a third for Conventioner's site admin alone.**
-Each is the band's full height; the current one is `--mm-green`, semibold, with a 2px underline over the band's line, and carries `aria-current="page"`.
+Each is the band's full height; the current one is `--brand-words`, semibold, with a 2px underline over the band's line, and carries `aria-current="page"`.
 Every link holds its heavier words' width open, so moving between the places never nudges the link beside it.
 A link's words take `line-height: normal`, the line box `main.css` gives a control, so they stand level with the account button's words.
 
@@ -53,9 +57,31 @@ A link's words take `line-height: normal`, the line box `main.css` gives a contr
 A new market screen needs nothing there; [`theBarsCurrentPlace.test.ts`](../../../front-end/src/__tests__/theBarsCurrentPlace.test.ts) reads it off the router's own routes.
 
 **The account menu is `RowMenu` with its `trigger` slot.**
-The button shows the address and a chevron, 32px tall and at most 260px wide; the address gives way first when the window is short of room, cut with an ellipsis, with its whole value as a `title` on the words.
+The button shows the address and a chevron, 32px tall and at most 260px wide; the address gives way first when the window is short of room, cut with an ellipsis, with its whole value as a `title` on the words, down to 120px beside a market's name, which is cut only after that.
 The words name the button, as [every control is named](../conventions/every-control-is-named.md#the-rules) asks, so `RowMenu`'s `label` then names the open menu alone.
 It holds Connected apps, first, which opens [`ConnectedAppsView`](../../../front-end/src/views/ConnectedAppsView.vue) ([the page](../../business/flows/connecting-an-app.md#q6-the-connected-apps-page)), then Change password, Sign out and [Sign out everywhere](#sign-out-everywhere).
+
+## The market's name
+
+**On every screen in the market frame the bar shows the market's name in the logo's place, the page's one `h1`** (`market-bar-title`; the door code's full screen, a dialog over the page, has its own), in Merge One at `--text-lg`, on one line, its whole value as a `title`.
+A market's own screens are where a person works longest, so the bar's best place says which market they are in, and the bar under it is left to the tabs.
+
+**At a desk the name stands before Markets and Organizations, with no arrow**: Markets is the way back to the list.
+When the row is short the account's address gives way first, to 120px, then the name, with an ellipsis; a link is never cut.
+`the-app-bar.spec.ts` holds that with a 60-character name at 1280, 1000 and 641.
+
+**On a phone an arrow stands before the name, a link named "Back to Markets"** (`app-bar-back`), since Markets is behind the menu button there.
+Its target is 44px square from the window's edge, and the arrow's own line ([`IconBack`](../../../front-end/src/components/icons/IconBack.vue)) starts on the 16px gutter, where the logo starts elsewhere.
+A long name gives way between the arrow and the menu button and pushes neither out, at 390 and at 320.
+The arrow and the Markets link both go through the router, so [unsaved work asks](../conventions/unsaved-work-asks-before-it-is-dropped.md) as it does for any link.
+
+**The frame tells the bar its market; the bar never imports the market store**, which would put the store in the code every page loads first.
+[`MarketFrame`](../../../front-end/src/components/MarketFrame.vue) calls `marketShown` in [`currentPlace.ts`](../../../front-end/src/utils/currentPlace.ts) with a symbol of its own, the route's market id and the name, or no name while the market is read, and the bar draws what `shownMarketFor` answers for the route it is on.
+A frame takes back only what it told, since the next screen's frame mounts before the last one unmounts: were it one shared value, the leaving frame would clear the name the arriving one had just given.
+
+**While the market is read a muted block holds the name's place** (`market-bar-loading`), the arrow before it on a phone.
+A market that is missing or failed to load has the logo, and so has every page outside the frame, a market's [vendor pages](#who-sees-what) included.
+[`theTopBarNamesTheMarket.test.ts`](../../../front-end/src/__tests__/theTopBarNamesTheMarket.test.ts) holds each of those over the frame and the bar mounted together.
 
 ## Who sees what
 
@@ -118,7 +144,7 @@ It keeps a transparent 1px bottom border and clips its background to its padding
 **The button opens a sheet hanging from the bar**, the window's width, white with `--shadow-card`, over a `--mm-scrim` (`rgba(0, 0, 0, 0.5)`) scrim that fills the window below the bar.
 The scrim and the sheet start under the bar, so the button that closes the sheet stays in sight and in reach.
 It holds the same things as the desk's bar, in 44px rows: Markets and Organizations in a `nav` named "Main", a line, the address in `--mm-text-muted`, then Connected apps, Change password, Sign out and Sign out everywhere.
-The current row is `--mm-green`, semibold, and carries `aria-current="page"`; a row's words stand on the logo's left edge, at 16px.
+The current row is `--brand-words`, semibold, and carries `aria-current="page"`; a row's words stand on the 16px gutter, under the logo's left edge or the arrow's.
 Each row is filled white and the sheet's whole width, as a menu's item is, so the whole row is the target and its focus mark runs its width.
 A long address wraps whole, since a `title` is no use to a thumb, and the row grows with it.
 The address's row is not a control, so it keeps its white ground under the pointer.
@@ -126,7 +152,9 @@ Taller than the window, the sheet scrolls within itself, in a [`ScrollBox`](../.
 Its height is capped at `100dvh` less the bar's, since a phone's browser bar would otherwise cover its last row.
 
 **It behaves as a modal, without being a dialog.**
-It is a list of places and not a form in a window, so it is not an `AppDialog`, but it keeps a modal's contract ([dialogs](../conventions/dialogs.md)): `useInertBehind` holds the page out, the logo with it, with the sheet, the scrim and the menu button as its parts, since the button is how it closes, and holds the page's scroll while the sheet is open; focus moves to its first row on opening; Escape, a press on the scrim and the button close it and return focus to the button (`useEscapeToClose`, `useFocusGoesBack`).
+It is a list of places and not a form in a window, so it is not an `AppDialog`, but it keeps a modal's contract ([dialogs](../conventions/dialogs.md)): `useInertBehind` holds the page out, the logo or the arrow and the market's name with it, with the sheet, the scrim and the menu button as its parts, since the button is how it closes, and holds the page's scroll while the sheet is open.
+The bar redraws what stands at its left when a market lands or goes, so it names its market to `useInertBehind`, and a name or a logo that lands behind an open sheet is held out as well.
+Focus moves to its first row on opening; Escape, a press on the scrim and the button close it and return focus to the button (`useEscapeToClose`, `useFocusGoesBack`).
 Opening it focuses the menu button first, since a tap does not focus a button in every browser, and `useFocusGoesBack` gives focus back to what held it on opening.
 Choosing a row closes it, as does any route change, and a window that widens past the break, since the button is gone there and nothing would be left to close it with.
 [`modalsHoldThePageInert.test.ts`](../../../front-end/src/__tests__/modalsHoldThePageInert.test.ts) reads a full-window cover by its CSS and this scrim starts under the bar, so [`modal-inert.spec.ts`](../../../front-end/e2e/modal-inert.spec.ts) holds its wiring.
@@ -187,10 +215,11 @@ The cost is that a person can no longer pinch such a screen out to see all of it
 This is measured in Chromium's phone emulation only; Safari on an iPhone has not been tried.
 
 **The links that fill the band or the scrolling sheet wear `--focus-halo-inset`, since those edges would cut a halo off.**
-On a phone the logo's link is the band's height, a thumb's target, so it wears the inset halo too.
-The menu button and the sheet's Sign out and Sign out everywhere are buttons, so they draw the [green border](../../design-system.md), which lies inside the edge already.
+On a phone the logo's link and the arrow are the band's height, a thumb's target, so they wear the inset halo too.
+The menu button and the sheet's Sign out and Sign out everywhere are buttons, so they draw the [grey border](../../design-system.md), which lies inside the edge already.
 
 **The bar does not print**: `App.vue` hides its `header` under `@media print`.
+So a printed market screen names no market, but for the two made for paper, the door's roster and the door code's poster, which each [print the name themselves](attendance-and-door.md).
 
 **Tests drive it as a person does**: [`the-app-bar.spec.ts`](../../../front-end/e2e/the-app-bar.spec.ts) at 1280 and under a phone's own emulation (where signing in lands, and the shell probing no session on a public page, at 1280 alone, since neither follows the window), dragging a floored screen sideways with a synthesized gesture, since `window.scrollTo` moves the layout viewport and says nothing of a thumb; `helpers/screens.ts` walks the account menu, the sheet and Sign out everywhere's dialog, opened from each, through the layout, contrast, focus and accessibility sweeps.
 Its tests of signing out and of a sign-in ending, and where a signed-in visit to sign-in lands, take `pageSignedInByTheForm`, which walks the form; its other signed-in tests start signed in from the worker's saved sign-in, on a blank page ([E2E patterns](../testing/e2e-patterns.md)).

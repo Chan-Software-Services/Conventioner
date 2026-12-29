@@ -280,7 +280,7 @@ const indexOf = computed(() => {
 }
 
 .calendar-step:hover {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
 }
 
 .calendar-grid {
@@ -320,10 +320,11 @@ const indexOf = computed(() => {
 }
 
 .calendar-day.chosen {
-  --focus-border: var(--focus-border-on-fill);
-  background: var(--mm-green);
-  border-color: var(--mm-green);
-  color: var(--mm-white);
+  --focus-border: var(--brand-focus);
+  background: var(--brand-fill);
+  border-color: var(--brand-line);
+  color: var(--brand-ink);
+  font-weight: 600;
 }
 
 .dates-list {

@@ -1,0 +1,279 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import { createPinia, setActivePinia, type Pinia } from 'pinia';
+import { computed, defineComponent, h, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import router from '@/router';
+import AppBar from '@/components/AppBar.vue';
+import MarketFrame from '@/components/MarketFrame.vue';
+import { MarketPhase, type Market } from '@/assets/types/datatypes';
+import { useMarketStore } from '@/stores/market';
+import { api } from '@/utils/api';
+
+const ORGANIZER = 'organizer@example.com';
+const HARBOUR = { id: 'm1', name: 'Harbour Makers', phase: MarketPhase.Applications } as Market;
+const LANTERN = { id: 'm2', name: 'Lantern Night', phase: MarketPhase.Applications } as Market;
+
+const config = { headers: {} } as InternalAxiosRequestConfig;
+
+function answered(status: number): AxiosError {
+  const response = { data: {}, status, statusText: '', headers: {}, config } as AxiosResponse;
+  return new AxiosError('Request failed', 'ERR_BAD_RESPONSE', config, {}, response);
+}
+
+type Answer = Market | AxiosError | Promise<Market>;
+let answers: Record<string, Answer> = {};
+let pinia: Pinia;
+let wrapper: VueWrapper | null = null;
+const frames = ref<string[]>([]);
+const framesStayAnywhere = ref(false);
+
+const Workspace = defineComponent({
+  setup() {
+    const store = useMarketStore();
+    const route = useRoute();
+    const onAMarket = computed(() => framesStayAnywhere.value || Boolean(route.params.marketId));
+    return () => [
+      h(AppBar),
+      ...(onAMarket.value ? frames.value : []).map((key) =>
+        h(MarketFrame, { key, market: store.market }),
+      ),
+    ];
+  },
+});
+
+async function open(path: string, user: string | null = ORGANIZER): Promise<void> {
+  if (user) localStorage.setItem('user', JSON.stringify({ email: user }));
+  await router.push(path);
+  wrapper = mount(Workspace, {
+    global: {
+      plugins: [router, pinia],
+      provide: { user: ref(user) },
+      stubs: { MarketBar: true, PhaseRail: true, MarketPages: true },
+    },
+  });
+  await flushPromises();
+}
+
+async function read(id: string): Promise<void> {
+  void useMarketStore().open(id);
+  await flushPromises();
+}
+
+const part = (id: string) => wrapper!.find(`[data-testid="${id}"]`);
+
+function expectTheName(name: string) {
+  expect(part('market-bar-title').text()).toBe(name);
+  expect(part('app-bar-back').exists()).toBe(true);
+  expect(part('market-bar-loading').exists()).toBe(false);
+  expect(part('app-bar-logo').exists()).toBe(false);
+}
+
+function expectTheLogo() {
+  expect(part('app-bar-logo').exists()).toBe(true);
+  expect(part('market-bar-title').exists()).toBe(false);
+  expect(part('market-bar-loading').exists()).toBe(false);
+  expect(part('app-bar-back').exists()).toBe(false);
+}
+
+function expectTheRead() {
+  expect(part('market-bar-loading').exists()).toBe(true);
+  expect(part('app-bar-back').exists()).toBe(true);
+  expect(part('market-bar-title').exists()).toBe(false);
+  expect(part('app-bar-logo').exists()).toBe(false);
+}
+
+beforeEach(() => {
+  pinia = createPinia();
+  setActivePinia(pinia);
+  answers = { m1: HARBOUR, m2: LANTERN };
+  frames.value = ['first'];
+  framesStayAnywhere.value = false;
+  vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+    const id = /^\/markets\/([^/]+)$/.exec(url)?.[1];
+    if (!id) return { data: [] };
+    const answer = answers[id] ?? answered(404);
+    if (answer instanceof AxiosError) throw answer;
+    return { data: { market: await answer } };
+  });
+});
+
+afterEach(async () => {
+  wrapper?.unmount();
+  wrapper = null;
+  vi.restoreAllMocks();
+  localStorage.clear();
+  await router.push('/login');
+});
+
+describe("in a market's workspace", () => {
+  it("names the market in the page's one heading of its rank, whole in its title", async () => {
+    await open('/markets/m1/setup');
+    await read('m1');
+
+    expectTheName('Harbour Makers');
+    expect(wrapper!.findAll('h1')).toHaveLength(1);
+    expect(part('market-bar-title').element.tagName).toBe('H1');
+    expect(part('market-bar-title').attributes('title')).toBe('Harbour Makers');
+    expect(part('app-bar').element.contains(part('market-bar-title').element)).toBe(true);
+  });
+
+  it('puts a link named "Back to Markets" before the name', async () => {
+    await open('/markets/m1/setup');
+    await read('m1');
+
+    const back = part('app-bar-back');
+    expect(back.element.tagName).toBe('A');
+    expect(back.attributes('href')).toBe('/markets');
+    expect(back.attributes('aria-label')).toBe('Back to Markets');
+    expect(back.element.nextElementSibling).toBe(part('market-bar-title').element);
+  });
+
+  it('opens the Markets list from the arrow, with the logo back in the bar', async () => {
+    await open('/markets/m1/setup');
+    await read('m1');
+
+    await part('app-bar-back').trigger('click');
+
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/markets'), {
+      timeout: 10_000,
+    });
+    await flushPromises();
+    expectTheLogo();
+  });
+
+  it('holds the place of the name while the market is read', async () => {
+    answers.m1 = new Promise(() => {});
+    await open('/markets/m1/setup');
+    expectTheRead();
+
+    await read('m1');
+    expectTheRead();
+  });
+
+  it.each([
+    ['is missing', 404],
+    ['is not theirs', 403],
+    ['could not be read', 500],
+  ])('keeps the logo for a market that %s', async (_name, status) => {
+    answers.m1 = answered(status);
+    await open('/markets/m1/setup');
+    await read('m1');
+
+    expect(['missing', 'failed']).toContain(useMarketStore().status);
+    expectTheLogo();
+  });
+});
+
+describe('from one screen to the next', () => {
+  it('keeps the name while the next screen reads the same market again', async () => {
+    await open('/markets/m1/setup');
+    await read('m1');
+
+    answers.m1 = new Promise(() => {});
+    void useMarketStore().open('m1');
+    frames.value = ['second'];
+    await router.push('/markets/m1/stats');
+    expectTheName('Harbour Makers');
+    await flushPromises();
+
+    expect(useMarketStore().status).toBe('refreshing');
+    expectTheName('Harbour Makers');
+  });
+
+  it('keeps the name when the next frame is mounted before the last one goes', async () => {
+    await open('/markets/m1/setup');
+    await read('m1');
+
+    frames.value = ['first', 'second'];
+    await flushPromises();
+    frames.value = ['second'];
+    await flushPromises();
+
+    expectTheName('Harbour Makers');
+  });
+
+  it('never names the last market, nor shows the logo, on the way to another', async () => {
+    let land: (market: Market) => void = () => {};
+    answers.m2 = new Promise((done) => (land = done));
+    await open('/markets/m1/setup');
+    await read('m1');
+
+    await router.push('/markets/m2/setup');
+    expectTheRead();
+    await read('m2');
+    expectTheRead();
+
+    land(LANTERN);
+    await flushPromises();
+    expectTheName('Lantern Night');
+  });
+});
+
+describe('behind the sheet of links', () => {
+  it.each([
+    ['the name', () => HARBOUR, 'market-bar-title'],
+    ['the logo', () => answered(500), 'app-bar-logo'],
+  ])('holds %s out of reach when it lands with the sheet open', async (_part, answer, testid) => {
+    let land: () => void = () => {};
+    answers.m1 = new Promise((done, fail) => {
+      land = () => {
+        const landed = answer();
+        if (landed instanceof AxiosError) fail(landed);
+        else done(landed);
+      };
+    });
+    await open('/markets/m1/setup');
+    await read('m1');
+    await part('app-bar-menu-button').trigger('click');
+    await flushPromises();
+    expect(part('market-bar-loading').element.closest('[inert]')).not.toBeNull();
+
+    land();
+    await flushPromises();
+
+    expect(part(testid).element.closest('[inert]')).not.toBeNull();
+    expect(part('app-bar-menu-button').element.closest('[inert]')).toBeNull();
+  });
+});
+
+describe('everywhere else', () => {
+  it('has the logo once the address has left the market whose frame still stands', async () => {
+    await open('/markets/m1/setup');
+    await read('m1');
+    expectTheName('Harbour Makers');
+
+    framesStayAnywhere.value = true;
+    await router.push('/organizations');
+    await flushPromises();
+
+    expect(wrapper!.findComponent(MarketFrame).exists()).toBe(true);
+    expectTheLogo();
+  });
+
+  it.each(['/markets', '/organizations'])('has the logo on %s', async (path) => {
+    await open(path);
+    await read('m1');
+
+    expectTheLogo();
+  });
+
+  it("has the logo on a vendor's page, a signed-in organizer's too", async () => {
+    await open('/spring-market/vendor');
+
+    expectTheLogo();
+  });
+});
+
+describe('where the bar hears of the market', () => {
+  it.each(['components/AppBar.vue', 'utils/currentPlace.ts'])(
+    'is never the market store, which %s does not read',
+    (file) => {
+      expect(readFileSync(resolve(__dirname, '..', file), 'utf8')).not.toContain('stores/market');
+    },
+  );
+});

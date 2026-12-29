@@ -86,9 +86,9 @@ test.describe('The focus sweep', () => {
     </style>
     <button class="it">${words}</button>`;
   const DEEP = `outline-color: ${LOOKS.borderOnFill};`;
-  const GREEN_FILL = `background: ${LOOKS.border}; color: white; border: none;`;
+  const GREY_FILL = `background: ${LOOKS.border}; color: white; border: none;`;
 
-  test('a button that draws the green border on its edge passes', async ({ page }) => {
+  test('a button that draws the grey border on its edge passes', async ({ page }) => {
     await show(page, button('', ''));
     expect(await problemsOfTheFirstStop(page)).toEqual([]);
   });
@@ -109,7 +109,7 @@ test.describe('The focus sweep', () => {
   const drawnBorder = (attributes: string) =>
     `<rect x="2012" y="2012" width="1806" height="736" fill="none" data-focus-border ${attributes} />`;
 
-  test('a drawn button that draws the deep green border over its edge passes', async ({ page }) => {
+  test('a drawn button that draws the deep line over its edge passes', async ({ page }) => {
     await show(
       page,
       drawnButton(
@@ -127,11 +127,11 @@ test.describe('The focus sweep', () => {
   }) => {
     await show(page, drawnButton('').replace('g { outline: none; }', ''));
     expect(await problemsOfTheFirstStop(page)).toEqual([
-      'a drawn button drew no green border: no data-focus-border shape shows',
+      'a drawn button drew no focus border: no data-focus-border shape shows',
     ]);
   });
 
-  test("a drawn button's border in the drawing's units, or in the plain green, is caught", async ({
+  test("a drawn button's border in the drawing's units, or in the grey, is caught", async ({
     page,
   }) => {
     await show(page, drawnButton(drawnBorder(`stroke="${LOOKS.borderOnFill}" stroke-width="2"`)));
@@ -187,7 +187,7 @@ test.describe('The focus sweep', () => {
     await show(page, button('', `outline: none; box-shadow: 0 0 0 3px ${LOOKS.halo};`));
     expect(await problemsOfTheFirstStop(page)).toEqual([
       `a button wore the halo: box-shadow ${LOOKS.halo} 0px 0px 0px 3px`,
-      'a button drew no green border: outline none',
+      'a button drew no focus border: outline none',
     ]);
   });
 
@@ -198,25 +198,25 @@ test.describe('The focus sweep', () => {
     ]);
   });
 
-  test('a border the green fill hides is caught, and the deep green on it passes', async ({
+  test('a border the grey fill hides is caught, and the deep line on it passes', async ({
     page,
   }) => {
-    await show(page, button(GREEN_FILL, ''));
+    await show(page, button(GREY_FILL, ''));
     expect(await problemsOfTheFirstStop(page)).toEqual([
       `a button's border is ${LOOKS.border}, where ${LOOKS.borderOnFill} would show`,
     ]);
-    await show(page, button(GREEN_FILL, DEEP));
+    await show(page, button(GREY_FILL, DEEP));
     expect(await problemsOfTheFirstStop(page)).toEqual([]);
   });
 
-  test('a border the button’s own green border hides is caught', async ({ page }) => {
+  test('a border the button’s own grey border hides is caught', async ({ page }) => {
     await show(page, button(`border-color: ${LOOKS.border};`, ''));
     expect(await problemsOfTheFirstStop(page)).toEqual([
       `a button's border is ${LOOKS.border}, where ${LOOKS.borderOnFill} would show`,
     ]);
   });
 
-  test('the deep green where the plain green shows is caught', async ({ page }) => {
+  test('the deep line where the grey shows is caught', async ({ page }) => {
     await show(page, button('', DEEP));
     expect(await problemsOfTheFirstStop(page)).toEqual([
       `a button's border is ${LOOKS.borderOnFill}, where ${LOOKS.border} would show`,

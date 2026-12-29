@@ -312,9 +312,9 @@ const NOBODY: Record<string, string> = {
                 v-for="group in ANSWER_GROUPS"
                 :key="group.id"
                 type="button"
-                class="btn btn--compact"
-                :class="group.id === among ? 'btn--primary' : 'btn--secondary'"
+                class="btn btn--secondary btn--compact"
                 :aria-pressed="group.id === among"
+                :data-words="group.label"
                 :data-testid="`stats-among-${group.id}`"
                 @click="narrowTo(group.id)"
               >

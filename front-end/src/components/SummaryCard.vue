@@ -74,7 +74,7 @@ defineEmits<{ select: [] }>();
 }
 
 .summary-card--selectable:hover {
-  border-color: var(--mm-green);
+  border-color: var(--mark);
   box-shadow: var(--shadow-card);
 }
 

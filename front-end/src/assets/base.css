@@ -20,6 +20,9 @@
 
   --mm-red: #c0392b; /* white text on it: 5.44 */
   --mm-blue: #1a6f8b; /* white text on it: 5.69 */
+  --mm-grey: #777474;
+  --mm-grey-hover: #6d6b6b;
+  --mm-grey-pressed: #656363;
 
   --mm-chart-yellow: #bd8619; /* on white: 3.19 */
 
@@ -30,12 +33,8 @@
 
   --mm-green-hover: #327866; /* --mm-green and 8% black; white text on it: 5.23 */
   --mm-green-pressed: #2e6f5e; /* 15% black; white text on it: 5.91 */
-  --mm-red-hover: #b13428; /* --mm-red and 8% black; white text on it: 6.19 */
-  --mm-red-pressed: #a33025; /* 15% black; white text on it: 6.98 */
   --mm-white-hover: #f6f6f6; /* white and 4% --mm-black; --mm-black on it: 14.38 */
   --mm-white-pressed: #eeeded; /* 8%; --mm-black on it: 13.30 */
-  --mm-chip-positive-hover: #d7e6e2; /* --mm-chip-positive and 5% --mm-green */
-  --mm-chip-positive-pressed: #cee1dc; /* 10% */
   --mm-yellow-hover: #d29926; /* --mm-yellow and 8% black; --mm-black on it: 6.16 */
   --mm-beige-hover: #d6d4cf; /* --mm-beige and 8% black; --mm-black on it: 10.49 */
 
@@ -78,6 +77,35 @@
   --layout-zone-fill: #efedea; /* --mm-black on it: 13.30 */
   --layout-zone-hatch: #c9c5bf; /* --mm-black on it: 9.05 */
   --layout-zone-edge: #817d78; /* on the floor: 3.66; on white: 4.09 */
+
+  --mark: var(--mm-grey);
+  --on-fill: var(--mm-beige);
+  --on-fill-hover: var(--mm-beige-hover);
+  --on-fill-pressed: #c6c4bf;
+
+  --brand-fill: var(--mm-green);
+  --brand-fill-hover: var(--mm-green-hover);
+  --brand-fill-pressed: var(--mm-green-pressed);
+  --brand-ink: var(--mm-white);
+  --brand-edge: transparent;
+  --brand-line: var(--mm-green);
+  --brand-words: var(--mm-green);
+  --brand-sign: var(--mm-green);
+  --brand-focus: var(--focus-border-on-fill);
+
+  --bar-fill: var(--mm-black);
+  --bar-edge: transparent;
+  --bar-ink: var(--mm-white);
+  --bar-ink-quiet: var(--mm-text-muted-on-dark);
+  --bar-ink-hover: var(--mm-text-hover-on-dark);
+  --bar-hover-underline: none;
+  --bar-shade: var(--edge-shade-on-dark);
+  --bar-sign: var(--mm-green);
+  --bar-halo-inset: var(--focus-halo-on-dark-inset);
+
+  --look-ground: var(--mm-white);
+  --look-ground-line: var(--mm-border);
+  --look-ground-quiet: var(--mm-text-muted);
 
   --mm-border: rgba(39, 35, 35, 0.25);
   --mm-scrim: rgba(0, 0, 0, 0.5);
@@ -137,12 +165,12 @@
   --scroll-box-overflow: auto hidden;
 
   --focus-border-width: 2px;
-  --focus-border: var(--mm-green);
+  --focus-border: var(--mark);
   --focus-border-on-fill: #07231c;
   --focus-border-offset: calc(-1 * var(--focus-border-width));
 
-  --focus-halo: 0 0 0 2px white, 0 0 0 5px rgba(54, 130, 111, 0.35);
-  --focus-halo-inset: inset 0 0 0 2px white, inset 0 0 0 5px rgba(54, 130, 111, 0.35);
+  --focus-halo: 0 0 0 2px white, 0 0 0 5px rgba(119, 116, 116, 0.35);
+  --focus-halo-inset: inset 0 0 0 2px white, inset 0 0 0 5px rgba(119, 116, 116, 0.35);
   --focus-halo-on-dark: 0 0 0 3px rgba(255, 255, 255, 0.35);
   --focus-halo-on-dark-inset: inset 0 0 0 3px rgba(255, 255, 255, 0.35);
 }
@@ -202,7 +230,7 @@ body {
   min-height: 100vh;
   color: var(--color-text);
   background: var(--color-background);
-  accent-color: var(--mm-green);
+  accent-color: var(--mark);
   transition:
     color 0.5s,
     background-color 0.5s;

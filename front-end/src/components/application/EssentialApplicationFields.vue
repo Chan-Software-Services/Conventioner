@@ -652,8 +652,7 @@ function errorFor(key: string): string {
 }
 
 .essential-choice.checked {
-  background: color-mix(in srgb, var(--mm-green) 16%, transparent);
-  border-color: color-mix(in srgb, var(--mm-green) 16%, transparent);
+  border-color: var(--mark);
 }
 
 .essential-choice input[type='checkbox'],
@@ -680,7 +679,6 @@ function errorFor(key: string): string {
 }
 
 .essential-choice.locked.checked {
-  background: none;
   border-color: var(--mm-border);
 }
 
