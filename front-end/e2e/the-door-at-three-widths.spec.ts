@@ -38,9 +38,9 @@ const FREED = `door-freed-${at}@example.com`;
 /** Never comes. */
 const WAITING = `door-waiting-${at}@example.com`;
 
-/** Each window, and the row layout the door gives it: a phone's (one column) or a desk's (four). */
+/** Each window, and the row layout the door gives it: a phone's (stacked) or a desk's (columns). */
 const THREE_WINDOWS = [
-  { ...PHONE_AND_DESK[0], rows: 1 },
+  { ...PHONE_AND_DESK[0], inColumns: false },
   {
     name: 'on a tablet',
     phone: false,
@@ -50,9 +50,9 @@ const THREE_WINDOWS = [
       hasTouch: true,
       deviceScaleFactor: 2,
     },
-    rows: 1,
+    inColumns: false,
   },
-  { ...PHONE_AND_DESK[1], rows: 4 },
+  { ...PHONE_AND_DESK[1], inColumns: true },
 ] as const;
 
 type Seat = { vendorEmail: string; tableCode: string | null; tableChoice: string | null };
@@ -138,11 +138,13 @@ async function expectNoLayoutFault(page: Page, what: string): Promise<void> {
 const toTheMiddle = (row: Locator) =>
   row.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
 
-/** The number of columns a row's grid lays out: four at a desk, one on a phone, its lines stacked. */
-const columnsOf = (page: Page, email: string) =>
-  new AttendanceStatusPage(page)
-    .row(email)
-    .evaluate((row) => getComputedStyle(row).gridTemplateColumns.split(' ').length);
+/** Whether a row's table stands in a column left of its vendor, as at a desk, not stacked under them. */
+async function tableIsBesideTheVendor(page: Page, email: string): Promise<boolean> {
+  const door = new AttendanceStatusPage(page);
+  const table = (await door.table(email).boundingBox())!;
+  const vendor = (await door.vendor(email).boundingBox())!;
+  return table.x + table.width <= vendor.x;
+}
 
 for (const size of THREE_WINDOWS) {
   test.describe(size.name, () => {
@@ -205,7 +207,7 @@ for (const size of THREE_WINDOWS) {
         await expectWholeAddress(door.vendor(email), email);
       }
       // The phone's rows or the desk's: a tablet's row is too narrow for the desk's four columns.
-      expect(await columnsOf(page, COMES), 'the row layout').toBe(size.rows);
+      expect(await tableIsBesideTheVendor(page, COMES), 'the row layout').toBe(size.inColumns);
 
       // A check-in and its undo, the row saying each.
       await toTheMiddle(door.row(COMES));
@@ -478,3 +480,40 @@ for (const size of STATUS_WINDOWS) {
     });
   });
 }
+
+test.describe('a desk, a section with a long name', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("gives a long table name the row's spare room, every vendor starting in one column", async ({
+    authenticatedPage: page,
+    request,
+  }) => {
+    const { marketId } = await seedPublishedMarketWithAssignments(
+      request,
+      BACKEND_URL,
+      TEST_USER.email,
+      TEST_USER.password,
+      {
+        marketDate: TODAY,
+        intakeMode: 'form',
+        vendors: [COMES, WAITING],
+        namePrefix: 'E2E Door Widths',
+        sectionName: 'Mezzanine and the long gallery by the loading doors',
+      },
+    );
+    const door = new AttendanceStatusPage(page);
+    await door.goto(marketId);
+    await expect(door.rows).toHaveCount(2);
+    const starts: number[] = [];
+    for (const email of [COMES, WAITING]) {
+      const tableLines = await door.table(email).evaluate((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      });
+      expect(tableLines, `${email}'s table name is on one line`).toBe(1);
+      starts.push((await door.vendor(email).boundingBox())!.x);
+    }
+    expect(starts[1], 'the vendors start in one column').toBe(starts[0]);
+  });
+});
