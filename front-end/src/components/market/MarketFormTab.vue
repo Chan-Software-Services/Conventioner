@@ -34,6 +34,7 @@ import { IntakeMode } from '@/assets/types/datatypes';
 import type {
   ApplicationForm,
   EssentialFormOptions,
+  FormField,
   Market,
   SetupObject,
 } from '@/assets/types/datatypes';
@@ -141,8 +142,11 @@ const formAutosave = useAutosave({
   takesBackOnFailure: true,
 });
 
+const saveLeftQuestionsUnsaved = ref(false);
+
 const formSaveStatus = computed<'idle' | 'saving' | 'saved' | 'error'>(() => {
   const status = formAutosave.status.value;
+  if (status === 'saved' && saveLeftQuestionsUnsaved.value && unsaved.value) return 'idle';
   return status === 'failed' || status === 'refused' ? 'error' : status;
 });
 
@@ -173,6 +177,21 @@ function savedForm(form: ApplicationForm) {
   return { ...form, formRevision: formRevision.value };
 }
 
+const asWritten = (field: FormField) => JSON.stringify({ ...field, order: 0 });
+
+function questionsChangedSince(
+  sent: string[],
+  now: FormField[],
+  stored: FormField[],
+): FormField[] | null {
+  const written = now.map(asWritten);
+  if (written.length === sent.length && written.every((q, i) => q === sent[i])) return null;
+  return now.map((field, order) => {
+    const at = sent.indexOf(written[order]!);
+    return at < 0 ? field : { ...stored[at]!, order };
+  });
+}
+
 async function sendForm() {
   if (!market.value?.id) throw new Error('No market is loaded.');
   const working = applicationForm.value;
@@ -183,6 +202,7 @@ async function sendForm() {
     ? working
     : { ...(storedForm.value ?? { fields: [] }), unaskedEssentials };
   const ticksAtSend = ticks;
+  const questionsAtSend = body.fields.map(asWritten);
   formErrorMessage.value = null;
   let response;
   try {
@@ -197,7 +217,16 @@ async function sendForm() {
   adoptApplicationForm(stored);
   const kept = ticks !== ticksAtSend && formEditable.value ? now?.unaskedEssentials : undefined;
   if (carriesQuestions) {
-    if (kept) applicationForm.value = { ...stored, unaskedEssentials: kept };
+    const newer =
+      now && formEditable.value
+        ? questionsChangedSince(questionsAtSend, now.fields, stored.fields)
+        : null;
+    saveLeftQuestionsUnsaved.value = newer !== null;
+    applicationForm.value = {
+      ...stored,
+      ...(newer && { fields: newer }),
+      ...(kept && { unaskedEssentials: kept }),
+    };
   } else if (now) {
     applicationForm.value = { ...now, unaskedEssentials: kept ?? stored.unaskedEssentials ?? [] };
   }
