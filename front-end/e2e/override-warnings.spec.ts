@@ -6,16 +6,6 @@ import { seedApprovedVendor } from './helpers/seedApplication';
 import { savePlan } from './helpers/savePlan';
 import { mongoEval } from './helpers/mongo';
 
-/**
- * What a hand change overrides, said before it is made (bugs 18 and 32, E26/F05/S03; settles
- * claims-and-room 05).
- *
- * Placing warned about availability and table size only, and swapping warned about nothing - so a
- * vendor who accepted only Gold could be moved into Silver, which sets their price, or given a
- * second date against their own limit and the market's ceiling, with no word. And the place
- * dialog offered every unseated applicant in one list, so the one vendor who said they could not
- * come could be the only name in it, unmarked.
- */
 const D1 = SEED_MARKET_DATE;
 const D2 = '2099-05-08';
 const GOLD = { id: 1, name: 'Gold' };
@@ -40,8 +30,6 @@ test('placing and swapping warn about every answer they override, and never bloc
     TEST_USER.email,
     TEST_USER.password,
   );
-  // Alice takes only Gold. Bob takes only Silver and wants to share. Carol takes only Gold, on two
-  // dates, but wants one. Dana takes Silver and either size, so a free Silver table fits her.
   mongoEval(
     `db.applications.updateOne({ market_id: ${JSON.stringify(marketId)}, applicant_email: 'bob@example.com' },
       { $set: { 'form_data.essential_tier_preference': { ${JSON.stringify(D1)}: ['Silver'] },
@@ -57,7 +45,6 @@ test('placing and swapping warn about every answer they override, and never bloc
     tiers: ['Silver'],
     tableChoice: 'either',
   });
-  // Two sections, so every applicant ranks them.
   mongoEval(
     `db.applications.updateMany({ market_id: ${JSON.stringify(marketId)} },
       { $set: { 'form_data.essential_section_ranking': ['Hall A', 'Hall B'] } })`,
@@ -82,7 +69,6 @@ test('placing and swapping warn about every answer they override, and never bloc
   const run = await request.post(`${BACKEND_URL}/markets/${marketId}/assignment`);
   expect(run.ok(), await run.text()).toBeTruthy();
 
-  // Seat everyone by hand, so the dialogs open on a known room.
   for (const email of ['alice', 'bob', 'carol', 'dana'].map((name) => `${name}@example.com`)) {
     for (const date of [D1, D2]) {
       await call(request, 'delete', `/markets/${marketId}/placements`, { email, date });
@@ -106,7 +92,6 @@ test('placing and swapping warn about every answer they override, and never bloc
   await tables.goto(marketId);
   await tables.setFilter('date', D1);
 
-  // The free Silver table: Dana fits it as she answered; Carol is still offered, but apart.
   await tables.vacantSeat('Hall B 2').click();
   await tables.openPicker('vendor');
   await expect(tables.pickerOptions('vendor', 'placement-dialog-fits')).toHaveText([
@@ -119,7 +104,6 @@ test('placing and swapping warn about every answer they override, and never bloc
   await tables.pick('vendor', 'dana@example.com');
   await expect(tables.dialogWarning).toHaveCount(0);
 
-  // Placing Carol overrides her tier and her own limit, and crosses the market's ceiling.
   await tables.pick('vendor', 'carol@example.com');
   await expect(tables.dialogWarning).toContainText(
     'They did not accept the Silver tier on this date, which sets their price.',
@@ -130,7 +114,6 @@ test('placing and swapping warn about every answer they override, and never bloc
   await expect(tables.dialogWarning).toContainText(
     'This gives them 2 dates; the market allows at most 1 per vendor.',
   );
-  // Said, never refused: the organizer can still make the change.
   await tables.dialog.getByTestId('placement-dialog-confirm').click();
   await expect(tables.dialog).toBeHidden();
   await expect(tables.occupiedSeat('Hall B 2')).toHaveAttribute(
@@ -138,7 +121,6 @@ test('placing and swapping warn about every answer they override, and never bloc
     'carol@example.com',
   );
 
-  // Swapping Alice and Bob overrides answers of both, and says which are whose.
   await tables.change(tables.occupiedSeat('Hall A 1'));
   await tables.pick('swap-target', 'bob@example.com');
   const swapping = tables.dialog.getByTestId('placement-dialog-swap-warning');
@@ -152,7 +134,6 @@ test('placing and swapping warn about every answer they override, and never bloc
   await expect(forBob).toContainText('Bob Example');
   await expect(forBob).toContainText('They did not accept the Gold tier on this date');
   await expect(forBob).toContainText('They asked to share a table. This gives them a whole one.');
-  // A swap trades tables on one date, so it never changes how many dates anyone holds.
   await expect(swapping).not.toContainText('dates');
 
   await tables.dialog.getByTestId('placement-dialog-swap').click();

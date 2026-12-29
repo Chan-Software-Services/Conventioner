@@ -5,21 +5,11 @@ import { ensureVerifiedUser } from './helpers/verifiedUser';
 import { placeInOrganization } from './helpers/grantMarketRole';
 import { OrganizationsPage } from './pages/OrganizationsPage';
 
-/**
- * Organizations and its dialogs fit a phone (T148).
- *
- * An organizer on a phone lands on Markets, whose other place is Organizations. The 1000px floor had it scrolling sideways here, its dialogs off screen under a phone's own emulation.
- *
- * Its own owner, so the list holds one organization, and its member's address is long: on a phone
- * it takes a line of its own. Fixture data.
- */
-
 const PHONE = { width: 390, height: 844 };
 const OWNER = { email: 'e2e-organizations-on-a-phone@example.com', password: 'e2epassword123' };
 const MEMBER = 'e2e-organizations-on-a-phone-member@example.com';
 const NAME = 'The Harbour Makers and Artisans Collective, on a phone';
 
-/** The owner's organization, found by name on a later run, with `MEMBER` its member. */
 async function ensureTheOrganization(request: APIRequestContext): Promise<void> {
   ensureVerifiedUser(OWNER.email, OWNER.password);
   ensureVerifiedUser(MEMBER, OWNER.password);
@@ -59,7 +49,6 @@ test.describe('on a phone', () => {
     deviceScaleFactor: 3,
   });
 
-  /** The window as the page lays itself out in it, the page's own width, and the zoom. */
   const widths = (page: Page) =>
     page.evaluate(() => ({
       layout: window.innerWidth,
@@ -67,7 +56,6 @@ test.describe('on a phone', () => {
       zoom: window.visualViewport?.scale ?? 1,
     }));
 
-  /** A box wholly inside the 390px window. */
   async function expectInside(locator: Locator, what: string): Promise<void> {
     const box = await locator.boundingBox();
     expect(box, `${what} is drawn`).not.toBeNull();
@@ -96,7 +84,6 @@ test.describe('on a phone', () => {
     await expectInside(orgs.createButton, 'New organization');
     expect((await box(orgs.createButton)).height, 'New organization is one line').toBeLessThan(48);
 
-    // Manage organization: the member's address on a line of its own, Remove beneath it.
     await card.getByTestId('organizations-manage-button').tap();
     await expect(orgs.manageWindow).toBeVisible();
     await expectInside(orgs.manageWindow, 'Manage organization');
@@ -108,7 +95,6 @@ test.describe('on a phone', () => {
       addressBox.y + addressBox.height,
     );
 
-    // Its invite row: the field takes the row, Send invitation and Cancel beneath it.
     await orgs.addMemberButton.tap();
     await expect(orgs.addMemberInput).toBeVisible();
     const field = await box(orgs.addMemberInput);
@@ -122,7 +108,6 @@ test.describe('on a phone', () => {
     await expectInside(page.getByTestId('manage-org-add-member-cancel'), 'Cancel');
     expect(await widths(page)).toEqual({ layout: 390, page: 390, zoom: 1 });
 
-    // Delete organization, opened over it and closed again: never confirmed.
     await orgs.deleteButton.tap();
     await expect(orgs.deleteWindow).toBeVisible();
     await expect(page.getByTestId('delete-org-no-markets')).toBeVisible();
@@ -141,7 +126,6 @@ test.describe('on a phone', () => {
   });
 });
 
-// Between a phone and a desk the list narrows with the window rather than holding a desk's width.
 test('Organizations fits a window between a phone and a desk', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   const login = new LoginPage(page);
@@ -154,8 +138,6 @@ test('Organizations fits a window between a phone and a desk', async ({ page }) 
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow, 'Organizations scrolls sideways at 768px').toBeLessThanOrEqual(0);
-  // The card is too narrow here for its name, its facts and Manage side by side: Manage ran 21px
-  // past the card's edge, and the list scrolled sideways within itself.
   const cardBox = (await card.boundingBox())!;
   const manage = (await card.getByTestId('organizations-manage-button').boundingBox())!;
   expect(manage.x + manage.width, 'Manage ends inside its card').toBeLessThanOrEqual(

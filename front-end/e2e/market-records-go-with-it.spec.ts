@@ -6,16 +6,6 @@ import { seedApplication } from './helpers/seedApplication';
 import { mongoEval } from './helpers/mongo';
 import { MarketsPage } from './pages/MarketsPage';
 
-/**
- * A market's records go with it (bug 47).
- *
- * Deleting a market - on its own, or with its organization - removed the market document and left
- * its applications (each vendor's name, email and answers), its check-ins and its applicant
- * sign-in codes behind for ever, and deleting an organization left the placement trail too: records
- * describing a market nobody can reach any more. Its vendors' payments and amounts owed
- * (E44/F01/S01), their remembered sign-ins (T202) and its floorplan images go with it too.
- */
-
 const KEPT_WITH_A_MARKET = [
   'applications',
   'attendance',
@@ -26,7 +16,6 @@ const KEPT_WITH_A_MARKET = [
   'amounts_owed',
 ];
 
-/** One record of every kind a market keeps beside itself; returns its floorplan image's id. */
 function seedRecords(marketId: string): string {
   seedApplication(marketId, 'kept@example.test');
   const at = new Date().toISOString();
@@ -45,7 +34,6 @@ function seedRecords(marketId: string): string {
       vendor_email: 'kept@example.test', date: '2099-08-01',
       set_by_hand: { cents: 0, by: 'org@example.test', at: ${JSON.stringify(at)} } });
   `);
-  // A floorplan image as GridFS stores it: a file naming the market, and its bytes in a chunk.
   return mongoEval(`
     const image = new ObjectId();
     db.floorplan_images.files.insertOne({ _id: image, length: 8, chunkSize: 261120,
@@ -111,7 +99,6 @@ test('deleting a market deletes its applications, check-ins and history', async 
   const manage = new ManageMarketPage(page);
   await manage.waitForOverlay();
   await manage.deleteButton.click();
-  // Said before it happens, now that it is true.
   await expect(page.getByTestId('manage-market-delete-consequence')).toContainText(
     'with its applications, its assignments, its check-in records',
   );

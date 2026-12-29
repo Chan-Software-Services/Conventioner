@@ -419,7 +419,7 @@ def test_a_commit_main_has_diverged_from_is_refused_naming_the_merge_back(stub, 
     assert code == 1
     assert errors(output) == [
         f"::error::main ({MAIN_SHORT}) has commits {SHORT} lacks, so main cannot be fast-forwarded to it."
-        " If it is the release commit, merge main back into dev first (docs/RELEASING.md, step 6),"
+        " If it is the release commit, merge main back into dev first (docs/RELEASING.md, step 7),"
         " then promote a dev commit that has it."
     ]
 

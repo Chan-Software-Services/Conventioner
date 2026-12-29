@@ -20,12 +20,6 @@ import { marketScreenPath } from './helpers/marketScreens';
 import { planSetupObject, seedApplicantMarket } from './helpers/seedApplicantMarket';
 import { seedMarketAtScale, type MarketAtScaleSeed } from './helpers/seedMarketAtScale';
 
-/**
- * The app's long lists at a real market's size (T223): each is a list frame over what its screen
- * reads, on the one market `seedMarketAtScale` makes through the real import.
- */
-
-/** Nothing runs past the window, and the layout detectors find nothing that gates. */
 async function holdsItsLayout(page: Page, width: number, what: string): Promise<void> {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
@@ -44,7 +38,6 @@ async function holdsItsLayout(page: Page, width: number, what: string): Promise<
   ).toEqual([]);
 }
 
-/** Every text at AA, with the pointer off whatever it last pressed, whose hover is its own look. */
 async function readsAtAA(page: Page, what: string): Promise<void> {
   await page.mouse.move(0, 0);
   expect((await sweep(page)).failures, `${what} has text below AA`).toEqual([]);
@@ -66,7 +59,6 @@ test('the seed: 120 applications from the import, and the solver fills a section
   );
   await all.filter('reviewer_rejected');
   await expect(all.count).toHaveText(`${rejected} of ${applications} applications`);
-  // The review closed on entering assignment, so there is nothing to tick.
   await expect(all.selectAll).toHaveCount(0);
 
   const res = await request.get(`${BACKEND_URL}/markets/${seed.marketId}`);
@@ -80,7 +72,6 @@ test('the seed: 120 applications from the import, and the solver fills a section
   const tables = seed.sections.reduce((all, { count }) => all + count, 0);
   await page.getByTestId('tables-show-all').click();
   await expect(page.getByTestId('tables-table-row')).toHaveCount(tables);
-  // The solver filled the tables: more vendors want one than there are.
   await expect(page.getByTestId('tables-seat-empty')).toHaveCount(0);
   await expect(page.getByTestId('result-unassigned-link')).toContainText(
     `${undecidedOrApproved - tables} unassigned`,
@@ -102,7 +93,6 @@ test.describe('Applications All', () => {
         const all = new ApplicationsAllPage(page);
         const { applications, undecidedOrApproved } = seed.counts;
 
-        // Reached from another screen, so Back has somewhere to leave to.
         await page.goto(marketScreenPath(seed.marketId, 'stats'));
         await page.getByTestId('market-bar-tab-applications').click();
         await expect(all.count).toHaveText(`Showing 50 of ${applications}`);
@@ -114,7 +104,6 @@ test.describe('Applications All', () => {
         await expectAccessible('the first page of 120 applications');
         await readsAtAA(page, 'the first page');
 
-        // A filter's count names the whole.
         await all.filter('undecided');
         await expect(all.count).toHaveText(
           `Showing 50 of ${undecidedOrApproved} (${applications} in all)`,
@@ -122,7 +111,6 @@ test.describe('Applications All', () => {
         await all.filter('all');
         await expect(all.count).toHaveText(`Showing 50 of ${applications}`);
 
-        // By a name past the first page, typed key by key: none may be lost to the address.
         const far = seed.applicants[100]!;
         await all.find.pressSequentially(far.fullName.split(' ')[0]!.toLowerCase());
         await expect(all.count).toHaveText(
@@ -131,18 +119,15 @@ test.describe('Applications All', () => {
         await expect(all.rows).toHaveCount(1);
         await expect(all.row(far.email)).toBeVisible();
 
-        // A family's twelve, capitals aside, past the first page too.
         await all.find.fill('ASHGROVE');
         await expect(all.count).toHaveText(`12 of ${applications} match "ASHGROVE"`);
         await expect(all.rows).toHaveCount(12);
 
-        // By address.
         const addressed = seed.applicants[6]!;
         await all.find.fill(addressed.email);
         await expect(all.count).toHaveText(`1 of ${applications} matches "${addressed.email}"`);
         await expect(all.row(addressed.email)).toBeVisible();
 
-        // By the name they go by, and by the legal name their row no longer shows.
         const goesBy = seed.applicants[19]!;
         await all.find.fill(goesBy.preferredName!);
         await expect(all.rows).toHaveCount(1);
@@ -151,14 +136,12 @@ test.describe('Applications All', () => {
         await expect(all.rows).toHaveCount(1);
         await expect(all.row(goesBy.email)).toBeVisible();
 
-        // Words that find nothing say so, with no Select all to press.
         await all.find.fill('nobody by this name');
         await expect(all.count).toHaveText('Nothing matches "nobody by this name"');
         await expect(all.rows).toHaveCount(0);
         await expect(all.selectAll).toHaveCount(0);
         await holdsItsLayout(page, width, 'words that find nothing');
 
-        // A refresh and a link keep the words; Back leaves rather than stepping through them.
         await all.find.fill('birchwell');
         await expect(all.count).toHaveText(`12 of ${applications} match "birchwell"`);
         await page.reload();
@@ -184,7 +167,6 @@ test.describe('Applications All', () => {
         await all.filter('undecided');
         await expect(all.rows).toHaveCount(50);
 
-        // The focus goes on to the first new row, and Tab into it.
         await all.more.focus();
         await page.keyboard.press('Enter');
         await expect(all.rows).toHaveCount(100);
@@ -196,7 +178,6 @@ test.describe('Applications All', () => {
         );
         await holdsItsLayout(page, width, 'two pages');
 
-        // A verdict past the first page: the row leaves the filter, and the second page stays.
         const decided = seed.applicants[70]!;
         await all.open(decided.email);
         await all.drawerButton('approve').click();
@@ -208,12 +189,10 @@ test.describe('Applications All', () => {
         );
         await expect(all.row(decided.email)).toHaveCount(0);
 
-        // Refresh holds it too.
         await page.getByTestId('applications-refresh').click();
         await expect(page.getByTestId('applications-refresh')).toBeEnabled();
         await expect(all.rows).toHaveCount(100);
 
-        // New words, and a filter, fold back to 50.
         await all.find.fill('applicant');
         await expect(all.rows).toHaveCount(50);
         await all.find.fill('');
@@ -243,22 +222,18 @@ test.describe('Applications All', () => {
         await expectAccessible('a capped selection');
         await readsAtAA(page, 'a capped selection');
 
-        // The next page comes unticked, and the button now names both.
         await all.more.click();
         await expect(all.selectAll).toHaveText('Select all 100 shown');
         await expect(all.selection).toContainText('50 applications selected');
         await expect(all.rows.nth(50).getByTestId('applications-all-tick')).not.toBeChecked();
 
-        // Words take the ticked rows off the screen with them, and they do not come back.
         await all.find.fill('ashgrove');
-        // Applicants 1, 11, 21, 31 and 41, of the 50 ticked.
         await expect(all.selection).toContainText('5 applications selected');
         await all.find.fill('');
         await expect(all.rows).toHaveCount(50);
         await expect(all.selection).toContainText('5 applications selected');
         await all.selection.getByTestId('applications-all-selection-clear').click();
 
-        // Export opens on the words, as well as the filter.
         await all.find.fill('copperfen');
         await all.exportButton.click();
         await expect(dialog.window).toBeVisible();
@@ -270,7 +245,6 @@ test.describe('Applications All', () => {
         await expect(dialog.window).toBeHidden();
         await all.find.fill('');
 
-        // A verdict on what Select all ticked reaches those 50, and they are the first 50.
         await expect(all.selectAll).toHaveText('Select all 50 shown');
         await all.selectAll.click();
         await all.decideSelection('approve');
@@ -315,7 +289,6 @@ test.describe('Vendors', () => {
         const tables = seed.sections.reduce((all, { count }) => all + count, 0);
         const assignedLine = `${tables} of ${undecidedOrApproved} vendors assigned`;
 
-        // Reached from another screen, so Back has somewhere to leave to.
         await page.goto(marketScreenPath(seed.marketId, 'stats'));
         await vendors.goto(seed.marketId);
         await expect(vendors.listCount).toHaveText(`Showing 50 of ${applications}`);
@@ -323,7 +296,6 @@ test.describe('Vendors', () => {
         await expect(vendors.showMore).toHaveText('Show 50 more');
         await expect(vendors.summary).toHaveText(assignedLine);
         await expect(vendors.searchInput).toHaveAccessibleName('Search vendors');
-        // Newest first, as the page reads them, so the first to arrive stands past the cap.
         await expect(vendors.vendorListItems.first()).toContainText(seed.applicants.at(-1)!.email);
         await expect(
           vendors.vendorListItems.filter({ hasText: seed.applicants[0]!.email }),
@@ -332,25 +304,21 @@ test.describe('Vendors', () => {
         await expectAccessible('the first page of 120 vendors');
         await readsAtAA(page, 'the first page');
 
-        // The search stays pinned with the frame on a desk, however far down the list has gone.
         await vendors.showMore.scrollIntoViewIfNeeded();
         if (width === 1280) await expect(vendors.searchInput).toBeInViewport();
         await page.evaluate(() => window.scrollTo(0, 0));
 
-        // A name past the first page, typed key by key: none may be lost to the address.
         const far = seed.applicants[0]!;
         const family = far.fullName.split(' ')[1]!.toLowerCase();
         await vendors.searchInput.pressSequentially(family);
         await expect(page).toHaveURL(new RegExp(`[?&]search=${family}(&|$)`));
         await expect(vendors.vendorListItems).toHaveCount(12);
         await expect(vendors.vendorListItems.filter({ hasText: far.email })).toBeVisible();
-        // The summary counts them, so the frame says nothing while it draws them all.
         await expect(vendors.summary).toHaveText(`12 of ${applications} vendors shown`);
         await expect(vendors.listCount).toHaveCount(0);
         await expect(vendors.showMore).toHaveCount(0);
         await holdsItsLayout(page, width, 'a search');
 
-        // Export opens on the words, as it did when they lived in the page.
         await vendors.exportButton.click();
         await expect(dialog.window).toBeVisible();
         await expect(dialog.summary).toContainText('12 vendors');
@@ -359,7 +327,6 @@ test.describe('Vendors', () => {
         await page.keyboard.press('Escape');
         await expect(dialog.window).toBeHidden();
 
-        // The name on their identification finds those who go by another, on the page as in Export.
         const goesBy = seed.applicants.find(({ preferredName }) => preferredName)!;
         const legalFamily = goesBy.fullName.split(' ')[1]!.toLowerCase();
         await vendors.searchInput.fill(legalFamily);
@@ -376,14 +343,12 @@ test.describe('Vendors', () => {
         await vendors.searchInput.fill(family);
         await expect(vendors.vendorListItems).toHaveCount(12);
 
-        // A refresh keeps them; Back leaves rather than stepping through them.
         await page.reload();
         await expect(vendors.searchInput).toHaveValue(family);
         await expect(vendors.vendorListItems).toHaveCount(12);
         await page.goBack();
         await expect(page).toHaveURL(new RegExp(`/markets/${seed.marketId}/stats`));
 
-        // So does a link, and a place filter's "Clear all" lets go of the filter alone.
         const date = await request
           .get(`${BACKEND_URL}/markets/${seed.marketId}`)
           .then(async (res) => {
@@ -401,20 +366,17 @@ test.describe('Vendors', () => {
         await expect(vendors.searchInput).toHaveValue(family);
         await expect(vendors.vendorListItems).toHaveCount(12);
 
-        // Words that find nothing say what they said.
         await vendors.searchInput.fill('nobody by this name');
         await expect(page.getByText('No vendors match "nobody by this name".')).toBeVisible();
         await expect(vendors.summary).toHaveText(`0 of ${applications} vendors shown`);
         await expect(vendors.listCount).toHaveCount(0);
         await holdsItsLayout(page, width, 'words that find nothing');
 
-        // Emptied, the key goes and the summary reads as it did.
         await vendors.searchInput.fill('');
         await expect(page).not.toHaveURL(/search=/);
         await expect(vendors.summary).toHaveText(assignedLine);
         await expect(vendors.vendorListItems).toHaveCount(50);
 
-        // A filter that leaves more than a page is capped; one that leaves fewer has no count.
         await vendors.unassignedOnly.click();
         const unassigned = undecidedOrApproved - tables;
         await expect(vendors.listCount).toHaveText(`Showing 50 of ${unassigned}`);
@@ -436,7 +398,6 @@ test.describe('Vendors', () => {
         await vendors.goto(seed.marketId);
         await expect(vendors.vendorListItems).toHaveCount(50);
 
-        // The focus goes on to the first new row, and Tab into it.
         await vendors.showMore.focus();
         await page.keyboard.press('Enter');
         await expect(vendors.vendorListItems).toHaveCount(100);
@@ -446,7 +407,6 @@ test.describe('Vendors', () => {
         await expect(vendors.listCount).toHaveText(`Showing 100 of ${applications}`);
         await holdsItsLayout(page, width, 'two pages');
 
-        // A change in the drawer, on a row past the first page: the read again holds the place.
         const changed = seed.applicants[40]!;
         const row = vendors.vendorListItems.filter({ hasText: changed.email });
         await row.scrollIntoViewIfNeeded();
@@ -458,7 +418,6 @@ test.describe('Vendors', () => {
         await update.input('business_name').fill('Stall of someone else');
         await update.saveButton.click();
         await expect(update.window).toBeHidden();
-        // Hidden through the read again, then back as many as they were.
         await expect(vendors.listCount).toBeVisible();
         await expect(vendors.listCount).toHaveText(`Showing 100 of ${applications}`);
         await vendors.closeDetail();
@@ -467,7 +426,6 @@ test.describe('Vendors', () => {
         await expect(row).toBeFocused();
         await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(scrolled);
 
-        // New words fold back, and so does a filter.
         await vendors.search('applicant');
         await expect(vendors.vendorListItems).toHaveCount(50);
         await vendors.search('');
@@ -477,7 +435,6 @@ test.describe('Vendors', () => {
         await vendors.unassignedOnly.click();
         await expect(vendors.vendorListItems).toHaveCount(50);
 
-        // A last page says nothing more, and offers nothing more.
         await vendors.unassignedOnly.click();
         await expect(vendors.vendorListItems).toHaveCount(50);
         await vendors.showMore.click();
@@ -519,10 +476,6 @@ test.describe("The role report's dialog", () => {
     "Conventioner's role is below this one, or may not manage roles. In Discord, open Server " +
     'Settings, then Roles, and drag the Conventioner role above it.';
 
-  /**
-   * A last run over all 120, written as Give roles leaves it: the first 30 to arrive given, the next
-   * 40 not found and the last 50 refused for one reason, and one vendor since removed.
-   */
   async function aRunOverEveryone(request: APIRequestContext, seed: MarketAtScaleSeed) {
     const listed = await request.get(`${BACKEND_URL}/markets/${seed.marketId}/applications`);
     expect(listed.ok(), await listed.text()).toBeTruthy();
@@ -547,7 +500,6 @@ test.describe("The role report's dialog", () => {
     ]);
   }
 
-  /** A group's head: its outcome, then its whole count, in two words a gap stands between. */
   const head = (outcome: string, count: number) => new RegExp(`^${outcome}\\s*${count}$`);
 
   for (const width of [1280, 390]) {
@@ -577,8 +529,6 @@ test.describe("The role report's dialog", () => {
         await expect(vendors.listCount).toHaveText(`Showing 50 of ${seed.counts.applications}`);
         await vendors.roleReportOpen.click();
 
-        // The first 50: the given and the vendor since removed, then 19 of the 40 not found, each
-        // group counted whole, and the refused not drawn at all.
         await expect(find).toBeFocused();
         await expect(find).toHaveAccessibleName('Find by name or address');
         await expect(count).toHaveText(`Showing 50 of ${whole}`);
@@ -591,7 +541,6 @@ test.describe("The role report's dialog", () => {
         await expectAccessible('the first 50 of the role report');
         await readsAtAA(page, 'the first 50 of the report');
 
-        // The next 50 take the focus on, inside the dialog, under its title and close.
         await more.click();
         await expect(rows).toHaveCount(100);
         await expect(rows.nth(50)).toBeFocused();
@@ -605,7 +554,6 @@ test.describe("The role report's dialog", () => {
         await expect(groups.nth(2).getByTestId('vendors-role-report-reason')).toHaveText(REFUSED);
         await expect(more).toHaveText('Show 21 more');
 
-        // A name past both pages finds its row under its group's whole count and reason.
         const far = seed.applicants[110]!;
         await find.fill(far.fullName);
         await expect(count).toHaveText(`1 of ${whole} matches "${far.fullName}"`);
@@ -616,7 +564,6 @@ test.describe("The role report's dialog", () => {
         await holdsItsLayout(page, width, 'a vendor found');
         await expectAccessible('a vendor found in the role report');
 
-        // By address, and a family's twelve across all three groups.
         await find.fill(seed.applicants[45]!.email);
         await expect(heads).toHaveText([head('Not found', 40)]);
         const family = far.fullName.split(' ')[1]!;
@@ -628,12 +575,10 @@ test.describe("The role report's dialog", () => {
           head('Failed', 50),
         ]);
 
-        // No words find the vendor since removed.
         await find.fill('no longer listed');
         await expect(count).toHaveText(`Nothing matches "no longer listed"`);
         await expect(groups).toHaveCount(0);
 
-        // The words go with the dialog, and the address never held them.
         await expect(page).not.toHaveURL(/listed/);
         await close.click();
         await expect(vendors.roleReportWho).toHaveCount(0);
@@ -646,7 +591,6 @@ test.describe("The role report's dialog", () => {
 });
 
 test.describe('Payments', () => {
-  /** "$7,260.00" from 726000 cents, as the page writes CAD. */
   const dollars = (cents: number) =>
     `$${(cents / 100).toLocaleString('en-CA', { minimumFractionDigits: 2 })}`;
 
@@ -674,12 +618,10 @@ test.describe('Payments', () => {
         await expect(payments.rows).toHaveCount(50);
         await expect(payments.showMore).toHaveText('Show 50 more');
 
-        // Under the cap the table stands as it was: its head, its sort, its order.
         await expect(payments.sortButtons).toHaveText(['Vendor▲', 'Owed', 'Paid', 'Difference']);
         await expect(payments.columnSortedBy('ascending')).toContainText('Vendor');
         await expect(payments.rows.first()).toContainText(seed.applicants[0]!.email);
 
-        // Each figure counts every vendor, none of them cut to the rows on screen.
         await expect(payments.total('paidCents')).toContainText(dollars(allPaid));
         await expect(payments.summary).toHaveText(`${applications} vendors`);
         await expect(payments.filter('owes')).toHaveText(`Owes (${inState('owes')})`);
@@ -687,7 +629,6 @@ test.describe('Payments', () => {
           `Paid more than owed (${inState('over')})`,
         );
 
-        // A row's values each beside their heading on a phone, and in their column at a desk.
         const firstRow = payments.rows.first();
         const labels = firstRow.getByTestId('payments-cell-label');
         await expect(labels).toHaveText(['Owed', 'Paid', 'Difference']);
@@ -698,7 +639,6 @@ test.describe('Payments', () => {
         await expectAccessible('the first page of 120 vendors on Payments');
         await readsAtAA(page, 'the first page');
 
-        // A filter that leaves more than a page is capped, and the toolbar still counts them.
         const over = inState('over');
         expect(over).toBeGreaterThan(50);
         await payments.filter('over').click();
@@ -707,7 +647,6 @@ test.describe('Payments', () => {
         await expect(payments.total('paidCents')).toContainText(dollars(allPaid));
         await payments.filter('over').click();
 
-        // Words, in the address as they were: the toolbar counts, so the frame says nothing.
         const far = seed.applicants[60]!;
         const family = far.fullName.split(' ')[1]!.toLowerCase();
         await payments.search.fill(family);
@@ -722,7 +661,6 @@ test.describe('Payments', () => {
         await expect(payments.rows).toHaveCount(12);
         await holdsItsLayout(page, width, 'a search');
 
-        // The name on their identification finds those who go by another.
         const goesBy = seed.applicants.find(({ preferredName }) => preferredName)!;
         await payments.search.fill(goesBy.fullName.split(' ')[1]!);
         await expect(payments.rows).toHaveCount(12);
@@ -730,7 +668,6 @@ test.describe('Payments', () => {
           goesBy.preferredName!,
         );
 
-        // Words that find nobody say what they said.
         await payments.search.fill('nobody by this name');
         await expect(payments.noneShown).toHaveText('No vendor matches "nobody by this name".');
         await expect(payments.summary).toHaveText(`0 of ${applications} vendors shown`);
@@ -750,7 +687,6 @@ test.describe('Payments', () => {
         await payments.goto(seed.marketId);
         await expect(payments.rows).toHaveCount(50);
 
-        // The focus goes on to the first new row, and Tab into it.
         await payments.showMore.focus();
         await page.keyboard.press('Enter');
         await expect(payments.rows).toHaveCount(100);
@@ -760,7 +696,6 @@ test.describe('Payments', () => {
         await expect(payments.listCount).toHaveText(`Showing 100 of ${applications}`);
         await holdsItsLayout(page, width, 'two pages');
 
-        // A payment recorded on a row past the first page: the read again holds the place.
         const row = payments.rows.nth(70);
         await row.scrollIntoViewIfNeeded();
         const scrolled = await page.evaluate(() => Math.round(window.scrollY));
@@ -775,7 +710,6 @@ test.describe('Payments', () => {
         await expect(payments.rows.nth(70)).toHaveAttribute('data-email', email!);
         await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(scrolled);
 
-        // A new sort starts from its first rows, the focus staying on the heading pressed.
         const paidSort = payments.sort('paid');
         await paidSort.focus();
         await page.keyboard.press('Enter');
@@ -788,7 +722,6 @@ test.describe('Payments', () => {
         );
         await expect(payments.listCount).toHaveText(`Showing 50 of ${applications}`);
 
-        // The other way round, too; the order's in the address, so a reload starts it the same.
         await payments.showMore.click();
         await expect(payments.rows).toHaveCount(100);
         await paidSort.click();
@@ -802,7 +735,6 @@ test.describe('Payments', () => {
         await expect(payments.columnSortedBy('ascending')).toContainText('Paid');
         await expect(payments.rows).toHaveCount(50);
 
-        // New words fold back, and so does a filter.
         await payments.showMore.click();
         await expect(payments.rows).toHaveCount(100);
         await payments.search.fill('vendor');
@@ -815,14 +747,12 @@ test.describe('Payments', () => {
         await expect(payments.rows).toHaveCount(50);
         await payments.filter('over').click();
 
-        // A last page says nothing more, and offers nothing more.
         await payments.showMore.click();
         await payments.showMore.click();
         await expect(payments.rows).toHaveCount(applications);
         await expect(payments.showMore).toHaveCount(0);
         await expect(payments.listCount).toHaveCount(0);
 
-        // A link to a vendor past the cap opens the drawer and leaves the list as it was.
         const far = seed.applicants[60]!;
         await payments.goto(seed.marketId, `?vendor=${encodeURIComponent(far.email)}`);
         await expect(page.getByTestId('vendors-detail-email')).toHaveText(far.email);
@@ -838,7 +768,6 @@ test.describe('Payments', () => {
   test.describe("at 1280, while the vendors' names are read", () => {
     test.use({ viewport: { width: 1280, height: 844 } });
 
-    // The list sorts by name, so drawn before the names it would re-sort under the reader (T284).
     test('the list waits for the names, so the row "Show 50 more" focuses stays where it was', async ({
       authenticatedPage: page,
       request,
@@ -869,7 +798,6 @@ test.describe('Payments', () => {
 
       await expect(payments.vendorsLoading).toHaveCount(0);
       await expect(payments.rows).toHaveCount(50);
-      // Drawn in the names' order from the first: by address the first page would end on another.
       await expect(payments.rows.nth(49)).toHaveAttribute('data-email', byName[49]!.email);
       await payments.showMore.focus();
       await page.keyboard.press('Enter');
@@ -884,7 +812,6 @@ test.describe('Payments', () => {
 test.describe('The Assignments page', () => {
   const PAST_THE_FOLD = 25;
 
-  /** The market, its two sections, and the page open on them with their tables read. */
   async function openTheTables(page: Page, request: APIRequestContext) {
     const seed = await seedMarketAtScale(request);
     const tables = new TablesPage(page);
@@ -915,7 +842,6 @@ test.describe('The Assignments page', () => {
         test.setTimeout(120_000);
         const { tables, whole, gold, silver } = await openTheTables(page, request);
 
-        // Each section names itself, where it is and its tier, in the page's outline.
         await expect(page.getByRole('heading', { level: 3, name: gold.name })).toBeVisible();
         await expect(gold.heading).toContainText('Indoors');
         await expect(gold.heading).toContainText('Gold');
@@ -925,7 +851,6 @@ test.describe('The Assignments page', () => {
         await expect(tables.tableRows).toHaveCount(40);
         await expect(gold.fold).toHaveText(`Show all ${gold.count} in ${gold.name}`);
         await expect(silver.fold).toHaveText(`Show all ${silver.count} in ${silver.name}`);
-        // The page's count is of its tables, not of what is unfolded.
         await expect(page.getByTestId('tables-counts-primary')).toHaveText(
           `${whole} of ${whole} tables`,
         );
@@ -947,7 +872,6 @@ test.describe('The Assignments page', () => {
         await expectAccessible('a section unfolded');
         await readsAtAA(page, 'a section unfolded');
 
-        // The page's button reflects sections unfolded one at a time, and one folded again.
         await silver.fold.click();
         await expect(silver.rows).toHaveCount(silver.count);
         await expect(tables.showAll).toHaveText('Show fewer');
@@ -957,7 +881,6 @@ test.describe('The Assignments page', () => {
         await expect(gold.fold).toBeFocused();
         await expect(tables.showAll).toHaveText(`Show all ${whole} tables`);
 
-        // It unfolds what is left, keeps the focus and stays where it stood.
         await tables.showAll.scrollIntoViewIfNeeded();
         const stood = await tables.showAll.boundingBox();
         await tables.showAll.click();
@@ -1015,7 +938,6 @@ test.describe('The Assignments page', () => {
         await expect(silver.rows).toHaveCount(20);
         await holdsItsLayout(page, width, 'after a swap past the fold');
 
-        // A fold lasts until the page is left, and the page objects reach past one.
         await page.reload();
         await expect(tables.showAll).toBeVisible();
         await expect(gold.rows).toHaveCount(20);
@@ -1055,7 +977,6 @@ test.describe('The Assignments page', () => {
         await gold.fold.click();
         await expect(gold.rows).toHaveCount(gold.count);
 
-        // One family of the seed's ten, so a few tables of each section at most.
         await tables.search('Ashgrove');
         await expect(page.getByTestId('tables-counts-primary')).not.toHaveText(
           `${whole} of ${whole} tables`,
@@ -1075,7 +996,6 @@ test.describe('The Assignments page', () => {
         await expect(gold.rows, 'the words leave the fold as it was').toHaveCount(gold.count);
         await expect(silver.rows).toHaveCount(20);
 
-        // A filter that leaves a section past the fold: the button speaks for what is on the page.
         await tables.setFilter('section', silver.name);
         await expect(tables.tableRows).toHaveCount(20);
         await expect(gold.rows).toHaveCount(0);
@@ -1096,14 +1016,12 @@ test.describe('The Assignments page', () => {
   test.describe('while the tables are read again', () => {
     test.use({ viewport: { width: 1280, height: 844 } });
 
-    /** Holds the page's reads of the tables, until the answer is let go. */
     async function holdTheNextRead(page: Page): Promise<() => Promise<void>> {
       const read = /\/markets\/[^/]+\/tables$/;
       const held: Route[] = [];
       await page.route(read, (route) => {
         held.push(route);
       });
-      // In this order: taking the route away first answers what it holds for it.
       return async () => {
         await Promise.all(held.map((route) => route.continue()));
         await page.unroute(read);
@@ -1124,7 +1042,6 @@ test.describe('The Assignments page', () => {
       await tables.change(seat);
       await tables.freeSeat();
       await expect(tables.dialog).toBeHidden();
-      // The page still says who sat there, and a press on them opens nothing that could act on it.
       await expect(seat).toBeVisible();
       await tables.change(seat);
       await expect(tables.dialog).toBeHidden();
@@ -1133,7 +1050,6 @@ test.describe('The Assignments page', () => {
 
       await tables.vacantSeat(far).click();
       await tables.pick('vendor', holder);
-      // Enabled once what the last change read has all come, so the hold takes this one's read.
       await expect(tables.placeButton).toBeEnabled();
       letGo = await holdTheNextRead(page);
       await tables.placeButton.click();
@@ -1144,7 +1060,6 @@ test.describe('The Assignments page', () => {
       await letGo();
       await expect(tables.seatIn(far, holder)).toBeVisible();
 
-      // Once it lands, the seat opens as ever.
       await tables.change(tables.seatIn(far, holder));
       await expect(tables.dialog).toBeVisible();
     });
@@ -1181,11 +1096,6 @@ test.describe("The import's lists of rows", () => {
   const numbered = (count: number, make: (at: number) => string) =>
     Array.from({ length: count }, (_, at) => make(at + 1));
 
-  /**
-   * A bad file: rows 2 to 31 refused, 24 for their address and 6 for a missing name, then 25 earlier
-   * submissions each replaced by a later row, 25 of those rows rejected by the market's rule, and a
-   * row that imports as it should.
-   */
   const BAD_FILE = [
     HEADERS.join(','),
     ...numbered(24, (at) => row(`broken-${at}`, `Broken ${at}`)),
@@ -1235,7 +1145,6 @@ test.describe("The import's lists of rows", () => {
       await expect(list.more).toHaveText('Show all 30');
       await holdsItsLayout(page, 1280, 'the preview, capped');
 
-      // By a word of a reason, by a row number, and by an address.
       await list.find.fill('REQUIRED');
       await expect(list.count).toHaveText('6 of 30 match "REQUIRED"');
       await expect(rows).toHaveCount(6);
@@ -1246,7 +1155,6 @@ test.describe("The import's lists of rows", () => {
       await list.find.fill('broken-17');
       await expect(rows).toHaveText(["Row 18: 'broken-17' is not an email address."]);
 
-      // Enter does nothing to the step: no read, no write, the same rows.
       let asked = 0;
       page.on('request', (sent) => {
         if (sent.method() === 'POST') asked += 1;
@@ -1259,7 +1167,6 @@ test.describe("The import's lists of rows", () => {
       await list.find.fill('');
       await expect(rows).toHaveCount(20);
 
-      // Whole, with the focus on the first new row, so Tab goes on from there.
       await list.more.click();
       await expect(rows).toHaveCount(30);
       await expect(list.count).toHaveText('30 rows');
@@ -1268,7 +1175,6 @@ test.describe("The import's lists of rows", () => {
       await holdsItsLayout(page, 1280, 'the preview, whole');
       await readsAtAA(page, 'the preview, whole');
 
-      // Back to the first page, keeping the focus, with the button in view.
       await list.more.focus();
       await page.keyboard.press('Enter');
       await expect(rows).toHaveCount(20);
@@ -1315,14 +1221,12 @@ test.describe("The import's lists of rows", () => {
       await rejected.more.click();
       await expect(rejectedRows).toHaveCount(25);
       await expect(rejectedRows.nth(20)).toBeFocused();
-      // The first new row still opens by its heading, and reads its reason.
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
       await expect(rejectedRows.nth(20)).toHaveJSProperty('open', true);
       await expect(rejectedRows.nth(20).getByTestId('import-row-reason')).toBeVisible();
       await expect(rejectedRows.first()).toHaveJSProperty('open', false);
 
-      // The samples check the mapping: not a frame, and their first row open as it was.
       await expect(importer.sampleRows).toHaveCount(1);
       await expect(importer.sampleRows.first()).toHaveJSProperty('open', true);
       await holdsItsLayout(page, 1280, 'the replaced and rejected rows, whole');

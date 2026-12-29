@@ -9,15 +9,8 @@ import {
 } from './fixtures';
 import { ensureTestOrgs, loginViaApi } from './helpers/seeds';
 
-/**
- * D14: every market requires an organization at creation. An org-less market is
- * not a valid state, so the overlay must block submission until one is picked,
- * and a user with no organizations must be routed to create one first.
- */
 test.describe('New market - organization is required', () => {
   test.beforeAll(async ({ request }) => {
-    // The overlay test needs a choice of organization: with only one, the dialog names it instead
-    // of offering the dropdown the test reads.
     await ensureTestOrgs(request, BACKEND_URL, TEST_USER.email, TEST_USER.password, 2);
   });
 
@@ -31,7 +24,6 @@ test.describe('New market - organization is required', () => {
 
     const orgId = orgs[0].id;
 
-    // POST /markets without organizationId is rejected.
     const noOrgRes = await request.post(`${BACKEND_URL}/markets`, {
       headers: {
         'Content-Type': 'application/json',
@@ -45,7 +37,6 @@ test.describe('New market - organization is required', () => {
     expect(noOrgRes.status()).toBe(400);
     expect((await noOrgRes.json()).error).toMatch(/organization/i);
 
-    // POST /markets with a valid organizationId succeeds.
     const marketName = `API Org Required ${Date.now()}`;
     const createRes = await request.post(`${BACKEND_URL}/markets`, {
       headers: {
@@ -60,7 +51,6 @@ test.describe('New market - organization is required', () => {
     expect(createRes.ok()).toBe(true);
     const { market_id: marketId } = (await createRes.json()) as { market_id: string };
 
-    // The persisted market carries the organizationId that was submitted.
     const marketRes = await request.get(`${BACKEND_URL}/markets/${marketId}`);
     expect(marketRes.ok()).toBe(true);
     const { market } = (await marketRes.json()) as { market: { organizationId: string } };
@@ -81,7 +71,6 @@ test.describe('New market - organization is required', () => {
     const orgs = (await orgsRes.json()).organizations as { id: string }[];
     expect(orgs.length).toBe(0);
 
-    // Without an organization to attach, the request is rejected.
     const createRes = await api.post('/markets', {
       data: {
         name: `Zero Org E2E ${Date.now()}`,
@@ -103,14 +92,12 @@ test.describe('New market - organization is required', () => {
     await page.getByTestId('markets-create-button').click();
     await newMarketPage.waitForOverlay();
 
-    // Nothing selected yet, so the market cannot be created.
     await expect(newMarketPage.orgSelect).toHaveValue('');
     await expect(newMarketPage.submitButton).toBeDisabled();
     await newMarketPage.fillMarketName(`Org Gate E2E ${Date.now()}`);
     await expect(newMarketPage.submitButton).toBeDisabled();
     await page.screenshot({ path: testInfo.outputPath('01-submit-blocked-no-org.png') });
 
-    // Picking an organization, and how vendors apply, unlocks submission.
     await newMarketPage.selectFirstOrg();
     await newMarketPage.choosePath('form');
     await expect(newMarketPage.submitButton).toBeEnabled();
