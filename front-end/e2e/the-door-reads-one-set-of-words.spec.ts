@@ -38,7 +38,7 @@ const TIME = '\\d{1,2}:\\d{2}\\s[AP]M';
 
 const ONE_LINE_PILL_UNDER_PX = 30;
 
-const WORDS_THE_DOOR_SAID_BEFORE_T501 = /\b(Here|Expected|Not yet|Did not come)\b/;
+const WORDS_THE_DOOR_NO_LONGER_SAYS = /\b(Here|Expected|Not yet|Did not come)\b/;
 
 let marketId: string;
 
@@ -248,14 +248,14 @@ for (const size of PHONE_AND_DESK) {
           }
         }
 
-        expect(await pageText(page)).not.toMatch(WORDS_THE_DOOR_SAID_BEFORE_T501);
+        expect(await pageText(page)).not.toMatch(WORDS_THE_DOOR_NO_LONGER_SAYS);
         await expect(door.printSheet).toContainText('Checked in');
         await expectFits(page, `the door's list, ${day.name}`);
         await expectNoLayoutFault(page, `the door's list, ${day.name}`);
         await door.viewMap.click();
         await expect(door.viewMap).toHaveAttribute('aria-pressed', 'true');
         await expect(door.filters).toHaveCount(0);
-        expect(await pageText(page)).not.toMatch(WORDS_THE_DOOR_SAID_BEFORE_T501);
+        expect(await pageText(page)).not.toMatch(WORDS_THE_DOOR_NO_LONGER_SAYS);
       });
     }
   });
