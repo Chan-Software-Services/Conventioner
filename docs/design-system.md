@@ -265,7 +265,7 @@ Decided by claims-and-room ticket 01, which holds the measurements.
 No screen caps its own height, and no row carries a minimum height.
 The market screen's `height: 80%`, which pinned it to most of the window and hid half of it, was scaffolding from that view's first commit, never a decision, and went with the rest.
 `.app-container` used to be `position: absolute; height: 100vh`, which is why no screen could scroll the page and every tall screen grew nested scrollers of its own; do not reintroduce a viewport-height shell.
-[`sizing-model.spec.ts`](../front-end/e2e/sizing-model.spec.ts) measures the screens it opens against `--workspace-max` and `--list-max` rather than against numbers, so a token's value can change without it.
+[`sizing-model.spec.ts`](../front-end/e2e/sizing-model.spec.ts) measures the widths of Market Setup, Tables and Markets against `--workspace-max` and `--list-max` rather than against numbers, so a token's value can change without it.
 It reads what scrolls at a window 400px high, short enough that any plan overflows it, so the check does not depend on how much the seeded market holds, and it asks that a short screen starts at the top on a draft with no applications, the shortest there is.
 
 **The organizer's screens are designed for 1920x1080**, and since T79 the [layout sweep](#what-keeps-this-true) also measures them at 1440x900; no other width is a layout requirement new work is held to (wayfinding/readable-journey/06), though the focus sweep walks every state at a phone's width but those marked `deskOnly` ([what keeps this true](#what-keeps-this-true)).
