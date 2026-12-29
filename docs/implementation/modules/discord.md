@@ -7,6 +7,7 @@ describes:
   - back-end/datatypes.py#DiscordRoleRun
   - back-end/discord_client.py
   - back-end/discord_fake.py
+  - front-end/e2e/the-tools-tab.spec.ts
   - front-end/src/assets/types/datatypes.ts#DiscordConnection
   - front-end/src/assets/types/datatypes.ts#DiscordPossibleMatch
   - front-end/src/assets/types/datatypes.ts#DiscordRole
@@ -81,6 +82,7 @@ Under that, "Still needed:" and a list of only what is missing, in this order, e
 With nothing missing there is no list, and one link, "Give roles on Vendors".
 A link to a choice is a real `href`, naming the control's id whichever it is (`fieldId`), whose click stays on the address and calls `ChoiceField`'s `open()`: a field takes the focus and opens its list, and a select does so with `showPicker()`.
 A browser without that method, as every released Safari on a desk and on an iPhone is by MDN's compatibility data on 2026-11-04, or one that refuses the call, opens no list on a select: it still takes the focus, and since [a field shows no focus at all](../../design-system.md), its `field-label` takes the link ink for a moment (1.5 seconds), or the link would look dead (Daniel's choice, T210).
+CI runs Chromium, which has the method, so [`the-tools-tab.spec.ts`](../../../front-end/e2e/the-tools-tab.spec.ts) takes it away to drive that.
 Every link in the block is `.link-alone`, 44px tall on a phone.
 Someone the row refuses, an archived market and a Conventioner without Discord's values read no block, since it would point at controls they are not offered.
 

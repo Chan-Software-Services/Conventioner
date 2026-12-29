@@ -115,6 +115,7 @@ It fades in over 160ms, not under reduced motion, and keeps a press and a wheel 
 **Nothing holding the focus lies under it either**: the keyboard bringing the focus to something in the hall it lies over, a neighbouring table by the arrow keys, or a zoom button by Tab where the hall had no room to keep the bubble clear of the zoom, closes the card, the focus staying where it went; judged a frame later against the same card.
 A press is left alone, since it opens its own card or zooms the map: the keyboard's focus is told from a press's by the browser's own `:focus-visible`, and nothing tracks the pointer.
 A tracked press could stay held for good, since a right press's release can go to the browser's menu and no `pointerup` comes.
+Where the hall had no room to keep the bubble clear of the zoom, a tap on the zoom's uncovered part leaves the card open: a touch screen focuses the tapped button only after the tap has ended, and that focus is no keyboard's (`:focus-visible`), so it closes nothing.
 Its limit is that rule's: where a browser's heuristic judges a focus wrongly, the card closes on a press or stays over the keyboard's focus; the latter is WCAG 2.4.11's exception for content the visitor opened, which Escape closes without moving the focus.
 
 **Under 1,000px it lies over the vendor panel's top** (Daniel's Q1, option (c)): absolute from the panel's top, the panel's full width, no taller than the panel and scrolling in its own `ScrollBox` beyond that, on white with a rule under it, with no tail.
@@ -193,6 +194,11 @@ The E2E specs open the page signed out on [the seeded market day](../testing/e2e
 The three public map screens of the screen sweeps walk the page before a pick, with the shared table picked whole, and with its right half picked (`SCREENS` in `e2e/helpers/screens.ts`).
 Each opens the seed's first day by its address (`publicMapAt`), since the page opens on the browser's today, and a sweep seeded before midnight would otherwise open on the seed's second day, where the shared table seats nobody.
 Five of the public map's specs (`the-public-map`, `-vendors`, `-half`, `-bubble` and `-phone-card`) hold each page's clock at the seed's instant (`seededAt`) for the same reason, since several of them read the day the page opens on by itself.
+
+The seed is not changed for a scroll or a name's length alone: a spec that needs a day longer than the seed's, or section names of its own, rewrites the map's answer as the server sent it (`page.route`), as `-vendors` does to scroll its list and `the-public-map` for its legend.
+
+The phone card's spec judges that what holds the focus is in sight by the element drawn at the middle of each of its edges, 2px in (half its height in at the ends, clear of a pill's round ends, which a hit test respects), and at its middle: each is it or inside it (WCAG 2.4.11).
+It reads the window class's height as the declared `min-height` that wins in the cascade, over the Chrome DevTools Protocol, since `100vh` and `100dvh` compute to the same pixels in a window with no browser bars.
 
 ## Why
 

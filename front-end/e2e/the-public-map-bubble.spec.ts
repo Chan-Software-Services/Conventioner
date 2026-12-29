@@ -3,20 +3,9 @@ import { test, expect, BACKEND_URL, TEST_USER } from './fixtures';
 import { PublicMapPage } from './pages/PublicMapPage';
 import { seedMarketDayMap, type SeededMarketDayMap } from './helpers/seedMarketDayMap';
 
-/**
- * The public map's speech bubble at a desk (T465 ticket 05), opened signed out on the seam's seeded
- * market: North Wing's Aisle A of four tables in a row near the hall's top, Aisle A 1 held by Ember
- * Ceramics (a website and an Instagram, so a tall card) and Aisle A 4 free (a short one).
- *
- * A press on a table opens the card as a bubble from it, its tail on the table, always inside the
- * hall: up and to the right by default, under the table when the room over it is too short, to the
- * left near the hall's right edge. It follows the table as the map zooms and pans, hides while the
- * table is out of view, and Close and Escape shut it, giving the focus back to the table. A vendor
- * opened from the list whose table is out of view shows the whole hall first. The rules themselves
- * are proved in `bubblePlacement.test.ts`; this proves the wiring in a real browser.
- */
-
 test.describe.configure({ mode: 'serial' });
+
+const SEEDED_NORTH_WING_FLOOR_ABOVE_THE_BOTTOM_PX = 120;
 
 let seeded: SeededMarketDayMap;
 
@@ -26,8 +15,6 @@ test.beforeAll(async ({ request }) => {
   });
 });
 
-// Held at the seed's instant: a run that passes midnight would open the map on the seed's next
-// day, where other vendors sit at other tables.
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(seeded.seededAt);
 });
@@ -36,17 +23,14 @@ type Box = { x: number; y: number; width: number; height: number };
 const boxOf = async (locator: Locator): Promise<Box> => (await locator.boundingBox())!;
 const centreX = (box: Box) => box.x + box.width / 2;
 
-/** The bubble's tail's point across the screen: the bubble's left and its `--tail-x`. */
 async function tailX(map: PublicMapPage): Promise<number> {
   const box = await boxOf(map.bubble);
   const offset = await map.bubble.evaluate((el) =>
     parseFloat(getComputedStyle(el).getPropertyValue('--tail-x')),
   );
-  // The bubble's box is its border box; `left` and `--tail-x` count from it.
   return box.x + offset;
 }
 
-/** The bubble stands wholly inside the hall, 8px clear of every edge. */
 async function expectInsideTheHall(map: PublicMapPage) {
   const hall = await boxOf(map.hall);
   const bubble = await boxOf(map.bubble);
@@ -65,7 +49,6 @@ async function expectInsideTheHall(map: PublicMapPage) {
   );
 }
 
-/** The bubble's tail points at the table's centre across, and the bubble opened `vert` of it. */
 async function expectSpeaksFor(map: PublicMapPage, table: Locator, vert: 'up' | 'down') {
   await expect(map.bubble).toBeVisible();
   await expect(map.bubble).toHaveAttribute('data-vert', vert);
@@ -76,11 +59,12 @@ async function expectSpeaksFor(map: PublicMapPage, table: Locator, vert: 'up' | 
   else expect(bubble.y).toBeGreaterThanOrEqual(at.y + at.height);
 }
 
-/** Drag the map by the mouse from a point of the floor, by `dx` and `dy` pixels. */
 async function drag(page: Page, map: PublicMapPage, dx: number, dy: number) {
   const hall = await boxOf(map.hall);
-  // The hall's bottom middle is floor in the seeded North Wing, at any zoom the tests use.
-  const from = { x: hall.x + hall.width / 2, y: hall.y + hall.height - 120 };
+  const from = {
+    x: hall.x + hall.width / 2,
+    y: hall.y + hall.height - SEEDED_NORTH_WING_FLOOR_ABOVE_THE_BOTTOM_PX,
+  };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 5 });
@@ -88,15 +72,9 @@ async function drag(page: Page, map: PublicMapPage, dx: number, dy: number) {
   await page.mouse.up();
 }
 
-/** Whether two boxes overlap at all. */
 const overlap = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/**
- * A second row in North Wing, 2 m under Aisle A, each table held today by a fixture vendor, so a
- * bubble opening down from Aisle A covers a table that takes the focus: North Wing's answer as the
- * server sent it, the seed unchanged for this one test.
- */
 async function addARowUnderAisleA(page: Page): Promise<void> {
   await page.route(
     (url) => new URL(url.href).pathname.endsWith(`/public/markets/${seeded.slug}/map`),
@@ -140,7 +118,6 @@ test.describe('the bubble at a desk', () => {
     await expect(map.bubble).toHaveAttribute('data-side', 'right');
     await expectSpeaksFor(map, free, 'up');
     await expectInsideTheHall(map);
-    // One card, in the bubble, its code in its section's pill and the hall named beside it.
     await expect(map.card).toHaveCount(1);
     await expect(map.bubble.getByTestId('public-map-card')).toBeVisible();
     await expect(map.cardCode).toHaveText('Aisle A 4');
@@ -166,7 +143,6 @@ test.describe('the bubble at a desk', () => {
     await expectSpeaksFor(map, ember, 'down');
     await expect(map.bubble).toHaveAttribute('data-side', 'right');
     await expectInsideTheHall(map);
-    // The links are pills, their kind said to a reader alone.
     await expect(map.cardWebsites).toHaveAccessibleName('ember-ceramics.test');
     await expect(map.card.getByText('Website', { exact: true })).toHaveClass(/visually-hidden/);
   });
@@ -188,8 +164,6 @@ test.describe('the bubble at a desk', () => {
       .toBeLessThan(1.5);
     await expectInsideTheHall(map);
 
-    // Zoomed further, drag the table off the hall's left edge: the bubble hides with it. (The map
-    // keeps its view inside the whole hall, so a table goes out of view only zoomed in this far.)
     await map.zoomIn.click();
     await map.zoomIn.click();
     const hall = await boxOf(map.hall);
@@ -225,7 +199,6 @@ test.describe('the bubble at a desk', () => {
       'the precondition: Aisle A 2 is clear of the bubble',
     ).toBe(false);
 
-    // A neighbour clear of it keeps it open; one under it closes it, and keeps the focus.
     await ember.focus();
     await page.keyboard.press('ArrowRight');
     await expect(beside).toBeFocused();
@@ -266,7 +239,6 @@ test.describe('the bubble at a desk', () => {
     await expect(page).not.toHaveURL(/table=/);
     await expect(ember).toBeFocused();
 
-    // From the table itself, by keyboard: Enter opens it, Escape shuts it, the focus stays.
     await page.keyboard.press('Enter');
     await expect(map.cardNames).toHaveText(['Ember Ceramics']);
     await page.keyboard.press('Escape');
@@ -321,9 +293,6 @@ test.describe('the bubble in a smaller desk window', () => {
   }) => {
     const map = new PublicMapPage(page);
     await map.goto(seeded.slug);
-    // No seeded table stands near the right edge of the whole hall: zoom in and drag Aisle A 4
-    // there, its right end 16px in, half way down (zoomed about the middle, the row has left the
-    // hall's top).
     for (let i = 0; i < 3; i++) await map.zoomIn.click();
     const free = map.table('Aisle A 4');
     const hall = await boxOf(map.hall);
@@ -350,9 +319,6 @@ test.describe('the bubble in a smaller desk window', () => {
   });
 });
 
-// What floats over the hall, the zoom and the legend, is never under the bubble where the hall has
-// room, so the only things under it that take the focus are tables: a press on the zoom, and Tab
-// from the picked table through Zoom out, Zoom in and Fit, leave it open.
 test.describe('the bubble in a short desk window', () => {
   test.use({ viewport: { width: 1100, height: 560 } });
 
@@ -361,8 +327,6 @@ test.describe('the bubble in a short desk window', () => {
   }) => {
     const map = new PublicMapPage(page);
     await map.goto(seeded.slug);
-    // No seeded table stands over the zoom: zoom in and drag Aisle A 1, whose card is tall, left
-    // of the zoom by less than the card's width and two fifths of the way down the hall.
     for (let i = 0; i < 3; i++) await map.zoomIn.click();
     const zoom = page.getByTestId('day-map-zoom');
     const ember = map.table('Aisle A 1');
@@ -381,7 +345,6 @@ test.describe('the bubble in a short desk window', () => {
     await expect(map.bubble).toHaveAttribute('data-vert', 'down');
     const at = await boxOf(ember);
     const bubble = await boxOf(map.bubble);
-    // Where it opens with nothing to keep clear of: right of the table, under it, held in the hall.
     expect(
       centreX(at) - 28 + bubble.width,
       'the precondition: opening right from Aisle A 1 keeps inside the hall',
@@ -403,7 +366,6 @@ test.describe('the bubble in a short desk window', () => {
     await expectSpeaksFor(map, ember, 'down');
     await expectInsideTheHall(map);
 
-    // Tab from the table passes the zoom's three buttons and reaches the card, at its Close.
     await ember.focus();
     for (const stop of ['day-map-zoom-out', 'day-map-zoom-in', 'day-map-fit']) {
       await page.keyboard.press('Tab');
@@ -414,7 +376,6 @@ test.describe('the bubble in a short desk window', () => {
     await page.keyboard.press('Tab');
     await expect(map.card.getByTestId('public-map-card-close')).toBeFocused();
 
-    // A press on the zoom zooms the map, the bubble following its table.
     await map.zoomIn.click();
     await page.waitForTimeout(100);
     await expect(map.bubble).toBeVisible();
@@ -422,12 +383,6 @@ test.describe('the bubble in a short desk window', () => {
   });
 });
 
-/**
- * A table over the day map's zoom at the whole hall's view, held today by a fixture vendor with a
- * website and an Instagram (so a tall card): Aisle A 4 copied in North Wing's answer as the server
- * sent it, placed by the screen scale the seeded Aisle A 1 and Aisle A 4 give, its middle over the
- * zoom's and its top two fifths of the way down the hall. Its code is returned.
- */
 async function addATableOverTheZoom(page: Page, map: PublicMapPage): Promise<string> {
   let north: { layout: { tables: { id: string; xMm: number; yMm: number }[] } } | null = null;
   await page.route(
@@ -479,9 +434,6 @@ async function addATableOverTheZoom(page: Page, map: PublicMapPage): Promise<str
   return 'Aisle A 9';
 }
 
-// Where the hall has no room to keep the bubble clear of the zoom, a tap on the zoom's uncovered
-// part leaves the card open: a touch screen focuses the tapped button only after the tap has
-// ended, and that focus is no keyboard's (`:focus-visible`), so it closes nothing.
 test.describe('the bubble over the zoom, on a touch screen at a desk width', () => {
   test.use({ viewport: { width: 1100, height: 560 }, hasTouch: true });
 
@@ -495,7 +447,6 @@ test.describe('the bubble over the zoom, on a touch screen at a desk width', () 
       overlap(bubble, await boxOf(page.getByTestId('day-map-zoom'))),
       'the precondition: the bubble covers part of the zoom',
     ).toBe(true);
-    // At the whole hall's view Fit and Zoom out move nothing, so the bubble stays where it is.
     const fit = page.getByTestId('day-map-fit');
     const button = await boxOf(fit);
     const clearFrom = bubble.x + bubble.width;

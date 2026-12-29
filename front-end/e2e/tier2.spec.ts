@@ -20,16 +20,9 @@ const SECOND_USER = {
   password: 'e2esecond123',
 };
 
-/**
- * An address no earlier run invited, in the fixture domain: this test never accepts the
- * invitations it sends, so a retry never meets the limit on invitations to one address.
- */
 const runAddress = (who: string) => `e2e-tier2-${who}-${Date.now()}@example.test`;
 
 test.describe('Tier 2 - Organization CRUD', () => {
-  // The organization the test made, by the name it starts with (the test renames it), deleted after
-  // it when the test failed before deleting it: its invitation still waiting goes with it, so no
-  // run leaves one on the stack.
   let made = '';
   test.afterEach(async ({ request }) => {
     if (!made) return;
@@ -64,12 +57,9 @@ test.describe('Tier 2 - Organization CRUD', () => {
       'organizations-manage-button',
     );
 
-    // ONE session. Every membership change used to close this dialog, so each of these steps
-    // needed the dialog reopened first (E20/F01/S02) - which is the defect, written down.
     await manageButton.click();
     await orgsPage.waitForManageOverlay();
 
-    // An admin and a member are invited (T538): each waits under Invited until they accept.
     await orgsPage.inviteAdmin(admin);
     await expect(orgsPage.addAdminSent).toHaveText(`Invitation sent to ${admin}.`);
     await expect(orgsPage.invitation(admin)).toBeVisible();
@@ -80,7 +70,6 @@ test.describe('Tier 2 - Organization CRUD', () => {
     await expect(orgsPage.invitation(member)).toBeVisible();
     await expect(orgsPage.manageWindow).toBeVisible();
 
-    // Withdraw asks first, as Remove does (E38/F15/S01).
     await orgsPage.withdraw(member);
     await expect(orgsPage.invitation(member)).toHaveCount(0);
     await expect(orgsPage.invitation(admin)).toBeVisible();
@@ -90,8 +79,6 @@ test.describe('Tier 2 - Organization CRUD', () => {
     await orgsPage.renameOrg(newName);
     await expect(orgsPage.manageWindow).toBeVisible();
 
-    // Deleting IS one of the three correct closes: the thing being managed no longer exists, and
-    // the invitation still waiting goes with it.
     await orgsPage.deleteOrg();
     await expect(orgsPage.manageWindow).toBeHidden({ timeout: 5000 });
 
@@ -154,7 +141,6 @@ test.describe('Tier 2 - Market role management', () => {
     await expect(manageMarket.addUserSent).toHaveText(`Invitation sent to ${SECOND_USER.email}.`);
     await expect(manageMarket.invitation(SECOND_USER.email)).toBeVisible();
 
-    // They join once they accept; Manage market reads who has access again as it opens.
     await acceptInvitation(SECOND_USER, marketId);
     await page.getByTestId('manage-market-close-button').click();
     await manageButton.click();
@@ -165,9 +151,6 @@ test.describe('Tier 2 - Market role management', () => {
       timeout: 5000,
     });
 
-    // A role the caller may change is the SELECT itself now, not a badge wrapping a transparent
-    // one behind a hand-drawn chevron (E20/F01/S03). Its value is the role, which is a more honest
-    // thing to assert than the colour class the badge happened to carry.
     const roleSelect = page
       .getByTestId('manage-market-person')
       .filter({ hasText: SECOND_USER.email })
@@ -183,7 +166,6 @@ test.describe('Tier 2 - Market role management', () => {
       .getByTestId('manage-market-person')
       .filter({ hasText: SECOND_USER.email })
       .getByTestId('manage-market-remove-user-button');
-    // Remove asks first (E38/F15/S01).
     await removeButton.click();
     await page.getByTestId('manage-market-remove-submit-button').click();
 
@@ -207,7 +189,6 @@ test.describe('Tier 2 - Assignment CSV export', () => {
   });
 
   test('download CSV with expected columns', async ({ authenticatedPage: page }) => {
-    // The assignment is read on the Assignments page (E22/F04/S04), addressed by the market's id.
     await page.goto(marketScreenPath(marketId, 'assignments'));
     await expect(page.getByTestId('result-strip')).toBeVisible({ timeout: 15000 });
 
@@ -231,15 +212,10 @@ test.describe('Tier 2 - Assignment CSV export', () => {
     const csvContent = Buffer.concat(chunks).toString('utf-8');
     const headerLine = csvContent.split('\n')[0].trim();
 
-    // The export describes what the solver decided: the vendor's address, then one column per
-    // market date holding "<table code> - <table choice>". It used to carry the organizer's own
-    // spreadsheet columns through verbatim, which is why it needed the upload still on hand at
-    // download time.
     for (const col of ['email', SEED_MARKET_DATE]) {
       expect(headerLine.toLowerCase()).toContain(col.toLowerCase());
     }
 
-    // The engine's assignments must land in the date column cells.
     expect(csvContent.toLowerCase()).toContain('hall a');
   });
 });
@@ -260,12 +236,6 @@ test.describe('Tier 2 - Publish market', () => {
   });
 
   test('publish market and verify check-in URL', async ({ authenticatedPage: page }) => {
-    // Publishing is a step on the phase strip, not a Done button on the results screen
-    // (E10/F03/S01): that button posted a transition invalid from the phase the organizer was
-    // standing in, and failed with a raw enum error.
-    // Publishing is `assignment -> market_days`, so the market has to BE in assignment. The seed
-    // is shared across this file's tests, so walk only the steps still ahead of it. Its vendors
-    // are already approved, so the review guard passes.
     const PATH_TO_ASSIGNMENT = ['draft', 'applications', 'assignment'];
     const marketRes = await page.request.get(`${APP_API}/markets/${encodeURIComponent(marketId)}`);
     expect(marketRes.ok()).toBeTruthy();
@@ -283,13 +253,10 @@ test.describe('Tier 2 - Publish market', () => {
     }
 
     const setupPage = new MarketSetupPage(page);
-    // Its vendors are told first, on its vendor page, on this path too (ADR 0022).
     await setupPage.publishResults(marketId);
     await page.goto(marketSetupPath(marketId));
     await setupPage.advancePhaseTo('market_days', 'Market Days');
 
-    // Its vendors reach their vendor page, where they check in; it is open to every published
-    // market, however its vendors arrived (ADR 0022).
     await page.goto(vendorPagePath(slug));
     await expect(page.getByTestId('vendor-page-market-name')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('vendor-sign-in-email-input')).toBeVisible({ timeout: 5000 });

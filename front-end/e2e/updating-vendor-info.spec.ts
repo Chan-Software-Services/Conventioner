@@ -5,15 +5,6 @@ import { ApplicationMonitorPage } from './pages/ApplicationMonitorPage';
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { UpdateInfoDialog } from './pages/UpdateInfoDialog';
 
-/**
- * An organizer updates a vendor's info (E41/F01/S01).
- *
- * "Update info" in the vendor drawer opens a dialog of the vendor's answers, each in its question's
- * own control, with Save and Cancel. Each answer changed says what the vendor wrote beside it before
- * Save. The update is kept beside the vendor's own answer, so it reads in its place in the drawer and
- * the review, and a re-import of the market's Google Form keeps it, saying when what the vendor
- * wrote has changed since.
- */
 const VENDOR = 'nadia@ember.test';
 
 const FIELDS = [
@@ -40,7 +31,6 @@ const HEADERS = [
   'Table-share partner',
 ];
 
-/** The import's mapping, by column: what the organizer maps on the import screen. */
 const MAPPING = {
   submitted_at: 0,
   applicant_email: 1,
@@ -54,7 +44,6 @@ const MAPPING = {
   essential_table_share_email: 9,
 };
 
-/** The market's Google Form responses, imported as the import screen imports them. */
 async function importResponses(
   request: APIRequestContext,
   marketId: string,
@@ -79,7 +68,6 @@ async function importResponses(
   expect(res.ok(), await res.text()).toBeTruthy();
 }
 
-/** One of the vendor's answers in the drawer, and the words beside it. */
 function drawerAnswer(page: Page, key: string) {
   const answer = page.getByTestId(`vendors-detail-answer-${key}`);
   return {
@@ -111,7 +99,6 @@ test('an organizer updates a vendor’s info, the review reads it, and a re-impo
   await all.open(VENDOR);
   await expect(business.answer).toHaveText('Ember Ceramcs');
 
-  // Cancel leaves every answer as it was.
   await dialog.open();
   await dialog.input('business_name').fill('Something else');
   await dialog.cancelButton.click();
@@ -119,16 +106,13 @@ test('an organizer updates a vendor’s info, the review reads it, and a re-impo
   await expect(business.answer).toHaveText('Ember Ceramcs');
   await expect(business.updated).toHaveCount(0);
 
-  // Escape closes the dialog alone: the drawer beneath stays open.
   await dialog.open();
   await page.keyboard.press('Escape');
   await expect(dialog.window).toHaveCount(0);
   await expect(business.answer).toBeVisible();
 
-  // A text answer and a select answer, each beside what the vendor wrote before Save.
   await dialog.open();
   await expect(dialog.saveButton).toBeDisabled();
-  // The essential questions are asked below the market's own, as the form asks them.
   await expect(dialog.essential('full-name-input')).toHaveValue('Nadia Okonkwo');
   await dialog.input('business_name').fill('Ember Ceramics');
   await dialog.input('student').selectOption('Yes');
@@ -144,7 +128,6 @@ test('an organizer updates a vendor’s info, the review reads it, and a re-impo
   await expect(student.answer).toContainText('Yes');
   await expect(student.updated).toContainText('they wrote No');
 
-  // "Use their answer" returns one to what the vendor wrote.
   await dialog.open();
   await dialog.useTheirs('student');
   await expect(dialog.theirs('student')).toHaveCount(0);
@@ -153,7 +136,6 @@ test('an organizer updates a vendor’s info, the review reads it, and a re-impo
   await expect(student.updated).toHaveCount(0);
   await expect(business.updated).toBeVisible();
 
-  // The review reads the update in its place, with who, when and what they wrote.
   const review = new ApplicationMonitorPage(page);
   await review.goto(seed.marketId);
   await review.waitForLoaded();
@@ -164,7 +146,6 @@ test('an organizer updates a vendor’s info, the review reads it, and a re-impo
     /^Updated by e2e@example\.com, .+; they wrote Ember Ceramcs$/,
   );
 
-  // A re-import of the same answer keeps the update, and says nothing more.
   await importResponses(request, seed.marketId, 'Ember Ceramcs');
   await all.goto(seed.marketId);
   await all.open(VENDOR);
@@ -172,7 +153,6 @@ test('an organizer updates a vendor’s info, the review reads it, and a re-impo
   await expect(business.updated).toBeVisible();
   await expect(business.changed).toHaveCount(0);
 
-  // One whose answer changed keeps it too, and says their answer changed, and to what.
   await importResponses(request, seed.marketId, 'Ember Pottery');
   await page.reload();
   await all.drawer.waitFor();
@@ -180,8 +160,6 @@ test('an organizer updates a vendor’s info, the review reads it, and a re-impo
   await expect(business.updated).toContainText('they wrote Ember Pottery');
   await expect(business.changed).toHaveText('Their answer changed since your update.');
 
-  // Saving the update as it stands keeps it over what they wrote now, and the line goes
-  // (Daniel, T111 review note 2); the vendor's History says it was kept.
   await dialog.open();
   await expect(dialog.updated('business_name')).toContainText('Save keeps your update.');
   await expect(dialog.saveButton).toBeEnabled();

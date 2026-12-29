@@ -4,11 +4,6 @@ import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 import { ensureTestOrg, publishResults } from './helpers/seeds';
 import { PHONE_AND_DESK } from './helpers/phoneWindow';
 
-/**
- * The market's sideways strips (T217): on a phone the bar's tabs, the phase rail and the market's
- * pages have no bar, so a shade at an edge says there is more that way, and goes at the end reached.
- * At a desk each fits and is no scroller at all, since a scroller would clip a page link's halo.
- */
 const phone = PHONE_AND_DESK.find((size) => size.phone)!;
 
 const assignments = (marketId: string) => `/markets/${marketId}/assignments`;
@@ -26,7 +21,6 @@ async function aMarket(page: Page, request: Parameters<typeof seedAssignedMarket
   return marketId;
 }
 
-/** A thumb's drag across the strip: a negative distance moves it towards its far end. */
 async function drag(page: Page, strip: Locator, xDistance: number) {
   await strip.scrollIntoViewIfNeeded();
   const box = (await strip.boundingBox())!;
@@ -44,7 +38,6 @@ async function dragToStart(page: Page, strip: Locator) {
   await expect.poll(() => strip.evaluate((el) => el.scrollLeft), 'at its start').toBe(0);
 }
 
-/** Drags the strip to each end in turn, and finds each shade only while there is more its way. */
 async function expectShadesFollow(page: Page, strip: Locator, shades: string) {
   const left = page.getByTestId(`${shades}-shade-left`);
   const right = page.getByTestId(`${shades}-shade-right`);
@@ -73,7 +66,6 @@ const isWholeInStrip = (item: Locator, strip: string) =>
     return own.left >= box.left && own.right <= box.right;
   }, strip);
 
-/** The colour a shade starts from. */
 const shadeInk = (shade: Locator) =>
   shade.evaluate((el) => getComputedStyle(el).backgroundImage.match(/rgba?\([^)]*\)/)?.[0]);
 
@@ -168,7 +160,6 @@ test.describe('on a phone', () => {
       });
     expect(await inside(), 'the last tab starts past the edge').toBe(false);
 
-    // Tab walks to it, as a keyboard does, rather than a script's focus().
     await page.getByTestId('market-bar-tab-setup').focus();
     await expect
       .poll(async () => {

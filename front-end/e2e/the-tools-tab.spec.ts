@@ -19,20 +19,8 @@ import {
 } from './helpers/layoutDetectors';
 import { ToolsPage } from './pages/ToolsPage';
 
-/**
- * The Tools tab (E46/F01/S02): the manual tools an organizer runs in any phase, just left of Stats
- * on the market bar, at its own address. It holds the Discord card, which Market Setup no longer
- * shows; and the form builder offers a one-click question for each vendor's Discord username.
- *
- * The card is met here connected by a row written to the market, as the connection's routes leave
- * it, to a server no Discord answers for (a stack runs without Discord's values, with fixture ones,
- * or with the fake of `DISCORD_FAKE`, which has no such server): either way someone the row refuses
- * reads the card. Where a spec saves a choice, the server is one the fake answers for, so the
- * refusal and the role are the back end's own.
- */
 const VIEWER = { email: 'e2e-tools-viewer@example.com', password: 'e2etoolsviewer1' };
 
-/** A market connected to a server the fake answers for, with nothing chosen; its role's id. */
 function connectWithNothingChosen(marketId: string): string {
   const guildId = fakeDiscordId();
   const roleId = fakeDiscordId();
@@ -91,7 +79,6 @@ test('the Discord card stands on the Tools tab, left of Stats, and no longer on 
   await expect(tabs.nth(5)).toHaveText('Tools');
   await expect(tabs.nth(6)).toHaveText('Stats');
 
-  // Reached from the bar, at its own address, and a refresh keeps it.
   const tools = new ToolsPage(page);
   await page.getByTestId('market-bar-tab-tools').click();
   await expect(page).toHaveURL(new RegExp(`/markets/${marketId}/tools$`));
@@ -100,7 +87,6 @@ test('the Discord card stands on the Tools tab, left of Stats, and no longer on 
   await page.reload();
   await expect(tools.serverName).toHaveText('Riverside Makers', { timeout: 15000 });
 
-  // A Viewer reads the card, with no control.
   await withUser(browser, VIEWER.email, VIEWER.password, async (viewer) => {
     const theirs = new ToolsPage(viewer);
     await theirs.goto(marketId);
@@ -128,7 +114,6 @@ test('a half-typed invite link is refused in its own words, and stays to be fini
   seedFakeDiscordServer({
     guildId,
     name: 'Riverside Makers',
-    // The role sits above the bot's, so the warning that follows choosing it shows the re-read.
     roles: [
       { id: botRoleId, name: 'Conventioner', position: 1 },
       { id: roleId, name: 'Vendor', position: 2 },
@@ -150,26 +135,22 @@ test('a half-typed invite link is refused in its own words, and stays to be fini
     'the stack answers for Discord only with DISCORD_FAKE=true (docs/TESTING.md)',
   ).toBeAttached({ timeout: 15000 });
 
-  // Left half-typed: the words under the choices, and the text still there to be finished.
   await tools.leaveInviteLink('discord.gg/abc');
   await expect(tools.inviteError).toHaveText(
     'An invite link is a web address starting https://, like https://discord.gg/abc123.',
   );
   await expect(tools.inviteInput).toHaveValue('discord.gg/abc');
 
-  // A role saved meanwhile re-reads the market, and says nothing of the link, still not saved.
   await tools.roleChoice.pick(roleId);
   await expect(tools.roleWarning).toBeVisible();
   await expect(tools.inviteInput).toHaveValue('discord.gg/abc');
   await expect(tools.inviteError).toBeVisible();
 
-  // Finished, it saves, the words go, and a reload shows it.
   await tools.leaveInviteLink('https://discord.gg/abc');
   await expect(tools.inviteError).toHaveCount(0);
   await page.reload();
   await expect(tools.inviteInput).toHaveValue('https://discord.gg/abc', { timeout: 15000 });
 
-  // Refused again, then cleared: the words go, and a reload shows no link stored.
   await tools.leaveInviteLink('discord.gg/abc');
   await expect(tools.inviteError).toBeVisible();
   await tools.leaveInviteLink('');
@@ -210,7 +191,6 @@ test('the card says where roles are given, and walks what is missing down to the
   ]);
   await expect(tools.givingVendorsLink).toHaveCount(0);
 
-  // Each item takes the organizer to its select, on this card, and goes once its choice has saved.
   await tools.givingNeedsRole.click();
   await expect(tools.roleChoice.root).toBeFocused();
   await expect(page).toHaveURL(address);
@@ -226,13 +206,10 @@ test('the card says where roles are given, and walks what is missing down to the
   await expect(tools.givingNeedsQuestion).toHaveCount(0);
   await expect(tools.givingItems).toHaveText(['Make the assignment']);
 
-  // A draft cannot run one yet: the link leads where Vendors' own "Nothing assigned yet" does.
   await tools.givingNeedsAssignment.click();
   await expect(page).toHaveURL(new RegExp(`${marketScreenPath(marketId, 'settings')}$`));
 });
 
-// Safari, on a desk and on an iPhone, has no `showPicker` on a select (MDN, 2026-11-04), and CI
-// runs Chromium only, so the method is taken away here.
 test('a link to a select still answers in a browser that cannot open its list', async ({
   authenticatedPage: page,
   request,
@@ -263,7 +240,6 @@ test('a link to a select still answers in a browser that cannot open its list', 
 
     await expect(select).toBeFocused();
     await expect(label).toHaveCSS('color', linkInk);
-    // The field itself shows no focus (the design language), so the answer stands outside it.
     await expect(select).toHaveCSS('box-shadow', 'none');
     await expect(select).toHaveCSS('outline-style', 'none');
 
@@ -386,7 +362,6 @@ test('the Tools tab fits a phone, a draft with its three rail actions included',
   await page.setViewportSize({ width: 390, height: 844 });
   await tools.goto(marketId);
   await expect(tools.discordCard).toBeVisible({ timeout: 15000 });
-  // A draft's rail offers Pick market dates, Open applications and More, which ran past the window.
   await expect(page.getByTestId('phase-rail-menu-button')).toBeVisible();
 
   const overflow = await page.evaluate(

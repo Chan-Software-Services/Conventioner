@@ -11,13 +11,6 @@ import { marketScreenPath, marketSetupPath } from './helpers/marketScreens';
 import { namelessControls } from './helpers/accessibleNames';
 import { StartFromCsvPage } from './pages/StartFromCsvPage';
 
-/**
- * The Questions tab of a market started from a Google Form's responses offers what the example
- * file said (E38/F02/S02): a question turned into a Select takes its options from its column, and
- * a column the start left out can become a question with its label, type and options. An option
- * on such a question lists every answer the file gave that is no other option, and keeps whatever
- * is typed (T213).
- */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, '..', '..', 'back-end', 'tests', 'test_data', 'example_columns.csv');
 const GRID = join(
@@ -31,7 +24,6 @@ const GRID = join(
   'five-day-grid.csv',
 );
 const BOOTH = 4;
-/** The grid's choice column: mostly one-off answers, with a few common ones. */
 const SELLS = 'What do you plan to sell at the fair?';
 
 interface Reading {
@@ -46,7 +38,6 @@ interface Column {
   answers?: Reading;
 }
 
-/** A draft market started from the five-day grid, its year answered, on its Questions step. */
 async function startFromGrid(page: Page, request: APIRequestContext) {
   const { marketId } = await seedDraftMarket(
     request,
@@ -73,7 +64,6 @@ async function openQuestions(page: Page, form: ApplicationFormPage, marketId: st
   return at;
 }
 
-/** A reading in its order, less the options already on the question. */
 const less = (reading: string[], options: string[]) =>
   reading.filter((answer) => !options.includes(answer));
 
@@ -88,7 +78,6 @@ test('the Questions tab fills options from the example file and adds a left-out 
     TEST_USER.email,
     TEST_USER.password,
   );
-  // Started with "Booth size" read as a tick-box, as the walk's team column was.
   const started = await request.post(`${BACKEND_URL}/markets/${marketId}/csv-proposal/confirm`, {
     data: {
       csvContent: readFileSync(FIXTURE, 'utf8'),
@@ -107,12 +96,10 @@ test('the Questions tab fills options from the example file and adds a left-out 
   expect(booth).toBeGreaterThanOrEqual(0);
   await expect(form.typeSelect(booth)).toHaveValue('checkbox');
 
-  // Checkbox to Select: the column's answers; to Multi-Select: the options inside them.
   await form.selectType(booth, 'select');
   await expect.poll(() => form.optionValues(booth)).toEqual(['Small', 'Large', 'Medium']);
   await expect(form.optionsFromFile(booth)).toBeVisible();
 
-  // An edit survives a change of type, and the file's answers come back only when asked.
   await form.optionInputs(booth).nth(2).fill('Medium (shared)');
   await form.selectType(booth, 'multi_select');
   await form.selectType(booth, 'select');
@@ -120,7 +107,6 @@ test('the Questions tab fills options from the example file and adds a left-out 
   await form.useFileOptionsButton(booth).click();
   await expect.poll(() => form.optionValues(booth)).toEqual(['Small', 'Large', 'Medium']);
 
-  // The team's own "Status" column was left out; it can come back as a question.
   await expect(form.addFromFile.root.locator('option')).toHaveText([
     'Choose a column',
     'Status',
@@ -134,8 +120,6 @@ test('the Questions tab fills options from the example file and adds a left-out 
   await expect.poll(() => form.optionValues(status)).toEqual(['Accepted', 'Waitlist', 'Rejected']);
   await expect(form.addFromFile.root.locator('option')).toHaveText(['Choose a column', 'Notes']);
 
-  // The walk of every control never sees a market started from a file, so this screen is looked
-  // at here: the new controls are named by the words they show.
   expect(await namelessControls(page)).toEqual([]);
   await expectAccessible('the Questions step of a market started from a file');
 
@@ -180,7 +164,6 @@ test("a question's Key is kept to match its column, and a question added by hand
   ).findIndex((card) => card.includes('Booth size'));
   expect(booth).toBeGreaterThanOrEqual(0);
 
-  // A question the start made: read only, still a stop of the keys, its line read with it.
   const key = form.keyInput(booth);
   await expect(key).toHaveValue('booth_size');
   await expect(key).not.toBeEditable();
@@ -192,7 +175,6 @@ test("a question's Key is kept to match its column, and a question added by hand
   await expect(key).toBeFocused();
   await page.keyboard.type('x');
   await expect(key).toHaveValue('booth_size');
-  // Relabelled, it keeps its key, and its column is never offered again.
   await form.labelInput(booth).fill('Table size');
   await expect(key).toHaveValue('booth_size');
   await expect(form.addFromFile.root.locator('option')).toHaveText([
@@ -201,7 +183,6 @@ test("a question's Key is kept to match its column, and a question added by hand
     'Notes',
   ]);
 
-  // A question added from the file is kept the same way.
   await form.addQuestionFromFile('Status');
   const status = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
   await expect(form.keyInput(status)).toHaveValue('status');
@@ -209,7 +190,6 @@ test("a question's Key is kept to match its column, and a question added by hand
   await expect(form.keyInput(status)).toHaveAccessibleDescription(KEPT);
   await expect(form.addFromFile.root.locator('option')).toHaveText(['Choose a column', 'Notes']);
 
-  // A question added by hand follows its label, and its Key is the organizer's to edit.
   await form.addField();
   const own = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
   await form.fillLabel(own, 'Own question');
@@ -245,7 +225,6 @@ test('an option lists every answer the file gave that is no other option, and ke
   await expect(form.typeSelect(at)).toHaveValue('multi_select');
   await expect.poll(() => form.optionValues(at)).toEqual(common);
 
-  // The new option, clicked with nothing typed: all of them, in order, with no cap and no counts.
   await form.fieldCard(at).getByTestId('form-field-add-option-button').click();
   const added = form.optionInputs(at).last();
   await added.click();
@@ -254,7 +233,6 @@ test('an option lists every answer the file gave that is no other option, and ke
   expect(await form.optionRows(at).allInnerTexts()).toEqual(offered);
   await expect(form.fieldCard(at).getByTestId('form-field-option-more')).toHaveCount(0);
 
-  // One-offs are among them, and nothing that holds an address, a link, a handle or a phone number.
   const oneOff = offered.find((answer) => answer.length > 5)!;
   expect(common).not.toContain(oneOff);
   expect(offered.filter((answer) => /@|:\/\/|\d{7}/.test(answer))).toEqual([]);
@@ -262,7 +240,6 @@ test('an option lists every answer the file gave that is no other option, and ke
   expect(await namelessControls(page)).toEqual([]);
   await expectAccessible('an option on a question from the file, its list open');
 
-  // Typing narrows, the typed words lead, and Enter takes the active row.
   const words = oneOff.slice(1, -1).trim();
   await added.fill(words);
   const found = offered.filter((answer) => answer.toLowerCase().includes(words.toLowerCase()));
@@ -276,7 +253,6 @@ test('an option lists every answer the file gave that is no other option, and ke
   const taken = await added.inputValue();
   expect(found).toContain(taken);
 
-  // An arrow key opens it too, and Escape closes it, keeping the words.
   await form.fieldCard(at).getByTestId('form-field-add-option-button').click();
   const next = form.optionInputs(at).last();
   await next.focus();
@@ -287,14 +263,12 @@ test('an option lists every answer the file gave that is no other option, and ke
   await expect(form.optionList(at)).toHaveCount(0);
   await expect(form.validationError).toContainText('blank');
 
-  // Words in no list are kept on leaving the field, with no word of a blank option over them.
   await next.fill('Words the file never held');
   await expect(form.validationError).toHaveCount(0);
   await form.labelInput(at).click();
   await expect(next).toHaveValue('Words the file never held');
   await expect(form.validationError).toHaveCount(0);
 
-  // A press on what lies below an open list lands, though the list goes as the focus leaves.
   await next.fill('Words the file never held');
   await expect(form.optionList(at)).toBeVisible();
   const before = await form.optionInputs(at).count();
@@ -304,8 +278,6 @@ test('an option lists every answer the file gave that is no other option, and ke
   await form.fieldCard(at).getByTestId('form-field-remove-option-button').last().click();
   await expect(form.optionInputs(at)).toHaveCount(before);
 
-  // An answer on another option is not listed; the filled option keeps its own, and comes back
-  // for the others once it is removed.
   const first = common[0]!;
   await next.click();
   await expect(form.optionList(at)).toBeVisible();
@@ -319,7 +291,6 @@ test('an option lists every answer the file gave that is no other option, and ke
   await expect.poll(() => form.optionsOffered(at)).toContain(first);
   await form.labelInput(at).click();
 
-  // A Select lists the whole answers, and the list follows the type back and forth.
   const kept = await form.optionValues(at);
   await form.selectType(at, 'select');
   await form.optionInputs(at).last().click();
@@ -344,7 +315,6 @@ test('an option lists every answer the file gave that is no other option, and ke
     );
   await form.labelInput(at).click();
 
-  // Saved as they stand, and the list is still whole after the read a save is followed by.
   await form.save();
   await expect(form.saveSuccess).toBeVisible();
   const market = (await (await request.get(`${BACKEND_URL}/markets/${marketId}`)).json()).market;
@@ -370,14 +340,12 @@ test("an answer typed in other capitals takes the file's spelling, however the f
   expect(spelt.length).toBeGreaterThan(1);
   const add = form.fieldCard(at).getByTestId('form-field-add-option-button');
 
-  // Leaving by a press on the next control, as an organizer does between two options.
   await add.click();
   const left = form.optionInputs(at).last();
   await left.fill(spelt[0]!.toLowerCase());
   await form.labelInput(at).click();
   await expect(left).toHaveValue(spelt[0]!);
 
-  // A press on what lies below its open list, which lands and adds the next option.
   await add.click();
   const before = await form.optionInputs(at).count();
   const pressed = form.optionInputs(at).nth(before - 1);
@@ -411,7 +379,6 @@ test('a market with no `answers` offers the common answers it kept', async ({
   request,
 }) => {
   const { marketId, sells, form } = await startFromGrid(page, request);
-  // Standing in for a market started before the start kept them: no read serves the key.
   await page.route(`**/markets/${marketId}`, async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
     const response = await route.fetch();
@@ -464,7 +431,6 @@ test('a column the start left out, retyped as a choice, offers its rare answers'
   );
   await expectAccessible('an option on a question added from the file, its list open');
 
-  // A question of no column keeps the plain input: nothing to offer, so nothing suggests it.
   await form.addField();
   const plain = (await form.builder.getByTestId('form-builder-field-item').count()) - 1;
   await form.fillLabel(plain, 'Own question');
@@ -475,7 +441,6 @@ test('a column the start left out, retyped as a choice, offers its rare answers'
 });
 
 test.describe('a question of every answer the file gave', () => {
-  /** A draft started from the five-day grid with "Keep all" on its choice column, at its question. */
   async function startKeepingAll(page: Page, request: APIRequestContext) {
     const { marketId } = await seedDraftMarket(
       request,
@@ -519,16 +484,13 @@ test.describe('a question of every answer the file gave', () => {
     const all = await saved();
     expect(all).toHaveLength(129);
 
-    // Folded: the first 20, and how many there are.
     await expect(form.optionInputs(at)).toHaveCount(20);
     await expect(fold).toContainText('Show all 129 options');
     await expect.poll(() => form.optionValues(at)).toEqual(all.slice(0, 20));
     await expectAccessible('a question of 129 options, folded');
-    // No walk of the screens reaches a question this long, and the audit above leaves contrast out.
     await expect(form.loading).toBeHidden();
     expect((await sweep(page)).failures, 'the fold has text below AA').toEqual([]);
 
-    // Unfolded by the keys: the rows are in place, and Tab goes on from the first new one.
     await fold.focus();
     await page.keyboard.press('Enter');
     await expect(form.optionInputs(at)).toHaveCount(129);
@@ -539,8 +501,6 @@ test.describe('a question of every answer the file gave', () => {
     await expect(form.optionInputs(at).nth(20)).toBeFocused();
     expect(await namelessControls(page)).toEqual([]);
 
-    // Past the fold, an option's list holds its own answer and none another option holds, since
-    // "Keep all" left it nothing else; its value and its Remove act on that row and no other.
     const row = 99;
     const input = form.optionInputs(at).nth(row);
     await input.click();
@@ -559,7 +519,6 @@ test.describe('a question of every answer the file gave', () => {
     await expect.poll(() => form.optionValues(at)).toEqual(removed);
     await expect(fold).toContainText('Show fewer');
 
-    // Folded again: the button comes back into view, it says the new count, and nothing is lost.
     await fold.focus();
     await page.keyboard.press('Enter');
     await expect(form.optionInputs(at)).toHaveCount(20);
@@ -570,7 +529,6 @@ test.describe('a question of every answer the file gave', () => {
     await expect(form.saveSuccess).toBeVisible();
     await expect.poll(saved).toEqual(removed);
 
-    // "Add option" on the folded question: every row, with the new one in view and empty.
     const add = form.fieldCard(at).getByTestId('form-field-add-option-button');
     await add.click();
     await expect(form.optionInputs(at)).toHaveCount(129);
@@ -578,7 +536,6 @@ test.describe('a question of every answer the file gave', () => {
     expect(await inView(form.optionInputs(at).last())).toBe(true);
     await expect(fold).toContainText('Show fewer');
 
-    // The way back to the file's common answers reaches behind a fold too.
     await fold.focus();
     await page.keyboard.press('Enter');
     await form.useFileOptionsButton(at).click();
@@ -607,12 +564,6 @@ test.describe('a question of every answer the file gave', () => {
   });
 });
 
-/**
- * The Questions tab keeps the desk's 1000px floor in a phone's window (`fitsAPhone`), so the page
- * scrolls sideways there, list or no list, and a phone's own emulation widens its layout to that
- * floor; a plain window of its width measures the same column. What the list must not do is add to
- * the page's width.
- */
 for (const width of [390, 1280]) {
   test.describe(`an option's open list at ${width}`, () => {
     test.use({ viewport: { width, height: 844 } });
@@ -681,19 +632,14 @@ for (const width of [390, 1280]) {
       const longBox = (await long.boundingBox())!;
       const belowBox = (await below.boundingBox())!;
 
-      // The remove button stays on the field's own line, not the middle of field and list.
       const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
       expect(Math.abs(middle(removeBox) - middle(fieldBox))).toBeLessThanOrEqual(1);
-      // The list holds to the field's column, and the long answer wraps inside it.
       expect(listBox.x).toBeGreaterThanOrEqual(fieldBox.x - 1);
       expect(listBox.x + listBox.width).toBeLessThanOrEqual(fieldBox.x + fieldBox.width + 1);
       expect(longBox.x + longBox.width).toBeLessThanOrEqual(listBox.x + listBox.width);
       expect(await list.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
-      // A row is as tall as the window's own target, a thumb's on a phone.
       expect(longBox.height).toBeGreaterThanOrEqual(target);
-      // The rows below move down rather than being covered.
       expect(belowBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
-      // The name stays for a screen reader alone.
       expect((await row.locator('label').boundingBox())!.width).toBeLessThanOrEqual(1);
     });
   });

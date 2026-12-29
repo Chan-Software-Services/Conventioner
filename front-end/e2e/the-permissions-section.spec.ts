@@ -8,14 +8,6 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { withUser } from './helpers/withUser';
 import { ManageMarketPage } from './pages/ManageMarketPage';
 
-/**
- * The Permissions section in Manage market (E39/F01/S04), and its dialog (T217).
- *
- * The market's table of who may do what was the server's alone, changed only through its routes.
- * The owner now sets each row in a dialog over Manage market, after a confirmation naming who may
- * after it, and resets them all; everyone who reads the market reads the table and every change to
- * it, with the owner-only line. A change reaches every screen at its next read of the market.
- */
 const PEOPLE = {
   admin: { email: 'e2e-perms-admin@example.com', password: 'e2epassword123' },
   editor: { email: 'e2e-perms-editor@example.com', password: 'e2epassword123' },
@@ -27,7 +19,6 @@ let marketName = '';
 
 test.beforeAll(async ({ request }) => {
   for (const person of Object.values(PEOPLE)) ensureVerifiedUser(person.email, person.password);
-  // A market on its day, so Attendance offers check-in to whoever may.
   ({ marketId, marketName } = await seedPublishedMarketWithAssignments(
     request,
     BACKEND_URL,
@@ -48,7 +39,6 @@ async function openManage(page: Page): Promise<ManageMarketPage> {
   return manage;
 }
 
-/** More changes than a page of them, so that the dialog draws their box with more to come. */
 async function routeManyChanges(page: Page): Promise<void> {
   await page.route(`**/markets/${marketId}/permission-history`, (route) =>
     route.fulfill({
@@ -86,11 +76,9 @@ test('the owner raises check-in to Admin, and an Editor is offered it nowhere', 
   const manage = await openPermissions(page);
   await expect(manage.permissionsReadOnly).toHaveCount(0);
   await expect(manage.permissionSource('check-in')).toHaveText('Built-in default');
-  // Named by the row's own words.
   await expect(manage.permissionSelect('check-in')).toHaveAccessibleName('Check vendors in');
   await expect(manage.permissionSelect('check-in')).toHaveValue('editor');
 
-  // Escape closes the confirmation alone, and gives focus back to the row's select.
   await manage.choosePermission('check-in', 'admin');
   await expect(manage.permissionConfirm).toBeVisible();
   await page.keyboard.press('Escape');
@@ -100,7 +88,6 @@ test('the owner raises check-in to Admin, and an Editor is offered it nowhere', 
   await expect(manage.permissionSelect('check-in')).toBeFocused();
   await expect(manage.permissionSelect('check-in')).toHaveValue('editor');
 
-  // Cancelling the confirmation leaves the row as it was.
   await manage.choosePermission('check-in', 'admin');
   await expect(manage.permissionConfirm).toContainText(
     'Let only Admins and the owner check vendors in at this market?',
@@ -113,21 +100,18 @@ test('the owner raises check-in to Admin, and an Editor is offered it nowhere', 
   await manage.choosePermission('check-in', 'admin');
   await manage.confirmPermission();
   await expect(manage.permissionConfirm).toHaveCount(0);
-  // The write leaves the dialog open.
   await expect(manage.permissionsWindow).toBeVisible();
   await expect(manage.permissionSelect('check-in')).toHaveValue('admin');
   await expect(manage.permissionSource('check-in')).toContainText(
     `Changed on this market by ${TEST_USER.email}`,
   );
 
-  // Under Changes: who, when, the row, before and after.
   const change = manage.permissionChanges.first();
   await expect(change).toContainText('Check vendors in');
   await expect(change).toContainText('Editor to Admin');
   await expect(change).toContainText(TEST_USER.email);
   await expect(change).toContainText(String(new Date().getFullYear()));
 
-  // An Editor's Attendance offers no check-in, and the server refuses one.
   await withUser(browser, PEOPLE.editor.email, PEOPLE.editor.password, async (editorPage) => {
     await editorPage.goto(marketScreenPath(marketId, 'attendance'));
     await expect(editorPage.getByTestId('attendance-row').first()).toBeVisible({ timeout: 15000 });
@@ -206,7 +190,6 @@ test('the owner resets every row to its built-in default, and the reset is recor
     await expect(source).toHaveText(/^(Built-in default|Always)$/);
   }
   await expect(manage.permissionsReset).toBeDisabled();
-  // Not on <body>: the disabled button cannot take focus back, so the dialog's first control does.
   await expect(manage.permissionsWindow).toBeVisible();
   await expect(manage.permissionSelects.first()).toBeFocused();
   const reset = manage.permissionChanges.first();
@@ -222,7 +205,6 @@ const ON_A_PHONE = {
   deviceScaleFactor: 3,
 };
 
-/** The window's edges, and what the body holds against what it shows. */
 function shape(manage: ManageMarketPage) {
   return manage.permissionsBody.evaluate((body) => {
     const frame = body.closest('[role="dialog"]')!.getBoundingClientRect();
@@ -258,8 +240,6 @@ test.describe('a section, and a dialog over Manage market', () => {
 
     await manage.showPermissions();
     await expect(manage.permissionSources.first()).toBeVisible();
-    // The changes are read after the dialog opens: their box must be in before the body is scrolled,
-    // or it grows beneath the scroll and brings the bottom shade back.
     await expect(manage.permissionChangesBox).toBeVisible();
     expect(await scrolled.evaluate((box) => box.scrollHeight)).toBe(before);
 
@@ -268,7 +248,6 @@ test.describe('a section, and a dialog over Manage market', () => {
     expect(dialog.width).toBeCloseTo(608, 0);
     expect(dialog.scrolls, 'the rows outgrow it').toBe(true);
 
-    // Its title and its foot stay as the body scrolls beneath them.
     const title = page.getByRole('heading', { name: 'Permissions', exact: true }).last();
     const titleTop = (await title.boundingBox())!.y;
     const footTop = (await manage.permissionsReset.boundingBox())!.y;
@@ -291,12 +270,10 @@ test.describe('a section, and a dialog over Manage market', () => {
     for (const close of [
       () => page.keyboard.press('Escape'),
       () => manage.cancelPermission(),
-      // Its corner, where no window lies over it.
       () => backdrop.click({ position: { x: 4, y: 4 } }),
     ]) {
       await manage.choosePermission('check-in', other);
       await expect(manage.permissionConfirm).toBeVisible();
-      // Above the dialog that asked, and taking the press there.
       const box = (await manage.permissionConfirm.boundingBox())!;
       expect(
         await page.evaluate(
@@ -347,7 +324,6 @@ test.describe('a section, and a dialog over Manage market', () => {
     browser,
   }) => {
     await withUser(browser, PEOPLE.viewer.email, PEOPLE.viewer.password, async (page) => {
-      // More changes than a page, so their box arrives after the dialog has placed its focus.
       await routeManyChanges(page);
       const manage = await openPermissions(page);
       await expect(manage.permissionChangesBox).toBeVisible();
@@ -357,7 +333,6 @@ test.describe('a section, and a dialog over Manage market', () => {
       await page.keyboard.press('ArrowDown');
       await expect.poll(scrollTop).toBeGreaterThan(0);
 
-      // The keys reach the box, and the next changes land with the focus still on it.
       const changes = page.getByTestId('manage-market-permission-change');
       await expect(changes).toHaveCount(25);
       await page.keyboard.press('Tab');
@@ -432,11 +407,6 @@ test.describe('on a phone, and in a short window', () => {
   }
 });
 
-/**
- * A group's title belongs to its own rows (T211): it stood as far from them as from the group above,
- * so the groups blurred. What a reader sees of the row above is its lowest part, the caption at a
- * desk and the select where a phone wraps it, so that is what the far gap is measured from.
- */
 for (const { name, use } of [
   { name: 'at a desk', use: { viewport: { width: 1280, height: 800 } } },
   { name: 'on a phone', use: ON_A_PHONE },
@@ -458,7 +428,6 @@ for (const { name, use } of [
           fromTheGroupAbove / 2,
         );
       }
-      // The first starts where the body does, its padding beneath the dialog's title.
       await expect(manage.permissionGroupTitles.first()).toHaveCSS('margin-top', '0px');
     });
   });

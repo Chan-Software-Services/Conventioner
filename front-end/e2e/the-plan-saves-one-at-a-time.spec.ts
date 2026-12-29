@@ -5,22 +5,12 @@ import { planSetupObject, seedApplicantMarket } from './helpers/seedApplicantMar
 import { marketSetupPath } from './helpers/marketScreens';
 import { upcomingSaturday } from './helpers/upcoming';
 
-/**
- * The plan autosave sends one save at a time (T271).
- *
- * The plan saves itself 600 ms after each edit, and nothing used to hold a second save while the
- * first was still out. When the first reached the server last, the older plan was what the server
- * stored, and the page then took that older plan back over the organizer's newer edit, beside a
- * green "Plan saved".
- */
-
 const PLAN_WRITE = /\/markets\/[^/]+\/plan$/;
 
 function isPlanWrite(req: Request): boolean {
   return req.method() === 'PUT' && PLAN_WRITE.test(req.url());
 }
 
-/** How many plan writes were ever out at once, from the page's side. */
 function watchPlanWrites(page: Page): { mostAtOnce: () => number } {
   let out = 0;
   let most = 0;
@@ -62,8 +52,6 @@ test.describe('The plan saves one at a time', () => {
     const first = upcomingSaturday(0);
     const second = upcomingSaturday(1);
 
-    // The first save is slow on the wire: it reaches the server about three seconds after it was
-    // sent. Every later one goes straight through.
     let held = false;
     let releaseAnswered: () => void = () => {};
     const heldAnswered = new Promise<void>((resolve) => (releaseAnswered = resolve));
@@ -84,7 +72,6 @@ test.describe('The plan saves one at a time', () => {
     const setup = new MarketSetupPage(page);
     const firstSent = page.waitForRequest(isPlanWrite);
     await setup.addMarketDate(first);
-    // Past the pause: the first save is out.
     await firstSent;
     await setup.addMarketDate(second);
 
@@ -119,7 +106,6 @@ test.describe('The plan saves one at a time', () => {
       'true',
     );
 
-    // Another tab of theirs opens applications, which settles the setup; this tab has not heard.
     const opened = await request.post(`${BACKEND_URL}/markets/${marketId}/transition`, {
       headers: { 'Content-Type': 'application/json' },
       data: { toPhase: 'applications' },
@@ -134,14 +120,12 @@ test.describe('The plan saves one at a time', () => {
     await expect(line).toContainText('The setup is settled');
     await expect(line).toContainText('The plan is back as it was last saved.');
     await expect(page.getByTestId('market-setup-plan-retry-button')).toHaveCount(0);
-    // The refused date is off the screen, which shows the plan the server holds.
     await expect(page.getByTestId(`setup-dates-day-${refused}`)).toHaveAttribute(
       'aria-pressed',
       'false',
     );
     expect(await storedDates(request, marketId)).toEqual([held]);
 
-    // A later re-read reaches the screen: coming back to the tab reads the market again.
     const reread = page.waitForResponse(
       (res) => res.request().method() === 'GET' && res.url().endsWith(`/markets/${marketId}`),
     );
@@ -176,7 +160,6 @@ test.describe('The plan saves one at a time', () => {
 
     await page.goto(marketSetupPath(marketId));
     const setup = new MarketSetupPage(page);
-    // The connection drops: every plan write fails on the wire.
     await page.route(PLAN_WRITE, (route) =>
       route.request().method() === 'PUT' ? route.abort('internetdisconnected') : route.continue(),
     );
@@ -186,13 +169,11 @@ test.describe('The plan saves one at a time', () => {
       'You seem to be offline. Check the connection and try again.',
     );
     await expect(page.getByTestId('market-setup-plan-retry-button')).toBeVisible();
-    // The edit stays on screen: it is the organizer's, only not stored yet.
     await expect(page.getByTestId(`setup-dates-day-${added}`)).toHaveAttribute(
       'aria-pressed',
       'true',
     );
 
-    // Opening applications now would open them over a plan the server does not hold.
     await setup.clickTransition('applications');
     await page.getByTestId('open-applications-submit-button').click();
     await expect(page.getByTestId('phase-rail-error')).toHaveText(
@@ -202,7 +183,6 @@ test.describe('The plan saves one at a time', () => {
     await expect(page.getByTestId('phase-rail-current')).toHaveText(/Draft/);
     expect(moves).toEqual([]);
 
-    // The connection is back, and Retry sends the whole plan.
     await page.unroute(PLAN_WRITE);
     await page.getByTestId('market-setup-plan-retry-button').click();
     await expect(page.getByTestId('market-setup-plan-saved')).toBeVisible();
@@ -211,10 +191,6 @@ test.describe('The plan saves one at a time', () => {
 });
 
 test.describe('The plan on the way out of the page', () => {
-  // The browser's own User-Agent, not the Desktop Chrome device's. Playwright sets the device's
-  // through DevTools, which does not reach a request a page sends from `pagehide`, so that request
-  // goes as the browser and the back end's "strong" session protection, which holds a session to
-  // the browser that signed in, refuses it with a 401. A person's browser sends one User-Agent.
   test.use({
     userAgent: async ({ browser }, use) => {
       const cdp = await browser.newBrowserCDPSession();
@@ -245,20 +221,16 @@ test.describe('The plan on the way out of the page', () => {
       asked.push(dialog.type());
       void dialog.accept();
     });
-    // The page's own saves; the one sent on the way out is the browser's, and not reported here.
     const writes = watchPlanWrites(page);
 
-    // The organizer adds a date and reloads at once, inside the 600 ms pause.
     await setup.addMarketDate(added);
     expect(writes.mostAtOnce()).toBe(0);
     await page.reload();
     await expect(page.getByTestId('setup-dates-month')).toBeVisible();
 
-    // The browser asked first, they went, and the edit was sent as the page left.
     expect(asked).toEqual(['beforeunload']);
     await expect.poll(() => storedDates(request, marketId)).toEqual([added]);
 
-    // Nothing unsaved: the browser does not ask, and the plan reads back with the date.
     await page.reload();
     await expect(page.getByTestId(`setup-dates-day-${added}`)).toHaveAttribute(
       'aria-pressed',

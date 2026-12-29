@@ -14,9 +14,6 @@ import { StartFromCsvPage } from './pages/StartFromCsvPage';
 import { MarketSetupPage } from './pages/MarketSetupPage';
 import { finishStartedPlan, UPCOMING_YEAR_ON_THE_SAME_WEEKDAYS } from './helpers/finishStartedPlan';
 
-/**
- * Where starting from a Google Form begins (E24/F04): at creation, and from a draft's Market Setup.
- */
 test.describe('I already have a Google Form, at creation', () => {
   test.beforeAll(async ({ request }) => {
     await ensureTestOrg(request, BACKEND_URL, TEST_USER.email, TEST_USER.password);
@@ -25,8 +22,6 @@ test.describe('I already have a Google Form, at creation', () => {
   test('nothing is chosen until the organizer says how vendors apply', async ({
     authenticatedPage: page,
   }) => {
-    // "Start from scratch" was preselected and set nothing, which put a new organizer on the CSV
-    // path - the server's fail-closed default - without their choosing it (E31/F03/S01).
     const dialog = new NewMarketPage(page);
     await page.goto('/markets');
     await page.getByTestId('markets-create-button').click();
@@ -48,7 +43,6 @@ test.describe('I already have a Google Form, at creation', () => {
       return { radio: getComputedStyle(input).accentColor, mark };
     });
     expect(accent.radio).toBe(accent.mark);
-    // Enter submits the dialog, as every dialog in the product does.
     await dialog.nameInput.press('Enter');
     await expect(page).toHaveURL(/\/markets\/[^/]+\/setup$/);
     const marketId = new URL(page.url()).pathname.split('/')[2];
@@ -65,7 +59,6 @@ test.describe('I already have a Google Form, at creation', () => {
     await dialog.waitForOverlay();
     await dialog.selectFirstOrg();
     await dialog.fillMarketName(`Google Form E2E ${Date.now()}`);
-    // Reached by keyboard: the choice is a radio group.
     await page.getByTestId('new-market-path-form').locator('input').focus();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByTestId('new-market-path-csv').locator('input')).toBeChecked();
@@ -88,7 +81,6 @@ test.describe('I already have a Google Form, at creation', () => {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CORPUS = join(HERE, '..', '..', 'back-end', 'tests', 'test_data', 'google_forms');
 
-/** What the start drafts, worded for each intake (T205/F20, the spec's table): it imports no one. */
 const DRAFTS_HELP = {
   csv:
     "Drafts this market's dates, tiers and questions from your Google Form's responses. " +
@@ -119,8 +111,6 @@ test.describe("Drafting from a Google Form, from a draft's Market Setup", () => 
     authenticatedPage: page,
     request,
   }) => {
-    // F20: "Start from my Google Form's responses" under "Vendors apply on this market's page" read
-    // as bringing the vendors in; it drafts the plan and questions and imports no one.
     const { marketId } = await seedDraftMarket(
       request,
       BACKEND_URL,
@@ -138,8 +128,6 @@ test.describe("Drafting from a Google Form, from a draft's Market Setup", () => 
     await setup.chooseIntake('csv');
     await expect(setup.startFromCsvHelp).toHaveText(DRAFTS_HELP.csv);
 
-    // The import is reached from the phase rail's next step; the Applications tab offers none
-    // (E38/F04/S03), so no line here may send the organizer there.
     const card = page.getByTestId('plan-card-intake');
     await expect(card).not.toContainText('Applications tab');
   });
@@ -175,7 +163,6 @@ test.describe("Drafting from a Google Form, from a draft's Market Setup", () => 
     await expect(setup.startFromCsvDisabled).toBeDisabled();
     await expect(setup.startFromCsvDisabled).toHaveText("Draft from a Google Form's responses");
     await expect(setup.startFromCsvReason).toContainText('questions of its own');
-    // The card reads the same either way: what the start does, then why it cannot here.
     await expect(setup.startFromCsvHelp).toHaveText(DRAFTS_HELP.csv);
     const help = await setup.startFromCsvHelp.boundingBox();
     const reason = await setup.startFromCsvReason.boundingBox();
@@ -184,7 +171,6 @@ test.describe("Drafting from a Google Form, from a draft's Market Setup", () => 
       data: { csvContent: 'Timestamp,Email Address\n1/1/2026 9:00:00,a@mail.test\n' },
     });
     expect(refused.status()).toBe(409);
-    // And the flow's own address says the same, rather than offering a file picker.
     const flow = new StartFromCsvPage(page);
     await flow.open(marketId);
     await expect(flow.title).toHaveText('Draft this market from a Google Form');
@@ -203,11 +189,8 @@ test.describe("Drafting from a Google Form, from a draft's Market Setup", () => 
       TEST_USER.email,
       TEST_USER.password,
     );
-    // Its responses imported, so it may enter Review (E38/F04/S01).
     seedApplicationWithStatus(marketId, 'open', 'imported@example.com');
     await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
-    // Past draft the setup is settled (E31/F01/S03), so Market Setup offers no start at all and says
-    // why; the flow's own address still refuses in words.
     await page.goto(marketSetupPath(marketId));
     await expect(page.getByTestId('plan-setup-settled')).toContainText('The setup is settled');
     await expect(page.getByTestId('plan-start-from-csv')).toHaveCount(0);
@@ -242,7 +225,6 @@ test.describe("Drafting from a Google Form, from a draft's Market Setup", () => 
 
     await decideReviewSetup(request, BACKEND_URL, marketId);
     await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
-    // The applicant's form, as the vendor page reads it: live, with the organizer's questions.
     const form = await page.request.get(
       `${APP_API}/public/markets/${marketNameToSlug(name)}/application-form`,
     );

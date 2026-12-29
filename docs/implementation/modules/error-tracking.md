@@ -12,6 +12,8 @@ describes:
   - front-end/src/main.ts
   - front-end/src/utils/errorTracking.ts
   - front-end/src/utils/errorTrackingClient.ts
+  - front-end/vite.config.ts#assertErrorTrackerDsn
+  - front-end/vite.config.ts#noErrorTrackerWithoutDsn
 ---
 
 # Error tracking

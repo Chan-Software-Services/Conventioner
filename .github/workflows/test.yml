@@ -448,8 +448,8 @@ jobs:
       - name: Type-check (full repo)
         run: npm run type-check
       # The JavaScript a first visit loads before any page paints stays under a gzipped limit,
-      # printed every run; scripts/bundle-budget.ts holds the limit and says how to raise it on
-      # purpose. This bundle is measured, never deployed, so it is built without a captcha site key.
+      # printed every run; docs/implementation/testing/ci-and-the-gate.md says how to raise the
+      # limit on purpose. This bundle is measured, never deployed, so it has no captcha site key.
       # The build fails if any module of the development-only component library (src/dev/) is in
       # it (vite.config.ts, noDevModules).
       - name: Build
