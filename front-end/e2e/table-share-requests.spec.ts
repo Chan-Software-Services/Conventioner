@@ -9,33 +9,17 @@ import { VendorsPage } from './pages/VendorsPage';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { saveApplicationForm } from './helpers/saveApplicationForm';
 
-/**
- * A table-share request that pairs nobody is shown to the organizer (E27/F01/S03).
- *
- * The question asks for "the exact email address they submitted", and real answers do not always
- * give one. A request the product could not meet used to become an ordinary half-table request in
- * silence, so a vendor who asked to sit with a friend met a stranger on market day. Now the review
- * card and the vendor's detail say why, and block nothing.
- *
- * Applications are seeded in the shape the write stores (`essential_fields.py`): the applicant's
- * words, and the address read out of them.
- */
-
-/** Each request, by who made it: [their words, the address read out of them, table choice]. */
 const REQUESTS: Record<string, [string, string, string]> = {
-  // A valid pair: the address sits inside a sentence, in other case.
   'ana@share.test': ['Please seat me with Bo@Share.test', 'bo@share.test', 'half'],
   'bo@share.test': ['', '', 'half'],
   'cy@share.test': ['my friend Sam', '', 'half'],
   'di@share.test': ['ghost@share.test', 'ghost@share.test', 'half'],
   'ed@share.test': ['fy@share.test', 'fy@share.test', 'half'],
   'fy@share.test': ['', '', 'full'],
-  // Two applicants named: the first is the partner, and the second is said not to be used.
   'gy@share.test': ['hy@share.test or cy@share.test', 'hy@share.test', 'half'],
   'hy@share.test': ['', '', 'half'],
 };
 
-/** Further addresses an answer named, as the write stores them. */
 const ALSO: Record<string, string[]> = { 'gy@share.test': ['cy@share.test'] };
 
 const NOTICES: Record<string, string | null> = {
@@ -67,7 +51,6 @@ async function seedOpenMarketWithAForm(request: APIRequestContext): Promise<stri
       name: `E2E Table Share ${Date.now()}`,
       creationDate: new Date().toISOString(),
       organizationId: orgId,
-      // Complete, so it may open applications: a review card is of a market that has (E31/F01).
       setupObject: completePlan(),
       intakeMode: 'form',
     },
@@ -128,7 +111,6 @@ test.describe('A table-share request that pairs nobody is shown', () => {
       else await expect(notice).toContainText(expected);
     }
 
-    // The card reads the applicant's own words, not the address read out of them.
     await monitor.advanceTo('ana@share.test');
     await expect(monitor.answers).toContainText('Please seat me with Bo@Share.test');
   });

@@ -44,6 +44,7 @@ describes:
   - front-end/e2e/helpers/verifiedUser.ts
   - front-end/e2e/needs-a-follow-up.spec.ts
   - front-end/e2e/new-market-org.spec.ts
+  - front-end/e2e/seed-test-markets.spec.ts
 sources:
   - E02
   - E11/F01/S01
@@ -76,6 +77,7 @@ A sign-up through `/register` still hashes at 12, and [`test_the_app_hashes_at_b
 A seed of many people makes them with one run of its bulk form, `create_test_user.py --bulk <password> <email>...`: each address made as the one-address form makes it, in one process with the password hashed once, an address already made left as it is.
 It prints one line per address, `created <email> <id>` or `exists <email> <id>`, and never the password, so the seed reads every account's id from it.
 An operator never uses that script for a real account: it prints the password ([OPERATIONS.md](../../OPERATIONS.md#making-an-account)).
+[`seed-test-markets.spec.ts`](../../../front-end/e2e/seed-test-markets.spec.ts) has the seeder make its markets for an account of the spec's own, so the test organization never joins another spec's lists, and removes that organization and its markets first, so each run meets a database the seeder has never seen.
 A spec that needs an account not yet verified signs up through the real route, `POST /api/register` with `captcha_token: 'e2e'`, which the stack's captcha bypass passes ([bypassing CAPTCHA and email](../../TESTING.md#bypassing-captcha-and-email-in-tests)), expects 201, and, when it opens the link, plants one whose token it knows with `plantAccountLink` ([`helpers/accountSecrets.ts`](../../../front-end/e2e/helpers/accountSecrets.ts)), since the database holds only the link's hash; `deleteUser` ([`helpers/deleteUser.ts`](../../../front-end/e2e/helpers/deleteUser.ts)) removes the account's document straight from Mongo, in its `finally`: `POST /delete-user` needs a session and deletes only that session's account, and an unverified account cannot sign in.
 
 ## Markets require an organization

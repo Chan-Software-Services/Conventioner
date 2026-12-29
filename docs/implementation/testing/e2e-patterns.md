@@ -38,6 +38,7 @@ describes:
   - front-end/e2e/one-record-for-a-vendors-day.spec.ts
   - front-end/e2e/pages/
   - front-end/e2e/serialSpecs.ts
+  - front-end/e2e/tables.spec.ts
   - front-end/e2e/what-a-page-throws-is-kept.spec.ts
   - front-end/src/utils/utils.ts#getFormattedDate
 sources:
@@ -231,7 +232,7 @@ The lock is a directory, so [`stackLock.test.ts`](../../../front-end/src/__tests
 Its takeover of a gone holder's lock polls a minute apart, so a waiter that waited even once would outsleep the test's timeout.
 Where another waiter holds the takeover, it asserts the waiter's own message, since a file error of the takeover would name the lock too.
 A seed of a spec's own documents needs neither.
-Each entry's comment names the kind of shared state that puts it there; today's are four: the profiler's database-wide read counts, the sign-in counters, the fixture organizer's whole market list, and the host's network.
+Each entry's `shares` field names the kind of shared state that puts it there; today's are four: the profiler's database-wide read counts, the sign-in counters, the fixture organizer's whole market list, and the host's network.
 The sign-in counters' limits are of two kinds, an address's and a caller's ([sharp edges](#sharp-edges)): every test of a pass reaches the stack as the same callers and shares their counts, in both passes, and a spec that clears the counters to make room empties them for every address, so a spec that asserts a limit is reached, or needs the counters it cleared, is serial.
 A spec that fails only beside another, as `people-at-scale-organization.spec.ts` did in `T509`, joins the list rather than gains a wait.
 Only the shard script keeps the list's files apart: a plain `npx playwright test` with `E2E_WORKERS` above one runs them beside the rest ([TESTING.md](../../TESTING.md#end-to-end-e2e-tests)).
@@ -249,6 +250,8 @@ An organization's opening reads every organization its viewer is in, so a one-pe
 
 **Identity comes from the session cookie alone**: the helpers authenticate by logging in, and no spec or seed sends an identity header.
 That, the self-signed certificate and the other suite-wide traps are TESTING.md's [testing gotchas](../../TESTING.md#testing-gotchas).
+
+**The count pills' colours are written out in [`tables.spec.ts`](../../../front-end/e2e/tables.spec.ts)** as the browser reports them, each in a constant named for its token, rather than read from the page, so a token that quietly changes value fails the spec instead of agreeing with it.
 
 **A seed's own market name is made by `uniqueMarketName(prefix)`** ([`helpers/uniqueName.ts`](../../../front-end/e2e/helpers/uniqueName.ts)), the formless phase seed aside, which takes a `randomUUID`: a market's name is its public address, unique across markets, and a name of `Date.now()` alone was made twice when two parallel workers seeded in the same millisecond, so that the second creation was refused.
 It adds four random digits to the time, all digits, so that a spec matching `\d+` after the prefix still reads it.
