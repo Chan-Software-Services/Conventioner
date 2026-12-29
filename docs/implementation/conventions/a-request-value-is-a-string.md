@@ -48,8 +48,8 @@ An address read this way still goes through `normalized_email()` ([users, and th
 
 ## A write takes only its fields
 
-A handler that writes what a body holds names the fields it takes, and reads each with its type; any other key is ignored.
-The one exception is [an organization's look](../data/organization-document.md#the-look), whose form is refused 400 when it holds any other field.
+A handler that writes what a body holds names the fields it takes, and reads each with its type.
+Most ignore any other key; some refuse it with a 400 instead: [an organization's look](../data/organization-document.md#the-look), the plan, the table types, the public map's settings and a payment entry.
 A new account starts in no organization, whatever its registration body says, and signing in answers its `id` and `email` alone.
 An organization's update renames it and changes nothing else, since its people and markets change only through their own writes ([the organization document](../data/organization-document.md)).
 A floorplan template's create and update (`back-end/api/floorplans_templates.py`) take its `name`, a string that is not blank, its `tableTypes`, a list of objects, its `aisles`, an object, and its `organizationId`, and answer 400 for any of them of another type; they read the body with `json_object()`.

@@ -21,7 +21,7 @@ A market could copy the look as it is made, override it, or hold nothing.
 The look is one field, `look`, on the organization document, and a market holds nothing of it.
 [`organization_look.py`](../../back-end/organization_look.py) is its only reader and writer, and every read that shows it asks at that moment, an archived market's included.
 `theme` leaves both models; a stored one is ignored and never served.
-The colour is stored as it was picked, its letters in lower case: the words on it, its hover, its edges and its paler and deeper shades are computed where they are drawn.
+The colour is stored as it was picked, its letters in lower case, and no computed colour is stored: the words on it, its hover, its edges and its shades are left to be computed by whatever draws them.
 
 ## Consequences
 

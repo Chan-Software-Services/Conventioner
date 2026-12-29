@@ -165,7 +165,7 @@ The reset's confirmation is destructive, since it throws away every row the orga
 `colour` is `#rrggbb` in lower case, or null, and any such colour is taken, white and black among them.
 `logo` is `{id, version, width, height}` or null: its picture's id in `organization_logos`, the first 12 hex digits of the SHA-256 of the stored bytes, and its size.
 No `look`, or one with both null, is no look.
-[`back-end/organization_look.py`](../../../back-end/organization_look.py) is the one module that reads or writes `look` and `organization_logos`.
+[`back-end/organization_look.py`](../../../back-end/organization_look.py) is the one module of the running app that reads or writes `look` and `organization_logos`; [`back-end/reset_database.py`](../../../back-end/reset_database.py) empties the collection.
 A stored part it cannot read reads as absent for that part, and is logged with the organization's id and no value.
 A look is served as `{organizationName, colour, logoVersion}`, or null, and never with the logo's id: both organization reads serve it as `look`, and its markets' reads [as below](#a-market-serves-it).
 

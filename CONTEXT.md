@@ -17,13 +17,13 @@ _Avoid_: Theme, branding
 See [the organization document](docs/implementation/data/organization-document.md#the-look).
 
 **Band**:
-The block in the organization's colour at the top of a vendor's page, with the deeper strip along its foot.
+The block in the organization's colour meant for the top of a vendor's page, with the deeper strip along its foot; no screen draws it yet.
 
 **Shade**:
-A paler or deeper colour computed from the organization's one colour; the pale one is the **ground**, the deeper one the **strip**, which is paler than the colour only where that is very dark.
+A paler or deeper colour to be computed from the organization's one colour, the pale one the **ground** and the deeper one the **strip**; no code computes one yet.
 
 **Logo tile**:
-The small white square the logo stands on in the band.
+The small white square the logo is to stand on in the band; no screen draws it yet.
 
 **Invitation**:
 An offer, sent to an address, of a role on one market or a place in one organization.
@@ -60,7 +60,7 @@ _Avoid_: Event, show, convention
 See [Market](docs/business/concepts/market.md).
 
 **Market text**:
-One of the three texts a market's organizers write for its vendors.
+One of the three texts a market's organizers are to write for its vendors; no market holds one yet.
 
 **Transfer ownership**:
 The Owner of a market makes someone with access its Owner and stays on it as an Admin; an organization's owner does the same for one of its admins or members, by the API alone today.
