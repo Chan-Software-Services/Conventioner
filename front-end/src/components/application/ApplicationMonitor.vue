@@ -1222,6 +1222,7 @@ function submittedOn(app: Application): string {
   border-radius: var(--radius-card);
   background: var(--mm-beige);
   padding: var(--space-4);
+  container-type: inline-size;
 }
 
 .card-head {
@@ -1392,18 +1393,20 @@ function submittedOn(app: Application): string {
 }
 
 .card-actions {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.card-actions button {
-  flex: 1 1 8rem;
 }
 
 .card-actions button:only-child {
-  flex: 0 0 auto;
-  margin-left: auto;
+  justify-self: end;
+}
+
+@container (width < 44rem) {
+  .card-actions {
+    grid-auto-flow: row;
+  }
 }
 
 .card-actions kbd {

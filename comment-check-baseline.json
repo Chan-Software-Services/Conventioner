@@ -188,7 +188,7 @@
     "front-end/e2e/the-long-dialogs-scroll-their-body.spec.ts": 39,
     "front-end/e2e/the-manage-market-dialog-holds-together.spec.ts": 30,
     "front-end/e2e/the-market-frame-holds-still.spec.ts": 26,
-    "front-end/e2e/the-market-on-a-phone.spec.ts": 112,
+    "front-end/e2e/the-market-on-a-phone.spec.ts": 107,
     "front-end/e2e/the-market-page.spec.ts": 12,
     "front-end/e2e/the-markets-history.spec.ts": 52,
     "front-end/e2e/the-marks-are-centred.spec.ts": 11,

@@ -316,11 +316,6 @@ for (const size of PHONE_AND_DESK) {
       await expectAcross(row.getByTestId('applications-all-status'), 'the status');
     }
 
-    /**
-     * The review card in the window: on a phone it is the window less the frame's and the page's
-     * gutters, 32px a side as every page that fits a phone, and its verdicts wrap inside it rather
-     * than run past it.
-     */
     async function expectCard(card: Locator): Promise<void> {
       const box = (await card.boundingBox())!;
       if (size.phone) {
@@ -328,12 +323,20 @@ for (const size of PHONE_AND_DESK) {
         expect(box.width, 'the card is the window less its gutters').toBe(width - 64);
       }
       await expectAcross(card, 'the card');
+      const verdictWidths: number[] = [];
       for (const verdict of await card.getByTestId(/^app-monitor-.*-button$/).all()) {
         const v = (await verdict.boundingBox())!;
         expect(v.x, 'a verdict starts inside the card').toBeGreaterThanOrEqual(box.x);
         expect(v.x + v.width, 'a verdict ends inside the card').toBeLessThanOrEqual(
           box.x + box.width,
         );
+        verdictWidths.push(Math.round(v.width));
+      }
+      if (size.phone) {
+        expect(
+          new Set(verdictWidths).size,
+          `every verdict is as wide as the others: ${verdictWidths.join(', ')}`,
+        ).toBe(1);
       }
     }
 
