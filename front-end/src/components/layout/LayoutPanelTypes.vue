@@ -26,9 +26,11 @@ const props = withDefaults(
     listSaved?: () => Promise<SavedTypes[]>;
     saveAs?: (name: string) => Promise<void>;
     settled?: boolean;
+    writeOut?: boolean;
   }>(),
   {
     settled: false,
+    writeOut: false,
     save: async () => {},
     listSaved: async () => [],
     saveAs: async () => {},
@@ -56,6 +58,7 @@ const saveAsSubmission = useDialogSubmit({ opening: () => savingAs.value, failur
 const removing = ref(false);
 const writing = computed(
   () =>
+    props.writeOut ||
     removing.value ||
     typeSubmission.sending.value ||
     savedSubmission.sending.value ||
@@ -168,6 +171,7 @@ function onMenu(type: TableTypeObject, item: string) {
           :label="`Edit or remove ${type.name}`"
           :items="MENU"
           :disabled="settled"
+          :held="writing"
           :testid="`layout-type-menu-${type.id}`"
           @select="onMenu(type, $event)"
         />

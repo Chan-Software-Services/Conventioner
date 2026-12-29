@@ -13,6 +13,7 @@ const props = defineProps<{
   }[];
   testid: string;
   disabled?: boolean;
+  held?: boolean;
   opens?: 'below' | 'above';
   buttonClass?: string;
 }>();
@@ -27,6 +28,16 @@ function close(returnFocus: boolean) {
   if (returnFocus) void nextTick(() => button.value?.focus());
 }
 useEscapeToClose(open, () => close(true));
+
+function toggle() {
+  if (!props.held) open.value = !open.value;
+}
+watch(
+  () => props.held,
+  (held) => {
+    if (held && open.value) close(true);
+  },
+);
 
 function menuItems(): HTMLButtonElement[] {
   return Array.from(
@@ -113,8 +124,9 @@ const menuId = `${props.testid}-${useId()}-menu`;
       :aria-controls="menuId"
       :aria-expanded="open"
       :disabled="disabled"
+      :aria-disabled="held || undefined"
       :data-testid="`${testid}-button`"
-      @click="open = !open"
+      @click="toggle"
     >
       <slot name="trigger">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -200,13 +212,14 @@ const menuId = `${props.testid}-${useId()}-menu`;
   font-size: var(--text-sm);
 }
 
-.row-menu-button:hover:not(:disabled),
+.row-menu-button:hover:not(:disabled, [aria-disabled='true']),
 .row-menu-button[aria-expanded='true'] {
   background: var(--mm-beige);
   color: var(--mm-black);
 }
 
-.row-menu-button:disabled {
+.row-menu-button:disabled,
+.row-menu-button[aria-disabled='true'] {
   background: var(--mm-beige);
   color: var(--mm-text-muted-on-beige);
   border-color: var(--mm-border);

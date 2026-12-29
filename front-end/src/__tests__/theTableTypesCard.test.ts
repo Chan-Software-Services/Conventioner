@@ -30,6 +30,13 @@ const SQUARE: TableTypeObject = {
   depthMm: 1220,
 };
 
+const ROUND: TableTypeObject = {
+  id: 'tt-round',
+  name: 'Round 5 ft',
+  widthMm: 1520,
+  depthMm: 1520,
+};
+
 const byTestId = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.querySelector<T>(`[data-testid="${id}"]`);
 const all = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)];
@@ -175,6 +182,16 @@ async function choose(wrapper: VueWrapper, type: TableTypeObject, item: 'edit' |
   byTestId(`layout-type-menu-${type.id}-button`)!.click();
   await wrapper.vm.$nextTick();
   byTestId(`layout-type-menu-${type.id}-${item}`)!.click();
+  await flushPromises();
+}
+
+const menuButton = (of: TableTypeObject) =>
+  byTestId<HTMLButtonElement>(`layout-type-menu-${of.id}-button`)!;
+
+const menuOf = (of: TableTypeObject) => byTestId(`layout-type-menu-${of.id}`);
+
+async function press(element: HTMLElement | null) {
+  element?.click();
   await flushPromises();
 }
 
@@ -382,13 +399,15 @@ describe('the Table types card', () => {
 
 function heldWrite() {
   let land!: () => void;
+  let refuse!: (reason: Error) => void;
   const write = vi.fn(
     () =>
-      new Promise<void>((resolve) => {
+      new Promise<void>((resolve, reject) => {
         land = resolve;
+        refuse = reject;
       }),
   );
-  return { write, land: () => land() };
+  return { write, land: () => land(), refuse: (reason: Error) => refuse(reason) };
 }
 
 const SAVED_SET: SavedTypes = {
@@ -450,11 +469,13 @@ describe("each table type dialog's write", () => {
       await tryEveryClose(prefix);
       expect(byTestId(`${prefix}-window`)).not.toBeNull();
       expect(byTestId<HTMLButtonElement>('layout-types-add')!.disabled).toBe(true);
+      expect(menuButton(SQUARE).getAttribute('aria-disabled')).toBe('true');
 
       land();
       await flushPromises();
 
       expect(byTestId(`${prefix}-window`)).toBeNull();
+      expect(menuButton(SQUARE).getAttribute('aria-disabled')).toBeNull();
       expect(byTestId('layout-types-said')!.getAttribute('role')).toBe('status');
     },
   );
@@ -485,5 +506,102 @@ describe("each table type dialog's write", () => {
     byTestId('layout-types-save')!.click();
     await flushPromises();
     expect(byTestId('layout-save-types-error')).toBeNull();
+  });
+});
+
+const threeUnused = (props: Parameters<typeof card>[0]) =>
+  card({ tableTypes: [SIX_FOOT, SQUARE, ROUND], counts: new Map(), ...props });
+
+describe('while a write of the types is out', () => {
+  it('lets no second Remove send a list that still holds the first removed type', async () => {
+    const { write } = heldWrite();
+    const wrapper = threeUnused({ save: write });
+    await choose(wrapper, SIX_FOOT, 'remove');
+
+    await press(menuButton(SQUARE));
+
+    expect(menuOf(SQUARE)).toBeNull();
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds an Edit as it holds a Remove', async () => {
+    const { write } = heldWrite();
+    const wrapper = threeUnused({ save: write });
+    await choose(wrapper, SIX_FOOT, 'remove');
+
+    await press(menuButton(SQUARE));
+    await press(byTestId(`layout-type-menu-${SQUARE.id}-edit`));
+
+    expect(byTestId('layout-type-window')).toBeNull();
+  });
+
+  it.each([
+    { outcome: 'lands', settle: (held: ReturnType<typeof heldWrite>) => held.land() },
+    {
+      outcome: 'is refused',
+      settle: (held: ReturnType<typeof heldWrite>) =>
+        held.refuse(new LayoutNotSaved('Could not save the layout.')),
+    },
+  ])('holds every row menu until a removal $outcome', async ({ settle }) => {
+    const held = heldWrite();
+    const wrapper = threeUnused({ save: held.write });
+    await choose(wrapper, SIX_FOOT, 'remove');
+
+    for (const each of [SIX_FOOT, SQUARE, ROUND]) {
+      expect(menuButton(each).getAttribute('aria-disabled')).toBe('true');
+      expect(menuButton(each).disabled).toBe(false);
+    }
+
+    settle(held);
+    await flushPromises();
+    await press(menuButton(SQUARE));
+
+    expect(menuButton(SQUARE).getAttribute('aria-disabled')).toBeNull();
+    expect(menuOf(SQUARE)).not.toBeNull();
+  });
+
+  it('leaves the focus on the held menu, then gives it to "Add a type"', async () => {
+    const { write, land } = heldWrite();
+    threeUnused({ save: write });
+    await press(menuButton(SIX_FOOT));
+    await press(byTestId(`layout-type-menu-${SIX_FOOT.id}-remove`));
+    expect(document.activeElement).toBe(menuButton(SIX_FOOT));
+
+    land();
+    await flushPromises();
+
+    expect(document.activeElement).toBe(byTestId('layout-types-add'));
+  });
+
+  it('shuts a menu that was open when the write began, and gives its button the focus', async () => {
+    const save = vi.fn().mockResolvedValue(undefined);
+    const wrapper = threeUnused({ save });
+    await press(menuButton(SQUARE));
+    expect(menuOf(SQUARE)).not.toBeNull();
+
+    await wrapper.setProps({ writeOut: true });
+    await flushPromises();
+
+    expect(menuOf(SQUARE)).toBeNull();
+    expect(document.activeElement).toBe(menuButton(SQUARE));
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('holds its menus and its buttons for a write it did not begin', async () => {
+    const wrapper = threeUnused({ writeOut: true });
+    const buttons = ['layout-types-add', 'layout-types-use-saved', 'layout-types-save'];
+
+    await press(menuButton(SQUARE));
+    expect(menuOf(SQUARE)).toBeNull();
+    for (const button of buttons) {
+      expect(byTestId<HTMLButtonElement>(button)!.disabled).toBe(true);
+    }
+
+    await wrapper.setProps({ writeOut: false });
+    await press(menuButton(SQUARE));
+    expect(menuOf(SQUARE)).not.toBeNull();
+    for (const button of buttons) {
+      expect(byTestId<HTMLButtonElement>(button)!.disabled).toBe(false);
+    }
   });
 });

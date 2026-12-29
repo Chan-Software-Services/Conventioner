@@ -1,3 +1,4 @@
+import { reactive } from 'vue';
 import type { FloorplanObject, TableTypeObject } from '@/assets/types/datatypes';
 import { api } from '@/utils/api';
 import { LENGTH_UNITS, lengthMm, type LengthUnit } from './calibration';
@@ -80,6 +81,21 @@ export function typeOf(typed: TypedType, id: string): TableTypeObject {
 }
 
 export class LayoutNotSaved extends Error {}
+
+const marketsWritingTypes = reactive(new Set<string>());
+
+export function typesWriteIsOut(marketId: string): boolean {
+  return marketsWritingTypes.has(marketId);
+}
+
+export async function holdingTypes(marketId: string, write: () => Promise<void>): Promise<void> {
+  marketsWritingTypes.add(marketId);
+  try {
+    await write();
+  } finally {
+    marketsWritingTypes.delete(marketId);
+  }
+}
 
 export async function saveTableTypes(
   marketId: string,
