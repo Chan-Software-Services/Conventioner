@@ -87,5 +87,16 @@ test('a Viewer who is not chosen reads the review and decides nothing', async ({
     await expect(review.approveButton).toHaveCount(0);
     await expect(review.rejectButton).toHaveCount(0);
     await expect(review.followUpButton).toHaveCount(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const cardContentWidth = await review.card.evaluate((card) => {
+      const style = getComputedStyle(card);
+      return card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    });
+    await expect
+      .poll(async () => Math.round((await review.nextButton.boundingBox())!.width), {
+        message: 'on a phone the only button is as wide as the card holds',
+      })
+      .toBe(Math.round(cardContentWidth));
   });
 });

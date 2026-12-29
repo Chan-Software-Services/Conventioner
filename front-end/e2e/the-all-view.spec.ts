@@ -448,6 +448,12 @@ test('a long name keeps one line at a desk, the statuses of every row in one col
 
   await all.goto(marketId);
   await expectNamesOnOneLine('with nothing leading the card');
+  const row = (await all.rows.first().boundingBox())!;
+  const status = (await statuses.first().boundingBox())!;
+  expect(
+    (status.x - row.x) / row.width,
+    'with nothing leading the card the name keeps a third of the row',
+  ).toBeLessThan(0.4);
 
   const marked = await request.put(`${APP_API}/markets/${marketId}/review-highlights`, {
     data: { keys: ['what_you_sell'], nothingLeadsTheCard: false },

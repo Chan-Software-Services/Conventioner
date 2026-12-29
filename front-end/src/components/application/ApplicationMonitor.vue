@@ -1399,8 +1399,10 @@ function submittedOn(app: Application): string {
   gap: var(--space-2);
 }
 
-.card-actions button:only-child {
-  justify-self: end;
+@container (width >= 44rem) {
+  .card-actions button:only-child {
+    justify-self: end;
+  }
 }
 
 @container (width < 44rem) {

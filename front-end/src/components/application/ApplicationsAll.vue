@@ -1009,7 +1009,7 @@ async function decideSelection() {
 }
 
 .all-list-no-leading .all-row-button {
-  grid-template-columns: minmax(0, 1fr) minmax(min(22rem, 40%), 1fr);
+  grid-template-columns: minmax(0, max(14rem, 33%)) minmax(min(22rem, 40%), 1fr);
 }
 
 .all-row-button:hover {

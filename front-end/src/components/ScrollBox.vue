@@ -59,11 +59,17 @@ function measure() {
 
 const KEEP_IN_SIGHT = 'data-keep-in-sight';
 let followed: Element | null = null;
+let movedByHand = false;
+
+function leaveWhereItIsPut() {
+  movedByHand = true;
+}
 
 function centreTheKeptItem({ evenIfUnchanged }: { evenIfUnchanged: boolean }) {
   const box = scroller.value;
   if (!box || props.axis === 'y') return;
   const item = box.querySelector(`[${KEEP_IN_SIGHT}]`);
+  if (item !== followed) movedByHand = false;
   if (item && (evenIfUnchanged || item !== followed)) {
     const own = item.getBoundingClientRect();
     const frame = box.getBoundingClientRect();
@@ -73,7 +79,7 @@ function centreTheKeptItem({ evenIfUnchanged }: { evenIfUnchanged: boolean }) {
 }
 
 function onResize() {
-  centreTheKeptItem({ evenIfUnchanged: true });
+  centreTheKeptItem({ evenIfUnchanged: !movedByHand });
   measure();
 }
 
@@ -129,6 +135,10 @@ defineExpose({ scroller });
       :tabindex="stopIndex"
       :data-scroll-stop="isStop ? '' : undefined"
       @scroll="measure"
+      @pointerdown="leaveWhereItIsPut"
+      @wheel.passive="leaveWhereItIsPut"
+      @keydown="leaveWhereItIsPut"
+      @focusin="leaveWhereItIsPut"
       @blur="measure"
     >
       <div ref="content" class="scroll-box__content">

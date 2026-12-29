@@ -107,6 +107,17 @@ test.describe('on a phone', () => {
     await expect
       .poll(() => isWholeInStrip(tab, 'market-bar-tabs'), 'the tab gone back to')
       .toBe(true);
+
+    const tabs = page.getByTestId('market-bar-tabs');
+    await dragToStart(page, tabs);
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    expect(
+      await tabs.evaluate((el) => el.scrollLeft),
+      'a strip moved by hand stays there when the window changes',
+    ).toBe(0);
   });
 
   test("the bar's tabs shade their ends, in the bar's dark tone, and the rail in the light", async ({
