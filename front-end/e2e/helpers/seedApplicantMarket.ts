@@ -79,10 +79,11 @@ export async function seedApplicantMarket(
     draft?: boolean;
     name?: string;
     reviewSetupUndecided?: boolean;
+    orgId?: string;
   } = {},
 ): Promise<ApplicantMarketSeed> {
   await loginViaApi(request, baseURL, email, password);
-  const orgId = await ensureTestOrgAuthenticated(request, baseURL);
+  const orgId = options.orgId ?? (await ensureTestOrgAuthenticated(request, baseURL));
 
   const marketName = options.name ?? uniqueMarketName('E2E Applicant');
   const createRes = await request.post(`${baseURL}/markets`, {

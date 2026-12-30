@@ -86,6 +86,7 @@ colors:
   brand-words: "{colors.mm-green}"
   brand-sign: "{colors.mm-green}"
   brand-focus: "{colors.focus-border-on-fill}"
+  brand-strip: "transparent"
   bar-fill: "{colors.mm-black}"
   bar-edge: "transparent"
   bar-ink: "{colors.mm-white}"

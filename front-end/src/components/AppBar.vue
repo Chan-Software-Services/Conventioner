@@ -1,5 +1,17 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, onUnmounted, ref, useId, watch, type Ref } from 'vue';
+import {
+  computed,
+  h,
+  inject,
+  nextTick,
+  onUnmounted,
+  ref,
+  shallowRef,
+  useId,
+  watch,
+  type Component,
+  type Ref,
+} from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import RowMenu from '@/components/RowMenu.vue';
 import ScrollBox from '@/components/ScrollBox.vue';
@@ -50,6 +62,29 @@ const places = computed(() => (siteAdmin.value ? [...PLACES, APPROVALS] : PLACES
 const organizer = computed(() => (standsApart(route) ? null : user.value));
 
 const market = computed(() => shownMarketFor(route));
+const marketLogo = computed(() => {
+  const shown = market.value;
+  if (!shown?.logo) return null;
+  const id = encodeURIComponent(shown.marketId);
+  const version = encodeURIComponent(shown.logo.version);
+  return {
+    source: `/markets/${id}/organization-logo?v=${version}`,
+    alt: shown.logo.organizationName,
+  };
+});
+const OrganizationLogo = shallowRef<Component>(() => h('span', { class: 'app-bar-logo-place' }));
+watch(
+  marketLogo,
+  async (logo) => {
+    if (!logo) return;
+    const loaded = await import('@/components/OrganizationLogo.vue').catch((error) => {
+      OrganizationLogo.value = () => null;
+      throw error;
+    });
+    OrganizationLogo.value = loaded.default;
+  },
+  { immediate: true },
+);
 
 const vendorLink = computed(() => {
   const link = vendorLinkFor(route);
@@ -133,7 +168,7 @@ onUnmounted(stopWatchingTheWindow);
 </script>
 
 <template>
-  <div class="app-bar" data-testid="app-bar">
+  <div class="app-bar" :class="{ 'app-bar-outside-market': !market }" data-testid="app-bar">
     <div class="app-bar-row">
       <template v-if="organizer">
         <template v-if="market">
@@ -145,6 +180,9 @@ onUnmounted(stopWatchingTheWindow);
           >
             <IconBack class="app-bar-back-arrow" aria-hidden="true" />
           </RouterLink>
+          <span v-if="marketLogo" class="app-bar-market-logo">
+            <OrganizationLogo v-bind="marketLogo" />
+          </span>
           <h1
             v-if="market.name !== null"
             class="app-bar-market"
@@ -330,6 +368,21 @@ onUnmounted(stopWatchingTheWindow);
   display: none;
 }
 
+.app-bar-market-logo {
+  display: flex;
+  flex: none;
+  margin-right: var(--space-2);
+}
+
+.app-bar-market-logo:empty {
+  display: none;
+}
+
+.app-bar-logo-place {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+
 .app-bar-market {
   min-width: 0;
   margin: 0;
@@ -375,6 +428,10 @@ onUnmounted(stopWatchingTheWindow);
   overflow: hidden;
   visibility: hidden;
   font-weight: 600;
+}
+
+.app-bar-outside-market {
+  --brand-words: var(--mm-green);
 }
 
 .app-bar-link:hover {

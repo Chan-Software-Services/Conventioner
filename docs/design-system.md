@@ -46,6 +46,7 @@ describes:
   - front-end/src/assets/main.css
   - front-end/src/assets/primitives.css
   - front-end/src/components/AuthCard.vue
+  - front-end/src/components/BandedPage.vue
   - front-end/src/components/BarLedger.vue
   - front-end/src/components/ChoiceField.vue
   - front-end/src/components/CodeInput.vue
@@ -55,6 +56,8 @@ describes:
   - front-end/src/components/MoveButtons.vue
   - front-end/src/components/NameList.vue
   - front-end/src/components/OrderedList.vue
+  - front-end/src/components/OrganizationBand.vue
+  - front-end/src/components/OrganizationLogo.vue
   - front-end/src/components/PagedList.vue
   - front-end/src/components/PhaseBadge.vue
   - front-end/src/components/PinnedTools.vue
@@ -71,9 +74,12 @@ describes:
   - front-end/src/components/charts/
   - front-end/src/components/elements/ElementSettingContainer.vue
   - front-end/src/components/icons/
+  - front-end/src/utils/organizationLook.ts
   - front-end/src/utils/splitBar.ts
   - front-end/src/utils/useFold.ts
   - front-end/src/utils/useGroupFolds.ts
+  - front-end/src/utils/useOrganizationLogo.ts
+  - front-end/src/utils/useOrganizationLook.ts
   - front-end/src/utils/utils.ts#getDateRange
   - front-end/src/utils/utils.ts#getDatesInWords
   - front-end/src/utils/utils.ts#getFormattedDate
@@ -430,6 +436,8 @@ A frame screen never scrolls inside its card: a sticky element inside an `overfl
 The page gutter, the card's width and corners, and what is shown until the market arrives belong to `MarketFrame`, never to the screen inside it.
 Each screen used to pad itself, so one market's frame sat at x 0, 16 or 32 depending on the page, and the page behind it was white on some and beige on others; it is white.
 The root keeps the scrollbar's room (`scrollbar-gutter: stable`), so a page taller than the window is not 15px narrower than one that is not.
+The public map and a vendor's page under a band drop that room through [`useFillsTheWindow`](../front-end/src/utils/useFillsTheWindow.ts), so that their sheet, band and ground reach the window's edge with no white strip beside them.
+A banded page that grows past the window then shifts by half a scrollbar, the room it dropped being its one cost.
 `documentElement.clientWidth` does not subtract that room, so a measure of the page's own width reads `body`'s box.
 It keeps it while a modal holds the page's scroll (`html.holds-still`, [dialogs](implementation/conventions/dialogs.md)), so the page behind a dialog does not move sideways as it opens or closes.
 Nothing fixed is drawn in that room, bar or no bar: a fixed box stops at its inside edge, 15px short of the window's where Chromium's bars take room, so a shadow that reaches back from past that edge is cut there and reads as the edge of a strip ([a closed panel is hidden](#the-primitive-layer)).
@@ -580,7 +588,7 @@ The test reads an alias through to its literal, so the contracts above hold for 
 Two literal colour tokens may not hold the same value, and no two opaque ones may stand closer than a CIE76 distance of 2, which is under the faintest step the palette ships on purpose, the secondary button's pressed fill from its hover, at 3.08.
 A pair under it is made one literal with an alias, or is named in the test with the reason the two stand: a list of pairs the test holds to the pairs that really are that near, so a pair that is moved apart or aliased has to leave it.
 These groups stand so today: `--mm-text-link` and the section palette's blue edge are `--mm-blue`; the green edge, `--bar-sign` and the brand's fill, line, words and sign are `--mm-green`; `--mark` and, through it, `--focus-border` are `--mm-grey`; `--on-fill` is `--mm-beige`; the attention chip's ground and the gold fill are `--mm-gold-tint`; the positive chip's ground and the green fill are `--mm-green-tint`; and `--color-background`, `--brand-ink`, `--bar-ink` and `--look-ground` are `--mm-white`.
-The other `--brand-*`, `--bar-*` and `--look-*` colours and `--on-fill-hover` each alias the colour they draw today, but `--brand-edge` and `--bar-edge`, which are `transparent`; `--on-fill-pressed` is a value of its own ([a colour is asked for by its role](#a-colour-is-asked-for-by-its-role)).
+The other `--brand-*`, `--bar-*` and `--look-*` colours and `--on-fill-hover` each alias the colour they draw today, but `--brand-edge`, `--brand-strip` and `--bar-edge`, which are `transparent`; `--on-fill-pressed` is a value of its own ([a colour is asked for by its role](#a-colour-is-asked-for-by-its-role)).
 **A colour a section fill shares with a chip is a primitive named for the colour, and each of the two aliases it.**
 `--mm-gold-tint` and `--mm-green-tint` name no use, so moving a chip's ground means pointing the chip at another colour, and the section palette keeps its own; a section fill that aliased the chip's token would be retinted by that move with no edit to the palette, and the figures stated beside it would go stale unseen.
 `contrast.test.ts` holds each of the four to its primitive and every section fill to a literal or one of the two.
@@ -703,9 +711,32 @@ A destructive button is filled with the same `--mm-grey`, with white words at 4.
 A menu's removing item, such as Remove, is written in the menu's own black like its other items, and a removal that stands alone is a plain compact button.
 `theGreenSaysOneThing.test.ts` lists each file that may name `--mm-green` outside the style sheets, with what it says there, and fails on any other.
 
+### An organization's colour
+
+An organization may pick one colour, and its markets' pages wear it in place of Conventioner's green.
+
+- **One function computes it**: `lookTokens(colour)` in [`organizationLook.ts`](../front-end/src/utils/organizationLook.ts) answers every brand, bar and look token from the colour, and nothing else in the front end computes one.
+  The fill is the colour as picked; the ink on it, hover, pressed, the edge, the words and the signs are worked out from contrast, the page's ground and its line and the strip from luminance, and `theColourRule.test.ts` holds the result for twelve colours.
+- **A colour too faint for 3 to 1 against the ground** takes the thin dark edge `--mm-border` on its fill and draws its signs in `--mm-black`.
+- **The tokens are set on the document's root**, since dialogs are drawn outside the page's own element, by [`useOrganizationLook`](../front-end/src/utils/useOrganizationLook.ts).
+  It takes them off only for the caller that set them, because Vue sets the next screen up before it tears the last one down.
+- **The workspace wears it**: `useOpenMarket`, through which every workspace screen opens its market, calls it, so no screen calls it itself.
+  Markets, Organizations, Invitations, Approvals and sign-in never call it and stay green, and Conventioner's top bar wears the colour only in a market's workspace ([the app bar](implementation/modules/app-bar.md)).
+- **With no colour, a logo alone included, no token is set.**
+- **A logo** is drawn by [`OrganizationLogo`](../front-end/src/components/OrganizationLogo.vue), in a market's workspace before the market's name in [the top bar](implementation/modules/app-bar.md#the-markets-name), and at the head of a page that wears a look by [`OrganizationBand`](../front-end/src/components/OrganizationBand.vue), with a strip of `--brand-strip` along the foot when there is a colour and a thin `--mm-border` line when there is a logo alone.
+  Its picture is read by [`useOrganizationLogo`](../front-end/src/utils/useOrganizationLogo.ts) into an object URL that is revoked when the logo goes, and a picture that cannot be read or drawn gives the place up.
+- **The vendor's pages**, the market page and the vendor page, call `useOrganizationLook` and draw their head through [`BandedPage`](../front-end/src/components/BandedPage.vue): the band spans the window, with a colour the page under it takes `--look-ground` down to the window's end and its content stands on one white card, and with a logo alone the band and the page are white.
+  The market page sets no token while it draws the public map, so the map stays green.
+- **The chosen tradeoffs**:
+  - Hover and pressed step the colour away from the words on it.
+    On a nearly black or a light colour, bright yellows included, they step toward the words, since no step can be seen the other way.
+  - On a coloured button or bar the focus ring is a white or black line, in place of the green look's near-black ring on a button and translucent white one on the bar.
+    Elsewhere on a page, ticks, chosen edges and focus stay grey.
+  - On a middle tone the open tab is told by its line alone.
+
 ### Two grounds, not one
 
-`--mm-green` measures 4.59:1 on white and **4.43:1 on the off-white `#FBFBFA`**, and it is the current-phase label on every market screen.
+`--mm-green` measures 4.59:1 on white and **4.43:1 on the off-white `#FBFBFA`**, and it is the current-phase label on every market screen that wears no [organization colour](#an-organizations-colour).
 A token is only AA on the grounds it was measured against, so the phase rail's ground is white (E16/F01/S03).
 
 So a chip carries its own ground: the `--mm-chip-*` tokens are opaque, the tint already laid over white, and `contrast.test.ts` asserts each with its ink.

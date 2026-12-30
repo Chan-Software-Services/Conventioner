@@ -12,18 +12,21 @@ import { useApplicationStore } from '@/stores/application';
 import { api } from '@/utils/api';
 import type { VendorPageInfo } from '@/utils/vendorPage';
 
-vi.mock('@/views/PublicMapView.vue', async () => {
-  const { defineComponent, h } = await import('vue');
-  return {
-    default: defineComponent({ setup: () => () => h('div', { 'data-testid': 'public-map' }) }),
-  };
-});
-vi.mock('@/views/VendorPage.vue', async () => {
-  const { defineComponent, h } = await import('vue');
-  return {
-    default: defineComponent({ setup: () => () => h('div', { 'data-testid': 'vendor-page' }) }),
-  };
-});
+vi.mock('@/views/PublicMapView.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('public-map'),
+);
+vi.mock('@/views/VendorPage.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('vendor-page'),
+);
+vi.mock('@/views/MarketsView.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('markets-view'),
+);
+vi.mock('@/views/OrganizationsView.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('organizations-view'),
+);
+vi.mock('@/views/MarketSetupView.vue', async () =>
+  (await import('./support/stubbedView')).stubbedView('market-setup-view'),
+);
 
 const SESSION_KEY = 'conventioner.applicantSession';
 const ORGANIZER = 'organizer@example.com';

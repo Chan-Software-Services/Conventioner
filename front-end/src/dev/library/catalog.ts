@@ -109,6 +109,13 @@ export const ENTRIES: readonly LibraryEntry[] = [
       "Cloudflare Turnstile above a form's button: unseen until it asks for the tick, compact on a phone, and what a person is told when it cannot load",
     serves: "Organizer sign-up, the vendor's sign-in",
   },
+  {
+    id: 'organization-look',
+    title: 'Organization look',
+    summary:
+      "An organization's band on a vendor's page and its logo, in red, navy, yellow, white and with no colour",
+    serves: "The vendor's pages, the market bar, Organization settings",
+  },
 ];
 
 const FILES = import.meta.glob<{ default: Component }>('./entries/*.vue');

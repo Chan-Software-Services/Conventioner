@@ -380,7 +380,7 @@ function cancelPending() {
             :aria-current="stepState(index) === 'current' ? 'step' : undefined"
             :data-keep-in-sight="stepState(index) === 'current' ? '' : undefined"
           >
-            <span class="phase-step-dot" aria-hidden="true"></span>
+            <span class="phase-step-dot" data-testid="phase-step-dot" aria-hidden="true"></span>
             <span class="phase-step-label">{{ phaseLabel(phase) }}</span>
           </li>
         </ol>

@@ -41,7 +41,8 @@ A screen hands it the market from [the market store](market-store.md) and render
 
 - **The bar**, [`MarketBar`](../../../front-end/src/components/MarketBar.vue): the market's seven tabs and nothing else, 44px high at every width, Market Setup, Application Form, Applications, Assignment, Attendance, Tools and Stats.
   It is rendered once, by the frame; a screen draws no title or Back button of its own.
-  The market's name stands in [the app bar](app-bar.md#the-markets-name) above it, which the frame tells the market it shows.
+  The market's name and its organization's logo stand in [the app bar](app-bar.md#the-markets-name) above it, which the frame tells the market it shows.
+  The market bar's ground and its marks, and the rail's phase line under it, wear [the organization's colour](../../design-system.md#an-organizations-colour) when it has one.
   The underline is the tab being looked at, and the dot the tab the market is worked on in its phase; a tab opens the page carrying the dot when it holds it, else its first page.
   A CSV market's form tab is called "Questions".
 - **The rail**, under the bar, once the market is in hand.

@@ -141,7 +141,7 @@ export async function seedMarketDayMap(
   baseURL: string,
   email: string,
   password: string,
-  options: { publicMap?: boolean; name?: string; inAssignment?: boolean } = {},
+  options: { publicMap?: boolean; name?: string; inAssignment?: boolean; orgId?: string } = {},
 ): Promise<SeededMarketDayMap> {
   const seededAt = new Date();
   const today = calendarToday(seededAt);
@@ -149,7 +149,7 @@ export async function seedMarketDayMap(
     new Date(seededAt.getFullYear(), seededAt.getMonth(), seededAt.getDate() + 1),
   );
   await loginViaApi(request, baseURL, email, password);
-  const orgId = await ensureTestOrgAuthenticated(request, baseURL);
+  const orgId = options.orgId ?? (await ensureTestOrgAuthenticated(request, baseURL));
   const marketName = options.name ?? uniqueMarketName('Day Map Market');
   const gold = { id: 1, name: 'Gold' };
 
