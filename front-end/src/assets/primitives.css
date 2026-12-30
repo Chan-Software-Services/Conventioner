@@ -489,7 +489,7 @@
   text-decoration: underline;
 }
 
-.link-button:disabled {
+.link-button:is(:disabled, [aria-disabled='true']) {
   color: var(--mm-text-muted-on-beige);
   text-decoration: none;
   cursor: not-allowed;

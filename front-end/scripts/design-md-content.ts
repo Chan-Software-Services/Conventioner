@@ -363,7 +363,7 @@ export const COMPONENTS: readonly Component[] = [
   {
     key: 'link-button-disabled',
     group: 'Links and notes',
-    selectors: ['.link-button', '.link-button:disabled'],
+    selectors: ['.link-button', ".link-button:is(:disabled, [aria-disabled='true'])"],
   },
   {
     key: 'link-button-small',

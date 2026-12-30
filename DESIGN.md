@@ -841,7 +841,7 @@ A quiet sign keeps its hover ground while what it opens is open, by `aria-expand
 - **`link-alone-hover`** (`.link-alone`, `.link-alone:hover`): `text-decoration: underline`.
 - **`link-button`** (`.link-button`): `--focus-border-offset: var(--focus-border-width)`, `display: inline-flex`, `align-items: center`, `min-height: var(--target-min)`, `border: none`, `background: none`, `font: inherit`, `text-align: left`, `text-decoration: none`, `text-underline-offset: 2px`, `cursor: pointer`.
 - **`link-button-hover`** (`.link-button`, `.link-button:hover` with `.link-button:active`): `text-decoration: underline`.
-- **`link-button-disabled`** (`.link-button`, `.link-button:disabled`): `text-decoration: none`, `cursor: not-allowed`.
+- **`link-button-disabled`** (`.link-button`, `.link-button:is(:disabled, [aria-disabled='true'])`): `text-decoration: none`, `cursor: not-allowed`.
 - **`link-button-small`** (`.link-button`, `.link-button--small`).
 - **`link-button-in-text`** (`.link-button`, `.link-button--in-text`): `display: inline`, `min-height: 0`, `text-decoration: underline`.
 - **`note`** (`.note`): `margin: 0`.

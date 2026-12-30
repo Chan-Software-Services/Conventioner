@@ -576,17 +576,13 @@ describe('the primitives exist and own what tokens cannot', () => {
   });
 
   it('mutes a disabled button that reads as a link and leaves its words without a line', () => {
-    drawsAs('.link-button:disabled', {
+    const off = ".link-button:is(:disabled, [aria-disabled='true'])";
+    drawsAs(off, {
       color: 'var(--mm-text-muted-on-beige)',
       'text-decoration': 'none',
       cursor: 'not-allowed',
     });
-    comesAfter(
-      '.link-button:disabled',
-      '.link-button--in-text',
-      '.link-button:hover',
-      '.link-button:active',
-    );
+    comesAfter(off, '.link-button--in-text', '.link-button:hover', '.link-button:active');
   });
 
   it("makes a menu's row a target on one line, beige under the pointer or the keyboard", () => {
