@@ -800,6 +800,7 @@ A link inside a sentence is not one, since it sits on the sentence's line.
 "Forgot password?" goes somewhere, so it is a link, which can be opened in a new tab and whose address is read out (T181).
 A button that reads as a link is a `.link-button`: no box, the link ink, `--target-min` tall, underlined under the pointer and while held down (T1194).
 `.link-button--small` stands beside small type, and `.link-button--in-text` sits inside a sentence, on the sentence's line and underlined at rest, since only its colour would tell it from the words around it.
+A word follows it there, never a comma or a full stop, which can wrap to the next line alone, since a button is one box to the line.
 Disabled, by `disabled` or, when it must keep the focus, by `aria-disabled`, it is muted and never underlined.
 Its focus border stands just outside its words, since it has no edge to draw one inside.
 A row of a menu that opens is a `.menu-row`, a button or a link, `--target-min` tall: beige under the pointer or the keyboard's focus alike, and darker while held down.

@@ -296,18 +296,21 @@ function toggle(label: string) {
     </LibraryPanel>
     <LibraryPanel label="Link button: in a sentence">
       <p class="library-sentence">
-        No vendor matches these filters:
+        No vendor matches these filters. Change them or
         <button
           type="button"
           class="link-button link-button--in-text"
           @click="linkPressed = 'see every vendor'"
         >
-          see every vendor</button
-        >, or change them. Held:
+          see every vendor
+        </button>
+        instead. Here are the
         <button type="button" class="link-button link-button--in-text is-focus" tabindex="-1">
-          focus</button
-        >,
-        <button type="button" class="link-button link-button--in-text" disabled>disabled</button>.
+          focus
+        </button>
+        and
+        <button type="button" class="link-button link-button--in-text" disabled>disabled</button>
+        looks.
       </p>
     </LibraryPanel>
     <LibraryPanel label="Pressed by you: links">
