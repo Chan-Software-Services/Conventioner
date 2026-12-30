@@ -283,7 +283,8 @@ const allHeldElsewhere = computed(
 const holders = computed(() => [
   ...new Set(walked.value.map((app) => app.heldBy?.email).filter(Boolean) as string[]),
 ]);
-watch(includeFollowUps, () => {
+function tickFollowUps(include: boolean) {
+  includeFollowUps.value = include;
   if (!decides.value) return;
   if (asking) {
     void takeNext(asking.after, asking.want);
@@ -292,7 +293,7 @@ watch(includeFollowUps, () => {
   const held = claims.held.value;
   const heldLeftOut = held !== null && !undecided.value.some((app) => app.id === held);
   if (handedNothing.value || heldLeftOut) void takeNext(held);
-});
+}
 
 const heldByOther = computed(() => {
   const holder = current.value?.heldBy?.email;
@@ -319,6 +320,7 @@ watch(
 async function showNamed() {
   const id = props.named;
   if (!id) return;
+  if (followingUp.value.some((app) => app.id === id)) includeFollowUps.value = true;
   const waiting = undecided.value.findIndex((app) => app.id === id);
   if (waiting >= 0) {
     if (decides.value) await takeNext(null, id);
@@ -564,11 +566,11 @@ function takeBack() {
 function setFollowUps(event: Event) {
   const tick = event.target as HTMLInputElement;
   if (tick.checked || current.value?.review.state !== 'follow_up') {
-    includeFollowUps.value = tick.checked;
+    tickFollowUps(tick.checked);
     return;
   }
   tick.checked = true;
-  overWords(() => (includeFollowUps.value = false));
+  overWords(() => tickFollowUps(false));
 }
 
 function holdKey(key: NonNullable<typeof heldKey>) {
