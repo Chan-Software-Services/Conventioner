@@ -353,7 +353,7 @@ export function detectLayout(opts: DetectOptions): Finding[] {
         tag === 'button' &&
         /^inline(-block)?$/.test(cs.display) &&
         (cs.textDecorationLine.includes('underline') ||
-          ((el as HTMLButtonElement).disabled && showsWords(el))) &&
+          (el.matches(":disabled, [aria-disabled='true']") && showsWords(el))) &&
         parseFloat(cs.borderTopWidth) === 0;
       const wordsInASentence =
         (isInlineLink || isButtonSetAsWords) && el.parentElement && ownText(el.parentElement);

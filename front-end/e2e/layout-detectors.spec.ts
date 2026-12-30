@@ -230,13 +230,15 @@ test.describe('The layout detectors', () => {
       page,
       `<p style="margin: 0">Nothing matches.
          <button data-testid="words" style="${asWords}; text-decoration: underline">Clear it</button>
-         <button data-testid="unavailable" style="${asWords}" disabled>Clear it</button></p>
+         <button data-testid="unavailable" style="${asWords}" disabled>Clear it</button>
+         <button data-testid="unavailable-aria" style="${asWords}" aria-disabled="true">Clear it</button></p>
        <p style="margin: 0">Nothing matches.
          <button data-testid="box" style="height: 24px">Clear it</button></p>
        <p style="margin: 0">Ceramics
          <button data-testid="cross" style="${asWords}">x</button></p>
        <p style="margin: 0">Ceramics
-         <button data-testid="cross-off" style="${asWords}" disabled>×</button></p>
+         <button data-testid="cross-off" style="${asWords}" disabled>×</button>
+         <button data-testid="cross-off-aria" style="${asWords}" aria-disabled="true">×</button></p>
        <p style="margin: 0">Ceramics
          <button data-testid="sign-off" style="${asWords}" aria-label="Remove Ceramics" disabled>
            <svg width="16" height="16"><title>Remove</title><path d="M2 2L14 14" /></svg></button></p>
@@ -248,6 +250,7 @@ test.describe('The layout detectors', () => {
       'p > button[box]',
       'p > button[cross]',
       'p > button[cross-off]',
+      'p > button[cross-off-aria]',
       'p > button[sign-off]',
       'p > button[alone]',
     ]);

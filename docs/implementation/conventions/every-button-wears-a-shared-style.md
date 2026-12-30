@@ -39,7 +39,7 @@ It is right when the button is a thing no shared style draws, such as a whole ro
    The class is excused in that file only.
 2. Add how many buttons of the file wear it to `WEARERS`, and raise the count of named classes, in [`everyButtonWearsASharedStyle.test.ts`](../../../front-end/src/__tests__/everyButtonWearsASharedStyle.test.ts).
 
-Never turn the rule off with a comment, an `eslint-disable` one or an `eslint` one that sets it to `off` or `0`: the same test fails on either in a Vue file under `src/`.
+Never turn the rule off with a comment, an `eslint-disable` one or an `eslint` one that sets it to `off` or `0`: the same test lints the Vue files under `src/` with every such comment ignored, and fails on a button one hides.
 
 ## The list of places that stand
 
@@ -67,7 +67,7 @@ To the rule, a button is a `button` element, an element whose `role` is `button`
 The value counts when the template writes it out, on any branch of an expression.
 
 ESLint fails a file with more places than the list counts, and one with fewer, naming `--prune-suppressions`.
-It passes an entry for a file that is gone, so the unit test holds that each listed file exists, that the list is no longer than its number, and that each named class is on as many buttons of its file as are counted.
+It passes an entry for a file that is gone and a button a comment hides, so the unit test holds that each listed file exists, that the list is no longer than its number, that each file has as many places as the list counts when ESLint ignores its comments, and that each named class is on as many buttons of its file as are counted.
 
 ## What the rule cannot see
 

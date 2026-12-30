@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ESLint, type Rule } from 'eslint';
 import { OWN_BUTTONS } from '../../eslint/ownButtons.ts';
@@ -228,16 +228,6 @@ describe('a kind of its own is named for its file', () => {
   }, 60_000);
 });
 
-const SET_TO_OFF = new RegExp(`^\\s*eslint\\s[^]*${RULE}["']?\\s*:\\s*\\[?\\s*["']?(?:off|0)\\b`);
-
-function turnsItOff(comment: string): boolean {
-  if (SET_TO_OFF.test(comment)) return true;
-  const [, rules] = /eslint-disable(?:-next-line|-line)?([^]*)/.exec(comment) ?? [];
-  if (rules === undefined) return false;
-  const named = rules.replace(/\s--\s[^]*/, '').trim();
-  return named === '' || named.includes(RULE);
-}
-
 type Suppressions = Record<string, Record<string, { count: number }>>;
 
 describe('the list of the places that stand only gets shorter', () => {
@@ -257,36 +247,48 @@ describe('the list of the places that stand only gets shorter', () => {
     expect(places).toBeLessThanOrEqual(MOST_PLACES_ON_THE_LIST);
   });
 
-  it.each([
-    ` eslint-disable ${RULE} `,
-    ' eslint-disable ',
-    ` eslint ${RULE}: "off" `,
-    ` eslint ${RULE}: 'off' `,
-    ` eslint ${RULE}: 0 `,
-    ` eslint ${RULE}: ["off"] `,
-    ` eslint "${RULE}": "off" `,
-    ` eslint vue/no-v-html: "error", ${RULE}: off `,
-  ])('takes the comment "%s" for one that turns the rule off', (comment) => {
-    expect(turnsItOff(comment)).toBe(true);
-  });
-
-  it.each([
-    ' eslint vue/no-v-html: "error" ',
-    ` eslint vue/no-v-html: "off", ${RULE}: "error" `,
-    ' eslint-disable vue/no-v-html ',
-  ])('takes the comment "%s" for one that leaves the rule on', (comment) => {
-    expect(turnsItOff(comment)).toBe(false);
-  });
-
-  it('no file turns the rule off', () => {
-    const offenders = globSync('src/**/*.vue', { cwd: ROOT }).filter((file) => {
-      const source = readFileSync(resolve(ROOT, file), 'utf8');
-      const comments = source.match(/<!--[^]*?-->|\/\*[^]*?\*\/|\/\/.*/g) ?? [];
-      return comments
-        .map((comment) => comment.replace(/^<!--|-->$|^\/[/*]|\*\/$/g, ''))
-        .some(turnsItOff);
+  describe('counted with every comment in the files ignored', () => {
+    const deafToComments = new ESLint({
+      cwd: ROOT,
+      allowInlineConfig: false,
+      ruleFilter: ({ ruleId }) => ruleId === RULE,
     });
-    expect(offenders).toEqual([]);
+
+    function placesByFile(results: ESLint.LintResult[]): Record<string, number> {
+      expect(results.flatMap(({ messages }) => messages.filter(({ fatal }) => fatal))).toEqual([]);
+      return Object.fromEntries(
+        results
+          .map(({ filePath, messages }) => [
+            relative(ROOT, filePath).split(sep).join('/'),
+            messages.filter(({ ruleId }) => ruleId === RULE).length,
+          ])
+          .filter(([, places]) => places !== 0),
+      );
+    }
+
+    const BARE = '<template>\n  <button>Go</button>\n</template>\n';
+
+    it.each([
+      [
+        'a disable in the template',
+        BARE.replace('<button', `<!-- eslint-disable ${RULE} --><button`),
+      ],
+      ['a disable of every rule', BARE.replace('<button', '<!-- eslint-disable --><button')],
+      ['a rule set to off', `<script setup>\n/* eslint ${RULE}: "off" */\n</script>\n${BARE}`],
+      ['a rule set to 0', `<script setup>\n/* eslint "${RULE}": [0] */\n</script>\n${BARE}`],
+    ])('counts a button hidden by %s', async (_, source) => {
+      const filePath = resolve(ROOT, 'src/views/Any.vue');
+      const [asWritten] = await eslint.lintText(source, { filePath });
+      expect(asWritten!.messages.filter(({ ruleId }) => ruleId === RULE)).toEqual([]);
+      const counted = await deafToComments.lintText(source, { filePath });
+      expect(placesByFile(counted)).toEqual({ 'src/views/Any.vue': 1 });
+    });
+
+    it('is what stands in src, so no comment hides a button', async () => {
+      const standing = placesByFile(await deafToComments.lintFiles('src/**/*.vue'));
+      const listed = Object.entries(list).map(([file, entry]) => [file, entry[RULE]!.count]);
+      expect(standing).toEqual(Object.fromEntries(listed));
+    }, 180_000);
   });
 
   describe('on the command line', () => {
