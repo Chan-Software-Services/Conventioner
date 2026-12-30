@@ -65,6 +65,9 @@ The row keeps its place until the page is left or read again, and the next one s
 
 Nothing of the person is left on the market or in the organization; its history says they declined.
 
+An invitation sent again since the page read it is not declined.
+The row says "That invitation was sent again meanwhile. Read the invitations again, and decline it if you still mean to.", the list is read again, so the row shows what the newer one offers, and "Decline" declines that one.
+
 ## O4. An invitation that can no longer be accepted
 
 **Status:** Works (`answering-an-invitation.spec.ts` for one withdrawn while the page was open).
@@ -72,7 +75,7 @@ Nothing of the person is left on the market or in the organization; its history 
 - Withdrawn, past its end, its inviter no longer able to give it, or its market or organization gone: "This invitation has ended: it was withdrawn, it ran out, or whoever sent it can no longer give it. Ask them to invite you again.", in the refusal red, and the buttons go.
 - Already holding a role on that market: "You already have a role on this market, so this invitation has ended. Ask its owner or an Admin to change your role."; already in that organization: "You are already in this organization, so this invitation has ended.". The buttons go.
 - The market or the organization changed by someone else as it was accepted: the accept is judged again at once, and answers as above or gives what it offers.
-- No connection, or a fault on the server: said under the buttons, which stay to answer again.
+- No connection, or a fault on the server: said under the buttons, which stay to answer again, the focus back on the one pressed.
 
 ## Afterwards
 
