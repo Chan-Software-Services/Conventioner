@@ -14,7 +14,7 @@
 # --prepare once a run, before its first configured command, and its `lint` runs it without.
 #
 # Without a switch it first runs, from the repository root and on every branch, whatever it
-# changes, `comment-check check --base origin/dev`, as CI's knowledge-graph job does: a new comment,
+# changes, `comment-check check --base origin/dev`: a new comment,
 # or a file below its baseline line that the baseline does not record, fails it. A comment-check
 # missing from PATH fails the run; one whose version is not COMMENT_CHECK_VERSION in
 # .github/workflows/test.yml warns and runs on, since CI's pin is the authority.
