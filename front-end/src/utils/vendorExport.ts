@@ -18,6 +18,7 @@ export interface ExportFilters {
   tier: string;
   size: '' | 'full' | 'half';
   search: string;
+  searchBusinessName: boolean;
   answers: Record<string, string[]>;
   mine: boolean;
   payment: '' | ExportPaymentState;
@@ -32,6 +33,7 @@ export const NO_FILTERS: ExportFilters = Object.freeze({
   tier: '',
   size: '',
   search: '',
+  searchBusinessName: false,
   answers: {},
   mine: false,
   payment: '',
@@ -87,6 +89,7 @@ export function applicationsAllSeed(view: {
     statuses: [...ALL_VIEW_STATUSES[view.filter]],
     mine: view.mine,
     search: (view.search ?? '').trim(),
+    searchBusinessName: true,
   };
 }
 
@@ -178,6 +181,10 @@ function placeWords(filters: ExportFilters): string[] {
   ];
 }
 
+export function exportSearchLabel(filters: Pick<ExportFilters, 'searchBusinessName'>): string {
+  return filters.searchBusinessName ? 'Name, business name or email' : 'Name or email';
+}
+
 export function exportFiltersSummary(
   filters: ExportFilters,
   offered: Pick<ExportOffered, 'statuses' | 'questions' | 'paymentStates' | 'discordStates'>,
@@ -187,7 +194,7 @@ export function exportFiltersSummary(
   const search = filters.search.trim();
   const payment = offered.paymentStates.find((state) => state.id === filters.payment);
   const parts = [
-    ...(search ? [`Name or email: "${search}"`] : []),
+    ...(search ? [`${exportSearchLabel(filters)}: “${search}”`] : []),
     ...(payment ? [`Payment: ${payment.label}`] : []),
     ...placeWords(filters),
     ...(filters.statuses.length ? [`Status: ${labels(filters.statuses, offered.statuses)}`] : []),
