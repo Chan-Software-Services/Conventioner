@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MarketAction, actionRefusal, mayTake } from '@/utils/marketActions';
 import { whoMayTake } from '@/utils/permissionTable';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useUnsavedWork } from '@/utils/useUnsavedWork';
 import { useAutosave } from '@/utils/useAutosave';
 import { useRoute, useRouter } from 'vue-router';
@@ -54,6 +54,8 @@ const formRevision = ref<number | null>(null);
 const formErrorMessage = ref<string | null>(null);
 const formLoadStatus = ref<'loading' | 'loaded' | 'error'>('loading');
 const formLoadError = ref<string | null>(null);
+const rereadsAfterARefusal = ref(0);
+const takingBackARefusal = computed(() => rereadsAfterARefusal.value > 0);
 const formLockReason = computed(
   () =>
     market.value?.applicationFormLockReason ||
@@ -173,7 +175,23 @@ const canSaveForm = computed(
     formEditable.value &&
     formIncompleteHint.value === null &&
     formValidationError.value === null &&
-    formSaveStatus.value !== 'saving',
+    formSaveStatus.value !== 'saving' &&
+    !takingBackARefusal.value,
+);
+
+const saveFormButton = useTemplateRef<HTMLButtonElement>('saveFormButton');
+const saveButtonFocused = ref(false);
+watch(saveFormButton, () => {
+  saveButtonFocused.value = false;
+});
+const saveButtonHeld = computed(
+  () =>
+    formSaveStatus.value === 'saving' ||
+    takingBackARefusal.value ||
+    (saveButtonFocused.value && !canSaveForm.value),
+);
+const saveRowStands = computed(
+  () => formEditable.value || (takingBackARefusal.value && !formLocked.value),
 );
 
 let questionsWanted = false;
@@ -268,10 +286,15 @@ async function takeBackAfterARefusal(sentence: string) {
 
 async function rereadAfterARefusal(err: unknown) {
   if (getApiErrorStatus(err) !== 409) return;
-  await Promise.all([
-    isMarketChanged(err) ? Promise.resolve() : marketStore.refresh(),
-    loadApplicationForm(),
-  ]);
+  rereadsAfterARefusal.value += 1;
+  try {
+    await Promise.all([
+      isMarketChanged(err) ? Promise.resolve() : marketStore.refresh(),
+      loadApplicationForm(),
+    ]);
+  } finally {
+    rereadsAfterARefusal.value -= 1;
+  }
 }
 
 function handleToggleUnasked(key: string, unasked: boolean) {
@@ -287,6 +310,10 @@ function handleToggleUnasked(key: string, unasked: boolean) {
   ticks += 1;
   saveLeftQuestionsUnsaved.value = false;
   formAutosave.edited();
+}
+
+function handleSaveButtonBlur() {
+  saveButtonFocused.value = document.activeElement === saveFormButton.value;
 }
 
 async function saveApplicationForm() {
@@ -529,14 +556,18 @@ watch(formLocked, (locked, wasLocked) => {
           </div>
 
           <div
-            v-if="formEditable && (savesHere || formSaveStatus !== 'idle')"
+            v-if="saveRowStands && (savesHere || formSaveStatus !== 'idle')"
             class="form-save-row"
           >
             <button
               v-if="savesHere"
+              ref="saveFormButton"
               class="btn btn--primary done-button"
-              :disabled="!canSaveForm"
+              :disabled="!canSaveForm && !saveButtonHeld"
+              :aria-disabled="saveButtonHeld || undefined"
               @click="saveApplicationForm()"
+              @focus="saveButtonFocused = true"
+              @blur="handleSaveButtonBlur"
               data-testid="form-builder-save-button"
             >
               {{ formSaveStatus === 'saving' ? SAVING : 'Save form' }}
