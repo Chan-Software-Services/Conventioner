@@ -17,6 +17,8 @@ export interface Thrown {
   times: number;
 }
 
+export type MayThrow = Record<string, RegExp>;
+
 export interface ThrownRecord {
   threw: Thrown[];
   vue: string[];
@@ -31,6 +33,9 @@ const TEXT_LIMIT = 300;
 const VUE_NOTICE = /^\[Vue warn\]: Unhandled error/;
 const AN_ERROR_WITH_OR_WITHOUT_ITS_STACK =
   /(?:^|\s)(?:((?:[A-Z]\w*)?(?:Error|Exception)(?:: [\s\S]*?)?)\n((?:\s+at .*(?:\n|$))+)|((?:[A-Z]\w*)?(?:Error|Exception): [\s\S]+)$)/;
+
+const failsTheTest = ({ kind, error }: Pick<Thrown, 'kind' | 'error'>, mayThrow: MayThrow) =>
+  kind !== 'caught' && Object.values(mayThrow).every((pattern) => error.search(pattern) === -1);
 
 function pathOf(address: string | undefined): string {
   try {
@@ -60,19 +65,27 @@ function readPrinted(text: string): Pick<Thrown, 'kind' | 'error' | 'frames'> | 
   };
 }
 
-export function watchTheBrowsersPages(browser: Browser) {
+export function watchTheBrowsersPages(browser: Browser, mayThrow: MayThrow = {}) {
   const threw = new Map<string, Thrown>();
   const vue = new Set<string>();
   const network = new Set<string>();
   const aborted = new Set<string>();
   const stops: (() => void)[] = [];
   let heardTheHostsNetworkChange = false;
+  let keptOneThatFails = false;
 
   const keep = (one: Omit<Thrown, 'times'>) => {
     const key = JSON.stringify([one.kind, one.error, one.frames[0], one.page]);
     const known = threw.get(key);
-    if (known) known.times += 1;
-    else if (threw.size < MOST_THROWN) threw.set(key, { ...one, times: 1 });
+    if (known) {
+      known.times += 1;
+      return;
+    }
+    const fails = failsTheTest(one, mayThrow);
+    if (threw.size < MOST_THROWN || (fails && !keptOneThatFails)) {
+      threw.set(key, { ...one, times: 1 });
+      keptOneThatFails ||= fails;
+    }
   };
   const keepBeside = (kept: Set<string>, words: string) => {
     if (kept.size < MOST_BESIDE) kept.add(words);
@@ -154,4 +167,35 @@ export async function attachWhatThePagesThrew(
     body: JSON.stringify(record),
     contentType: 'application/json',
   });
+}
+
+const named = ({ kind, error, page, frames }: Thrown) =>
+  [
+    `${kind}${page && ` on ${page}`}: ${error}`,
+    ...frames.slice(0, 1).map((frame) => `    ${frame}`),
+  ].join('\n');
+
+export function failureForWhatThePagesThrew(
+  record: ThrownRecord,
+  mayThrow: MayThrow,
+  alreadyNamed: Set<Thrown>,
+): Error | undefined {
+  if (saidTheNetworkChanged(record.network)) return;
+  const failing = record.threw.filter(
+    (one) => !alreadyNamed.has(one) && failsTheTest(one, mayThrow),
+  );
+  if (failing.length === 0) return;
+  failing.forEach((one) => alreadyNamed.add(one));
+  return new Error(
+    ['the pages threw, and no mayThrow allows it:', ...failing.map(named)].join('\n'),
+  );
+}
+
+export function failForWhatThePagesThrew(
+  record: ThrownRecord,
+  mayThrow: MayThrow,
+  alreadyNamed = new Set<Thrown>(),
+): void {
+  const failure = failureForWhatThePagesThrew(record, mayThrow, alreadyNamed);
+  if (failure) throw failure;
 }
