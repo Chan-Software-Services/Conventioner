@@ -770,6 +770,7 @@ Without the layer a component rule in a shared chunk that tied a global one on s
 A global sheet names no layer of its own, and `primitives.test.ts` fails on a rule of `main.css` outside `global`.
 Every primitive and reusable component is drawn in its variants and states on the [component library](implementation/modules/component-library.md)'s page, `/dev/components` in a development build, which is where one is looked at and critiqued; the test, not the page, holds the contract, since a test fails when the contract drifts.
 Reach for a primitive rather than deciding again.
+For a button, lint holds this: [every button wears a shared style](implementation/conventions/every-button-wears-a-shared-style.md), or is a kind named with its reason.
 They and `AppDialog` are the app's components: it installs no component library, and a widget too hard to own starts from a headless one styled with these tokens ([ADR 0015](adr/0015-the-app-owns-its-components.md)).
 The searchable picker is the app's own, and the ADR records why that combobox did not take a headless one.
 Two smaller controls had no owner either, each re-decided per file, and are primitives of their own: `.add-row`, the button that adds a row to a plan card (it was an icon with a click handler, unreachable from a keyboard), and `.drag-handle`, the control that reorders a row (E17/F01).
@@ -1314,7 +1315,7 @@ Only a 600 weight is carried by a level (`text-*-strong`), so any other `font-we
 ## What keeps this true
 
 A convention nothing enforces is how the product got here.
-Eight checks, the first three in `E16/F01` and `E16/F02`:
+Nine checks, the first three in `E16/F01` and `E16/F02`:
 
 1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens and refuses a `var(--x)` that names no custom property, in every file but `base.css` and `primitives.css`.
    It ignores those two whole, so no rule below reaches them, and review reads them.
@@ -1435,6 +1436,8 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
    - a sheet that is no component's.
 8. **The key screens' pictures**, [`e2e/key-screens.spec.ts`](../front-end/e2e/key-screens.spec.ts), which compares the key screens, pixel for pixel, with [pictures kept in git](implementation/testing/the-key-screens-pictures.md).
    It is what fails on a changed space, corner, shadow or colour that no rule above measures.
+9. **ESLint's `buttons/shared-style`** refuses a button that wears none of the shared styles, so a new button takes a look that exists or says why it has its own ([every button wears a shared style](implementation/conventions/every-button-wears-a-shared-style.md)).
+   It reads the classes in the template and not what the CSS draws, so a component's own rule that restyles a shared button is for the pictures and for review.
 
 The sweeps are only worth the states they walk. The invisible archive button was missed by a twenty-screen pass because nobody opened that dialog, and T67's layout trial missed a market row's squeezed dates until it opened a market first; **dialogs, menus, drawers, hover states, disabled controls, empty states and remembered state have to be walked deliberately.**
 All four are checks of one walk, the screen sweeps ([`e2e/helpers/screenSweeps.ts`](../front-end/e2e/helpers/screenSweeps.ts)), over one list, `SCREENS` in [`e2e/helpers/screens.ts`](../front-end/e2e/helpers/screens.ts), so a state added for one is walked by all.

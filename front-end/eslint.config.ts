@@ -1,6 +1,7 @@
 import pluginVue from 'eslint-plugin-vue';
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript';
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting';
+import buttons from './eslint/sharedButton.ts';
 import smells from './eslint/smells.ts';
 
 const AXIOS_MESSAGE =
@@ -165,6 +166,13 @@ export default defineConfigWithVueTs(
     ignores: ['src/__tests__/**', 'src/dev/**'],
     plugins: { smells },
     rules: { 'smells/sentence-case': 'error' },
+  },
+  {
+    name: 'app/buttons-wear-a-shared-style',
+    files: ['src/**/*.vue'],
+    ignores: ['src/__tests__/**', 'src/dev/**'],
+    plugins: { buttons },
+    rules: { 'buttons/shared-style': 'error' },
   },
   vueTsConfigs.recommended,
   skipFormatting,
