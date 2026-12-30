@@ -41,6 +41,11 @@ export async function fetchVendorPage(marketSlug: string): Promise<VendorPageRea
   }
 }
 
+export function publicLogoPath(marketSlug: string, look: OrganizationLook | null): string | null {
+  if (!look?.logoVersion) return null;
+  return `/public/markets/${encodeURIComponent(marketSlug)}/logo?v=${encodeURIComponent(look.logoVersion)}`;
+}
+
 export type MarketPageShows = 'map' | 'call' | 'notice';
 
 export function marketPageShows(

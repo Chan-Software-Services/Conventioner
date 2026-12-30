@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { enableAutoUnmount, flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
@@ -26,6 +26,7 @@ import { EMPTY_ESSENTIAL_OPTIONS } from '@/utils/essentialFields';
 import { calendarToday } from '@/utils/marketGuide';
 import { normalizedDoorCode } from '@/utils/doorCode';
 import { standsApart } from '@/utils/currentPlace';
+import { api } from '@/utils/api';
 
 const fetchVendorPage = vi.fn<(slug: string) => Promise<VendorPageRead>>();
 vi.mock('@/utils/vendorPage', async (importOriginal) => ({
@@ -71,6 +72,7 @@ const routing = vi.hoisted(() => {
 vi.mock('vue-router', async () => {
   const { reactive } = await import('vue');
   routing.route = reactive({
+    name: 'vendor-page',
     params: { marketSlug: 'spring-market' } as Record<string, string>,
     get query() {
       return routing.at.query;
@@ -84,6 +86,8 @@ vi.mock('vue-router', async () => {
 });
 
 const SESSION_KEY = 'conventioner.applicantSession';
+
+enableAutoUnmount(afterEach);
 
 function pageOf(overrides: Partial<VendorPageInfo> = {}): VendorPageRead {
   return {
@@ -341,6 +345,19 @@ describe('what the page tells the app bar', () => {
 
     expect(vendorPage('spring-market')).toBe(true);
   });
+
+  it("takes it back on a move to another market's vendor page", async () => {
+    fetchVendorPage.mockImplementation((slug) =>
+      Promise.resolve(slug === 'spring-market' ? NOT_FOUND : pageOf({ marketName: 'Autumn Fair' })),
+    );
+    const wrapper = await mountPage();
+
+    routing.route.params = { marketSlug: 'autumn-fair' };
+    await flushPromises();
+
+    expect(vendorPage('spring-market')).toBe(true);
+    wrapper.unmount();
+  });
 });
 
 describe("the market's dates and the way to its map (T469)", () => {
@@ -368,7 +385,7 @@ describe("the market's dates and the way to its map (T469)", () => {
           .findAll('li')
           .map((li) => li.text()),
       ).toEqual(['Saturday, August 1, 2099', 'Sunday, August 2, 2099']);
-      const header = wrapper.get('.vendor-page-header');
+      const header = wrapper.get('header');
       expect(header.find('[data-testid="vendor-page-dates"]').exists()).toBe(true);
     });
 
@@ -2305,5 +2322,247 @@ describe('a remembered device whose sign-in in this tab has ended (ADR 0022)', (
     expect(wrapper.get('[data-testid="vendor-sign-in-error"]').text()).toBe(
       'Your session has expired. Please sign in again.',
     );
+  });
+});
+
+describe("a move to another market's vendor page leaves the last one's messages behind", () => {
+  beforeEach(() => {
+    signIn();
+    fetchVendorPage.mockImplementation((slug) =>
+      Promise.resolve(
+        pageOf({ marketName: slug === 'spring-market' ? 'Spring Market' : 'Autumn Fair' }),
+      ),
+    );
+    fetchApplicantApplication.mockResolvedValue(application());
+  });
+
+  async function moveToAutumnFair() {
+    routing.route.params = { marketSlug: 'autumn-fair' };
+    await flushPromises();
+  }
+
+  function rememberedAtAutumnFair() {
+    resumeSignIn.mockImplementation((slug: string) =>
+      slug === 'autumn-fair'
+        ? Promise.resolve({
+            success: true,
+            marketId: 'market-2',
+            applicantEmail: 'vendor@example.com',
+            token: 'an-autumn-token',
+          })
+        : Promise.reject(unauthorized()),
+    );
+  }
+
+  it('asks for an email address without the sentence of a sign-in that ended there', async () => {
+    fetchApplicantApplication.mockRejectedValue(unauthorized());
+    const wrapper = await mountPage();
+    expect(has(wrapper, 'vendor-sign-in-error')).toBe(true);
+
+    await moveToAutumnFair();
+
+    expect(wrapper.get('[data-testid="vendor-page-market-name"]').text()).toBe('Autumn Fair');
+    expect(has(wrapper, 'vendor-sign-in-email-input')).toBe(true);
+    expect(has(wrapper, 'vendor-sign-in-error')).toBe(false);
+  });
+
+  it('says nothing of a sign-out that failed there', async () => {
+    rememberedAtAutumnFair();
+    endRememberedSignIn.mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'));
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="vendor-page-sign-out-btn"]').trigger('click');
+    await flushPromises();
+    expect(has(wrapper, 'vendor-page-sign-out-error')).toBe(true);
+
+    await moveToAutumnFair();
+
+    expect(has(wrapper, 'vendor-page-status')).toBe(true);
+    expect(has(wrapper, 'vendor-page-sign-out-error')).toBe(false);
+  });
+
+  it('says nothing of a sign-out from there that fails after the move', async () => {
+    rememberedAtAutumnFair();
+    let failTheSignOut: (error: AxiosError) => void = () => {};
+    endRememberedSignIn.mockReturnValue(new Promise((_, reject) => (failTheSignOut = reject)));
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="vendor-page-sign-out-btn"]').trigger('click');
+
+    await moveToAutumnFair();
+    failTheSignOut(new AxiosError('Network Error', 'ERR_NETWORK'));
+    await flushPromises();
+
+    expect(has(wrapper, 'vendor-page-status')).toBe(true);
+    expect(has(wrapper, 'vendor-page-sign-out-error')).toBe(false);
+  });
+
+  it('keeps the next market signed in, its answers kept, when a sign-out from there lands after the move', async () => {
+    rememberedAtAutumnFair();
+    let landTheSignOut: () => void = () => {};
+    endRememberedSignIn.mockReturnValue(new Promise<void>((resolve) => (landTheSignOut = resolve)));
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="vendor-page-sign-out-btn"]').trigger('click');
+
+    await moveToAutumnFair();
+    await wrapper.get('[data-testid="vendor-page-edit-btn"]').trigger('click');
+    await wrapper.get('[data-testid="apply-input-business_name"]').setValue('Autumn Prints');
+    await flushPromises();
+    expect(keptDraft()).toMatchObject({ marketSlug: 'autumn-fair' });
+    landTheSignOut();
+    await flushPromises();
+
+    expect(has(wrapper, 'vendor-page-status')).toBe(true);
+    expect(has(wrapper, 'vendor-sign-in-email-input')).toBe(false);
+    expect(keptDraft()).toMatchObject({
+      marketSlug: 'autumn-fair',
+      formData: { business_name: 'Autumn Prints' },
+    });
+  });
+
+  it('ends the sign-in left behind when its sign-out lands on a market not signed in to', async () => {
+    let landTheSignOut: () => void = () => {};
+    endRememberedSignIn.mockReturnValue(new Promise<void>((resolve) => (landTheSignOut = resolve)));
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="vendor-page-sign-out-btn"]').trigger('click');
+
+    await moveToAutumnFair();
+    landTheSignOut();
+    await flushPromises();
+
+    expect(has(wrapper, 'vendor-sign-in-email-input')).toBe(true);
+    expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
+  it("offers the next market's own Sign out, which a sign-out from there never settles", async () => {
+    rememberedAtAutumnFair();
+    let landTheSignOut: () => void = () => {};
+    endRememberedSignIn.mockImplementation((slug: string) =>
+      slug === 'spring-market'
+        ? new Promise<void>((resolve) => (landTheSignOut = resolve))
+        : new Promise<void>(() => {}),
+    );
+    const wrapper = await mountPage();
+    const signOutButton = () =>
+      wrapper.get<HTMLButtonElement>('[data-testid="vendor-page-sign-out-btn"]');
+    await signOutButton().trigger('click');
+    expect(signOutButton().element.disabled).toBe(true);
+
+    await moveToAutumnFair();
+    expect(signOutButton().element.disabled).toBe(false);
+    expect(signOutButton().text()).toBe('Sign out');
+
+    await signOutButton().trigger('click');
+    landTheSignOut();
+    await flushPromises();
+
+    expect(signOutButton().element.disabled).toBe(true);
+  });
+});
+
+describe("the organization's band on the vendor page", () => {
+  const RED = { organizationName: 'Night Market Co', colour: '#c8102e', logoVersion: '7' };
+  const worn = () => document.documentElement.style.getPropertyValue('--brand-fill');
+  const spyOnReads = () => vi.spyOn(api, 'get');
+  let logoRead: ReturnType<typeof spyOnReads>;
+
+  beforeEach(() => {
+    logoRead = spyOnReads().mockResolvedValue({ data: new Blob(['a logo']) });
+    fetchApplicantApplication.mockResolvedValue(application());
+  });
+  afterEach(() => logoRead.mockRestore());
+
+  describe.each([
+    ['signed out', () => {}],
+    ['signed in', signIn],
+  ])('%s', (_name, arrive) => {
+    beforeEach(arrive);
+
+    it('draws the lower band, with what the page says about the market under it', async () => {
+      fetchVendorPage.mockResolvedValue(pageOf({ look: RED }));
+      const wrapper = await mountPage();
+
+      const band = wrapper.get('header');
+      expect(band.classes()).toContain('organization-band--lower');
+      expect(band.text()).toContain('Night Market Co');
+      expect(band.get('h1').attributes('data-testid')).toBe('vendor-page-market-name');
+      expect(band.find('[data-testid="organization-logo"]').exists()).toBe(true);
+      expect(band.find('[data-testid="vendor-page-dates"]').exists()).toBe(false);
+      expect(has(wrapper, 'vendor-page-dates')).toBe(true);
+      expect(wrapper.findAll('h1')).toHaveLength(1);
+      expect(logoRead).toHaveBeenCalledWith('/public/markets/spring-market/logo?v=7', {
+        responseType: 'blob',
+      });
+      expect(worn()).toBe('#c8102e');
+
+      wrapper.unmount();
+      expect(worn()).toBe('');
+    });
+
+    it('keeps the facts in the header, and names no organization, where there is no look', async () => {
+      fetchVendorPage.mockResolvedValue(pageOf());
+      const wrapper = await mountPage();
+
+      const header = wrapper.get('header');
+      expect(header.find('[data-testid="vendor-page-dates"]').exists()).toBe(true);
+      expect(header.text()).not.toContain('Night Market Co');
+      expect(logoRead).not.toHaveBeenCalled();
+      expect(worn()).toBe('');
+      wrapper.unmount();
+    });
+  });
+
+  it("changes the band with the address on a move to another market's vendor page", async () => {
+    let answerTheMarketLeft: (read: VendorPageRead) => void = () => {};
+    const sage = { organizationName: 'Harvest Hall', colour: '#36826f', logoVersion: null };
+    fetchVendorPage.mockImplementation((slug) =>
+      slug === 'spring-market'
+        ? new Promise((resolve) => (answerTheMarketLeft = resolve))
+        : Promise.resolve(pageOf({ marketName: 'Autumn Fair', look: sage })),
+    );
+    const wrapper = await mountPage();
+
+    routing.route.params = { marketSlug: 'autumn-fair' };
+    await flushPromises();
+    answerTheMarketLeft(pageOf({ look: RED }));
+    await flushPromises();
+
+    expect(wrapper.get('header').text()).toContain('Autumn Fair');
+    expect(wrapper.get('header').text()).toContain('Harvest Hall');
+    expect(worn()).toBe('#36826f');
+    wrapper.unmount();
+  });
+
+  it("keeps the band while the vendor's answers are read after signing in on the page", async () => {
+    fetchVendorPage.mockResolvedValue(pageOf({ look: RED }));
+    requestLoginCode.mockResolvedValue({ message: "We've sent a code to this address." });
+    verifyLoginCode.mockResolvedValue({
+      success: true,
+      marketId: 'market-1',
+      applicantEmail: 'vendor@example.com',
+      token: 'a-token',
+    });
+    fetchApplicantApplication.mockReturnValue(new Promise(() => {}));
+    const wrapper = await mountPage();
+    const band = wrapper.get('header').element;
+
+    await signInWithACode(wrapper);
+
+    expect(has(wrapper, 'vendor-page-loading')).toBe(true);
+    expect(wrapper.get('header').element).toBe(band);
+    expect(worn()).toBe('#c8102e');
+    expect(logoRead).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+
+  it.each<[string, VendorPageRead | Promise<VendorPageRead>]>([
+    ['still loading', new Promise<VendorPageRead>(() => {})],
+    ['that failed', NEVER_ANSWERED],
+    ['not found', NOT_FOUND],
+  ])('has no band and wears no colour on a page %s', async (_name, read) => {
+    fetchVendorPage.mockReturnValue(Promise.resolve(read));
+    const wrapper = await mountPage();
+
+    expect(wrapper.find('header').exists()).toBe(false);
+    expect(worn()).toBe('');
+    wrapper.unmount();
   });
 });

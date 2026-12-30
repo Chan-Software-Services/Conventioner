@@ -75,6 +75,8 @@ The `charts` entry draws the Stats tab's charts on the fixture, in the tab's ord
 
 The `primitives` entry draws the buttons, standard-height fields, chip tones, add row, drag handle, link, note and cards of [`primitives.css`](../../../front-end/src/assets/primitives.css), its live controls answering the pointer and the keyboard as the product's do.
 
+The `organization-look` entry draws [an organization's look](../../design-system.md#an-organizations-colour) in red, navy, yellow, white and with no colour, and with a logo alone, each a panel holding the real [`OrganizationBand`](../../../front-end/src/components/OrganizationBand.vue) at both its heights and a primary button, with the colour's tokens from `lookTokens` set on the panel alone, so every look stands on one page; after them it draws [`BandedPage`](../../../front-end/src/components/BandedPage.vue), the vendor's page under its band, in red and with a logo alone, then a long market name, and [`OrganizationLogo`](../../../front-end/src/components/OrganizationLogo.vue) on its tile and bare.
+
 The `folds` entry draws L11's answer bars, folded past 10 beside every bar unfolded, as the Stats tab drew them before it folded past 8, and L7's tables on the Assignments page by date and section, each section folded past 20 under one "Show all" for the page, on real `ResultSeat`s, each row reading out its own presses.
 The unfolded bars sit in a box of their own, or the rest of the page would lie 228 bars below them, and the label says so.
 

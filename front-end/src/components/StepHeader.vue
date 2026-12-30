@@ -26,7 +26,7 @@ const currentIndex = computed(() => props.steps.findIndex((step) => step.id === 
           :data-testid="`${stepTestid}-${step.id}`"
           @click="$emit('select', step.id)"
         >
-          <span class="step-number">{{ index + 1 }}</span>
+          <span class="step-number" data-testid="step-header-number">{{ index + 1 }}</span>
           <span class="step-label">{{ step.label }}</span>
         </button>
       </li>

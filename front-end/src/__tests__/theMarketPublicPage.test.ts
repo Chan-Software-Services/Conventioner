@@ -69,9 +69,16 @@ function answered(status: number): AxiosError {
 
 let pages: Record<string, VendorPageInfo | AxiosError | Promise<VendorPageInfo>> = {};
 let reads: string[] = [];
+let logoReads: string[] = [];
+let logo: Blob | AxiosError;
 
 function serve() {
   return vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+    if (/^\/public\/markets\/[^/]+\/logo\?/.test(url)) {
+      logoReads.push(url);
+      if (logo instanceof AxiosError) throw logo;
+      return { data: logo };
+    }
     const slug = /^\/public\/markets\/([^/]+)\/vendor-page$/.exec(url)?.[1];
     if (!slug) throw new Error(`No read of ${url} is expected`);
     reads.push(slug);
@@ -99,6 +106,8 @@ const words = (testid: string) => text(testid).replace(/\s+/g, ' ');
 beforeEach(() => {
   pages = { 'spring-market': pageOf() };
   reads = [];
+  logoReads = [];
+  logo = new Blob(['a logo'], { type: 'image/png' });
   stand.mapMounts = [];
   sessionStorage.clear();
   serve();
@@ -393,5 +402,105 @@ describe('a door code on the open page', () => {
     expect(router.currentRoute.value.name).toBe('vendor-page');
     expect(router.currentRoute.value.query).toEqual({ door: 'C0DE' });
     expect(find('vendor-page').exists()).toBe(true);
+  });
+});
+
+describe('the organization’s look on the market page', () => {
+  const RED = { organizationName: 'Night Market Co', colour: '#c8102e', logoVersion: null };
+  const worn = () => document.documentElement.style.getPropertyValue('--brand-fill');
+
+  it('draws the band over the call, with the market’s name the one heading', async () => {
+    pages['spring-market'] = pageOf({ look: RED });
+
+    const wrapper = await visit('/spring-market');
+
+    const band = wrapper.get('header');
+    expect(band.text()).toContain('Night Market Co');
+    expect(band.find('[data-testid="market-page-dates"]').exists()).toBe(true);
+    expect(wrapper.findAll('h1').map((h1) => h1.text())).toEqual(['Spring Market']);
+    expect(find('market-page-name').element.tagName).toBe('H1');
+    expect(worn()).toBe('#c8102e');
+  });
+
+  const LOGO_ONLY = { organizationName: 'Night Market Co', colour: null, logoVersion: '7' };
+  const logoAt = '/public/markets/spring-market/logo?v=7';
+
+  it('draws the logo above the name, read from the market’s own address', async () => {
+    pages['spring-market'] = pageOf({ look: LOGO_ONLY });
+
+    const wrapper = await visit('/spring-market');
+
+    const tile = wrapper.get('header').get('[data-testid="organization-logo"]');
+    expect(tile.get('img').attributes('src')).toMatch(/^blob:/);
+    expect(logoReads).toEqual([logoAt]);
+    expect(wrapper.get('header').text()).toContain('Night Market Co');
+    expect(worn()).toBe('');
+  });
+
+  it('keeps the names and the colour when the logo cannot be read', async () => {
+    pages['spring-market'] = pageOf({ look: { ...RED, logoVersion: '7' } });
+    logo = answered(404);
+
+    const wrapper = await visit('/spring-market');
+
+    expect(find('organization-logo').exists()).toBe(false);
+    expect(wrapper.get('header').text()).toContain('Night Market Co');
+    expect(text('market-page-name')).toBe('Spring Market');
+    expect(worn()).toBe('#c8102e');
+  });
+
+  it('wears no colour and reads no logo with the map open', async () => {
+    pages['spring-market'] = pageOf({ mapOpen: true, look: { ...RED, logoVersion: '7' } });
+
+    const wrapper = await visit('/spring-market');
+
+    expect(find('public-map').exists()).toBe(true);
+    expect(wrapper.find('header').exists()).toBe(false);
+    expect(logoReads).toEqual([]);
+    expect(worn()).toBe('');
+  });
+
+  it('names no organization where there is no look', async () => {
+    const wrapper = await visit('/spring-market');
+
+    expect(wrapper.get('header').text()).not.toContain('Night Market Co');
+    expect(find('organization-logo').exists()).toBe(false);
+    expect(logoReads).toEqual([]);
+    expect(worn()).toBe('');
+  });
+
+  it.each<[string, () => AxiosError | Promise<VendorPageInfo>]>([
+    ['still loading', () => new Promise(() => {})],
+    ['that could not be read', () => answered(500)],
+  ])('has no band and wears no colour on a move to a page %s', async (_name, second) => {
+    pages = { 'spring-market': pageOf({ look: RED }), 'autumn-fair': second() };
+    const wrapper = await visit('/spring-market');
+
+    await router.push('/autumn-fair');
+    await flushPromises();
+
+    expect(wrapper.find('header').exists()).toBe(false);
+    expect(worn()).toBe('');
+  });
+
+  it('changes the look with the page on a move to another market, and drops it where there is none', async () => {
+    pages = {
+      'spring-market': pageOf({ look: RED }),
+      'autumn-fair': pageOf({
+        marketName: 'Autumn Fair',
+        look: { organizationName: 'Harvest Hall', colour: '#36826f', logoVersion: null },
+      }),
+    };
+    const wrapper = await visit('/spring-market');
+
+    await router.push('/autumn-fair');
+    await flushPromises();
+    expect(wrapper.get('header').text()).toContain('Harvest Hall');
+    expect(worn()).toBe('#36826f');
+
+    await router.push('/no-such-market');
+    await flushPromises();
+    expect(wrapper.find('header').exists()).toBe(false);
+    expect(worn()).toBe('');
   });
 });
