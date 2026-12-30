@@ -2394,6 +2394,68 @@ describe("a move to another market's vendor page leaves the last one's messages 
     expect(has(wrapper, 'vendor-page-status')).toBe(true);
     expect(has(wrapper, 'vendor-page-sign-out-error')).toBe(false);
   });
+
+  it('keeps the next market signed in, its answers kept, when a sign-out from there lands after the move', async () => {
+    rememberedAtAutumnFair();
+    let landTheSignOut: () => void = () => {};
+    endRememberedSignIn.mockReturnValue(new Promise<void>((resolve) => (landTheSignOut = resolve)));
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="vendor-page-sign-out-btn"]').trigger('click');
+
+    await moveToAutumnFair();
+    await wrapper.get('[data-testid="vendor-page-edit-btn"]').trigger('click');
+    await wrapper.get('[data-testid="apply-input-business_name"]').setValue('Autumn Prints');
+    await flushPromises();
+    expect(keptDraft()).toMatchObject({ marketSlug: 'autumn-fair' });
+    landTheSignOut();
+    await flushPromises();
+
+    expect(has(wrapper, 'vendor-page-status')).toBe(true);
+    expect(has(wrapper, 'vendor-sign-in-email-input')).toBe(false);
+    expect(keptDraft()).toMatchObject({
+      marketSlug: 'autumn-fair',
+      formData: { business_name: 'Autumn Prints' },
+    });
+  });
+
+  it('ends the sign-in left behind when its sign-out lands on a market not signed in to', async () => {
+    let landTheSignOut: () => void = () => {};
+    endRememberedSignIn.mockReturnValue(new Promise<void>((resolve) => (landTheSignOut = resolve)));
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="vendor-page-sign-out-btn"]').trigger('click');
+
+    await moveToAutumnFair();
+    landTheSignOut();
+    await flushPromises();
+
+    expect(has(wrapper, 'vendor-sign-in-email-input')).toBe(true);
+    expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
+  it("offers the next market's own Sign out, which a sign-out from there never settles", async () => {
+    rememberedAtAutumnFair();
+    let landTheSignOut: () => void = () => {};
+    endRememberedSignIn.mockImplementation((slug: string) =>
+      slug === 'spring-market'
+        ? new Promise<void>((resolve) => (landTheSignOut = resolve))
+        : new Promise<void>(() => {}),
+    );
+    const wrapper = await mountPage();
+    const signOutButton = () =>
+      wrapper.get<HTMLButtonElement>('[data-testid="vendor-page-sign-out-btn"]');
+    await signOutButton().trigger('click');
+    expect(signOutButton().element.disabled).toBe(true);
+
+    await moveToAutumnFair();
+    expect(signOutButton().element.disabled).toBe(false);
+    expect(signOutButton().text()).toBe('Sign out');
+
+    await signOutButton().trigger('click');
+    landTheSignOut();
+    await flushPromises();
+
+    expect(signOutButton().element.disabled).toBe(true);
+  });
 });
 
 describe("the organization's band on the vendor page", () => {

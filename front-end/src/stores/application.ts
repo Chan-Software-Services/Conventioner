@@ -530,8 +530,8 @@ export const useApplicationStore = defineStore('application', () => {
     } catch {
       return false;
     }
-    dropDraft();
-    clearSession();
+    if (draft.value?.marketSlug === slug) dropDraft();
+    if (!session.value || marketSlug.value === slug) clearSession();
     return true;
   }
 

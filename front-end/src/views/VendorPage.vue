@@ -96,6 +96,7 @@ const signOutFailed = ref(false);
 watch(marketSlug, () => {
   if (route.name !== 'vendor-page') return;
   store.error = null;
+  signingOut.value = false;
   signOutFailed.value = false;
   vendorPageAnswered(answeredFor, false);
   void load();
@@ -106,7 +107,8 @@ async function signOut() {
   signingOut.value = true;
   signOutFailed.value = false;
   const signedOut = await store.signOut(slug);
-  signOutFailed.value = !signedOut && slug === marketSlug.value;
+  if (slug !== marketSlug.value) return;
+  signOutFailed.value = !signedOut;
   signingOut.value = false;
 }
 
