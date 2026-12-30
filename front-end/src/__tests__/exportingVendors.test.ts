@@ -108,6 +108,12 @@ describe('the seed the Vendors page gives the export', () => {
     expect(vendorsPageSeed({ shown: null, filters: NOTHING, search: '  ana ' }).search).toBe('ana');
   });
 
+  it('leaves business names out of the search, as the page does', () => {
+    const seed = vendorsPageSeed({ shown: null, filters: NOTHING, search: 'lantern' });
+
+    expect(seed.searchBusinessName).toBe(false);
+  });
+
   it('carries the Discord state the page lists (E42/F01/S05)', () => {
     expect(
       vendorsPageSeed({ shown: null, filters: NOTHING, search: '', discord: 'not_found' }),
@@ -137,8 +143,16 @@ describe('the seed the Vendors page gives the export', () => {
 });
 
 describe('the seed the Applications tab’s All view gives the export', () => {
+  const ALL_VIEW: ExportFilters = { ...NO_FILTERS, searchBusinessName: true };
+
   it('is no filter at all on any status', () => {
-    expect(applicationsAllSeed({ filter: 'all', mine: false })).toEqual(NO_FILTERS);
+    expect(applicationsAllSeed({ filter: 'all', mine: false })).toEqual(ALL_VIEW);
+  });
+
+  it('has the search read business names, as the All view does', () => {
+    const seed = applicationsAllSeed({ filter: 'all', mine: false, search: 'lantern' });
+
+    expect(seed.searchBusinessName).toBe(true);
   });
 
   it('carries the words, trimmed', () => {
@@ -166,7 +180,7 @@ describe('the seed the Applications tab’s All view gives the export', () => {
 
   it('carries Mine', () => {
     expect(applicationsAllSeed({ filter: 'all', mine: true })).toEqual({
-      ...NO_FILTERS,
+      ...ALL_VIEW,
       mine: true,
     });
   });
@@ -329,7 +343,13 @@ describe('the line saying which vendors are in', () => {
   });
 
   it('names the words searched, trimmed', () => {
-    expect(said({ search: ' ana ' })).toBe('Name or email: "ana"');
+    expect(said({ search: ' ana ' })).toBe('Name or email: “ana”');
+  });
+
+  it('says a business name is searched where the All view’s seed asks it', () => {
+    expect(said({ search: 'lantern', searchBusinessName: true })).toBe(
+      'Name, business name or email: “lantern”',
+    );
   });
 
   it('names the statuses in the market’s words', () => {
@@ -402,7 +422,7 @@ describe('the line saying which vendors are in', () => {
       }),
     ).toBe(
       [
-        'Name or email: "ana"',
+        'Name or email: “ana”',
         'Payment: Owes',
         `Assigned on ${getFormattedDate('2099-08-01')}`,
         'Section: North Wing',
@@ -496,6 +516,20 @@ describe('the dialog', () => {
     );
     wrapper.unmount();
   });
+
+  it.each([
+    [false, 'Name or email'],
+    [true, 'Name, business name or email'],
+  ])(
+    'labels the search field by what it reads, business names %s',
+    async (searchBusinessName, label) => {
+      const wrapper = await unfolded({ ...NO_FILTERS, searchBusinessName });
+
+      expect(wrapper.get('label[for="vendor-export-search"]').text()).toBe(label);
+      expect(posted[0]?.body).toMatchObject({ filters: { searchBusinessName } });
+      wrapper.unmount();
+    },
+  );
 
   it('asks again with the columns in the order they are put', async () => {
     vi.useFakeTimers();
@@ -844,7 +878,7 @@ describe('the dialog', () => {
       const seed = { ...NO_FILTERS, statuses: ['rejected' as const], search: 'ana' };
       const wrapper = await opened(seed);
 
-      expect(line(wrapper).text()).toBe('Name or email: "ana" · Status: Rejected');
+      expect(line(wrapper).text()).toBe('Name or email: “ana” · Status: Rejected');
       expect(toggle(wrapper).attributes('aria-expanded')).toBe('false');
       expect(posted[0]?.body).toMatchObject({ filters: seed });
       expect(wrapper.get('[data-testid="vendor-export-summary"]').text()).toBe(

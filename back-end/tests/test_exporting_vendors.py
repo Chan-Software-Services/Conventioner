@@ -530,6 +530,21 @@ class TestTheFilters:
 
         assert _emails(_file(filters={"search": "LIMA"})[0]) == ["ana@example.com"]
 
+    @pytest.mark.parametrize("search_business_name,found", [
+        (True, ["ana@example.com", "cy@example.com"]),
+        (False, ["ana@example.com"]),
+    ], ids=["applications-all", "vendors-page"])
+    def test_the_search_reads_a_business_name_only_for_the_list_that_does(
+            self, market, applications, search_business_name, found):
+        market()
+        applications.documents[2]["form_data"] = {
+            **applications.documents[2]["form_data"],
+            EF.BUSINESS_NAME_KEY: "Lima Press",
+        }
+        filters = {"search": " lIMa ", "searchBusinessName": search_business_name}
+
+        assert _emails(_file(filters=filters)[0]) == found
+
     @pytest.mark.parametrize("filters", [
         {"statuses": "approved"},
         {"statuses": ["accepted"]},
@@ -537,6 +552,7 @@ class TestTheFilters:
         {"date": {"$ne": ""}},
         {"search": ["ana"]},
         {"mine": "1"},
+        {"searchBusinessName": "1"},
         {"answers": {"category": "Food"}},
         {"answers": {"business_name": ["x"]}},
         "approved",
