@@ -99,3 +99,9 @@ export function setApplicationAnswer(
   const update = { $set: { [`form_data.${key}`]: value } };
   mongoEval(`db.applications.updateOne(${JSON.stringify(filter)}, ${JSON.stringify(update)})`);
 }
+
+export function clearApplicationAnswers(marketId: string, applicantEmail: string): void {
+  const filter = { market_id: marketId, applicant_email: applicantEmail };
+  const update = { $set: { form_data: {} } };
+  mongoEval(`db.applications.updateOne(${JSON.stringify(filter)}, ${JSON.stringify(update)})`);
+}

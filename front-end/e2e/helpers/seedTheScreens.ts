@@ -1,6 +1,10 @@
 import { request as playwrightRequest, type APIRequestContext } from '@playwright/test';
 import { mongoEval } from './mongo';
-import { approvedVendorApplication, insertApplications } from './seedApplication';
+import {
+  approvedVendorApplication,
+  clearApplicationAnswers,
+  insertApplications,
+} from './seedApplication';
 import { seedDraftMarket } from './seedDraftMarket';
 import { decideReviewSetup } from './decideReviewSetup';
 import {
@@ -649,6 +653,7 @@ export async function seedTheScreens(
   };
   const open = await withApplications('Harbour Night Market', 'form');
   const closed = await withApplications('Harbour Closed Market', 'form');
+  clearApplicationAnswers(closed.marketId, 'applicant0@example.com');
   const stop = await api.post(`${backend}/markets/${closed.marketId}/applications-stopped`, {
     data: { stopped: true },
   });

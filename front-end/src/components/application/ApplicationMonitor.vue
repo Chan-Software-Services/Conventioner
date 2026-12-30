@@ -1359,7 +1359,7 @@ function submittedOn(app: Application): string {
 
 .no-answers {
   font-size: var(--text-sm);
-  color: var(--mm-text-muted);
+  color: var(--mm-text-muted-on-beige);
   margin: 0 0 var(--space-4);
 }
 
