@@ -377,6 +377,15 @@ describe('where the keyboard goes when Manage organization closes', () => {
       expect(heading?.textContent).toBe('Organizations');
     },
   );
+
+  it('is the list, opened by its address while a search hides that organization', async () => {
+    const wrapper = await openedOn('/organizations?search=Riverside&manage=org-2');
+    expect(wrapper.findAll('[data-testid="organization-card"]')).toHaveLength(1);
+
+    await closeAndReadAgain(wrapper, [managed(OLD), managed(NEW)]);
+
+    expect(document.activeElement).toBe(wrapper.get('[role="group"]').element);
+  });
 });
 
 describe('New organization', () => {
