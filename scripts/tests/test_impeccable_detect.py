@@ -383,6 +383,17 @@ def test_an_unknown_argument_is_refused_before_anything_installs():
     assert "usage: scripts/impeccable-detect.sh" in result.stderr
 
 
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_options_before_anything_installs(repo, flag):
+    result = run(repo, SCRIPT.read_text(), "--out", "a", flag)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "scripts/impeccable-detect.sh [--github] [--out <directory>]" in result.stdout
+    assert "scripts/impeccable-detect.sh [--github] --judge <directory>" in result.stdout
+    assert not (repo["repo"] / "a").exists()
+    assert not repo["npm_args"].exists()
+
+
 @pytest.mark.parametrize("args", [("--out", "a", "--judge", "b"), ("--judge", "b", "--out", "a")])
 def test_a_report_and_a_judge_in_one_run_are_refused(repo, args):
     result = run(repo, SCRIPT.read_text(), *args)

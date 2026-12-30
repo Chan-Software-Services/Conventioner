@@ -73,6 +73,29 @@ FAILING_RULES=(
   marketing-buzzword
 )
 
+print_help() {
+  cat <<'EOF'
+Usage:
+  scripts/impeccable-detect.sh [--github] [--out <directory>]
+  scripts/impeccable-detect.sh [--github] --judge <directory>
+
+Run Impeccable's detect CLI over front-end/src and against the front end's Vite dev server, from
+anywhere in the repository. A report never fails on a finding; --judge does.
+A report needs npm ci in front-end/ first; its page scans also need an installed Chrome, Chromium
+or Edge.
+
+  --github         also write each finding as a GitHub Actions annotation to stdout
+  --out <dir>      keep each scan's JSON and the engine's rule list (rules.json) there
+                   (default: a temporary directory that is removed)
+  --judge <dir>    install and start nothing: read the JSON a report kept there, and fail on a
+                   finding of a failing rule, a source scan that was not made, or a rule list that
+                   is not there or lacks a failing rule
+  -h, --help       print this and exit
+
+  IMPECCABLE_PORT  the dev server's port (default 5199)
+EOF
+}
+
 usage() {
   echo "usage: scripts/impeccable-detect.sh [--github] [--out <directory> | --judge <directory>]" >&2
   exit 64
@@ -91,6 +114,10 @@ while [ $# -gt 0 ]; do
     --judge)
       judge="${2:?--judge needs a directory}"
       shift
+      ;;
+    -h | --help)
+      print_help
+      exit 0
       ;;
     *) usage ;;
   esac
