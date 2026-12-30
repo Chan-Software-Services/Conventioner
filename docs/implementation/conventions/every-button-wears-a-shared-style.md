@@ -11,7 +11,7 @@ describes:
 
 # Every button wears a shared style
 
-**Every button of the app wears one of the shared styles of `primitives.css`, or is a kind named for its file with a reason, and `lint:check` refuses any other.**
+**Every button of the app wears one of the shared styles of `primitives.css`, is a kind named for its file with a reason, or is one of the places counted when the rule came, and `lint:check` refuses any other.**
 A button styled where it stands looks close to the others and answers the pointer, a press and a phone's finger in its own way, so the app drifts one button at a time.
 
 ## The rules

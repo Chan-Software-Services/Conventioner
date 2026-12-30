@@ -763,8 +763,8 @@ There is one disabled look for every intent, in which a toggle that is on keeps 
 
 ### Signs
 
-A button that shows a sign and no word has an accessible name, and is one of two kinds.
-`.btn--sign` is the square form of a `.btn`, not a fourth intent: a pair of arrows is `.btn--secondary.btn--compact.btn--sign`.
+A new button that shows a sign and no word has an accessible name, and is one of two kinds.
+`.btn--sign` is the square form of a `.btn`, not a fourth intent: a new pair of arrows takes `.btn--secondary.btn--compact.btn--sign`.
 `.quiet-sign` draws no outline, for a cross, a row's three dots or the phone's menu button: `.quiet-sign--compact` stands beside a `.btn--compact`, and `.quiet-sign--on-dark` stands on a dark ground.
 A quiet sign keeps its hover ground while what it opens is open, by `aria-expanded`; disabled it draws no box, only a faint sign.
 

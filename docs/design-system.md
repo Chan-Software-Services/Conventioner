@@ -770,7 +770,7 @@ Without the layer a component rule in a shared chunk that tied a global one on s
 A global sheet names no layer of its own, and `primitives.test.ts` fails on a rule of `main.css` outside `global`.
 Every primitive and reusable component is drawn in its variants and states on the [component library](implementation/modules/component-library.md)'s page, `/dev/components` in a development build, which is where one is looked at and critiqued; the test, not the page, holds the contract, since a test fails when the contract drifts.
 Reach for a primitive rather than deciding again.
-For a button, lint holds this: [every button wears a shared style](implementation/conventions/every-button-wears-a-shared-style.md), or is a kind named with its reason.
+For a button, lint holds this: [every button wears a shared style](implementation/conventions/every-button-wears-a-shared-style.md), is a kind named with its reason, or is on the list of places that stood when the rule came.
 They and `AppDialog` are the app's components: it installs no component library, and a widget too hard to own starts from a headless one styled with these tokens ([ADR 0015](adr/0015-the-app-owns-its-components.md)).
 The searchable picker is the app's own, and the ADR records why that combobox did not take a headless one.
 Two smaller controls had no owner either, each re-decided per file, and are primitives of their own: `.add-row`, the button that adds a row to a plan card (it was an icon with a click handler, unreachable from a keyboard), and `.drag-handle`, the control that reorders a row (E17/F01).
@@ -778,13 +778,13 @@ Two smaller controls had no owner either, each re-decided per file, and are prim
 `.drag-handle` draws its icon in `currentColor`, so the handle's own colour and hover reach it, and sets no height, which is each consumer's to decide.
 A consumer keeps the handle inside its row, as the tier card's 24px grip in a row at least 32px tall does (`.click-drag` in [`ElementTierSetup.vue`](../front-end/src/components/elements/ElementTierSetup.vue)): taller than the row, its grip is painted outside it and reads as a rendering error rather than a handle.
 Its grip, `IconClickDrag.vue`, is a grid of six dots rather than two strokes, since two parallel lines read as a rule and a grid of dots as something to grip (E17/F01/S02), and it sets no colour or opacity of its own.
-A button that shows a sign and no word is one of two kinds, and always has an accessible name (T1194).
-`.btn--sign` is the square form of a `.btn`, for a sign that stands as a control of its own: the pair of arrows that moves a thing up or down is `btn btn--secondary btn--compact btn--sign`.
+A new button that shows a sign and no word is one of two kinds, and always has an accessible name; the app's older ones have not moved to them yet (T1194).
+`.btn--sign` is the square form of a `.btn`, for a sign that stands as a control of its own: a new pair of arrows that moves a thing up or down takes `btn btn--secondary btn--compact btn--sign`.
 It is a form and not a fourth intent, so it takes its intent's hover, held-down, focus and disabled looks.
 `.quiet-sign` draws no outline, for a sign that belongs to the thing it sits on: a cross that closes or clears, a row's three dots, the phone's menu button.
 It is `--control-height` square, or `--control-height-compact` with `.quiet-sign--compact`; a shade of black comes behind it under the pointer, stays while what it opens is open (`aria-expanded`), and deepens while it is held down.
 `.quiet-sign--on-dark` draws the sign, its shades and its focus border in white, for a dark ground.
-A disabled `.quiet-sign` is the one exception to the shared disabled state: it draws no box, so it has no ground to turn beige, and only its sign goes faint, in `--mm-border`.
+A disabled `.quiet-sign` does not take the shared disabled state: it draws no box, so it has no ground to turn beige, and only its sign goes faint, in `--mm-border`.
 A row's remove control in the plan's Tier, Location and Section setup cards is quiet rather than hidden: `.hidden-icon` in `main.css` draws it at 35% opacity until the pointer is over its row, where `visibility: hidden` had each of those screens read as though only the row under the pointer could be removed.
 A row's remove control, in those cards and in the priority rules, is a `<button>` with an accessible name, at least 24px each way (WCAG 2.5.8), never an icon with a click handler, which a keyboard cannot reach and nothing names (bug 44).
 Its icon in those cards is a fixed square (`.icon-close-round`), never a percentage of its cell, which draws it 8px by 20px in a narrow column.
@@ -807,7 +807,7 @@ Its focus border stands just outside its words, since it has no edge to draw one
 A row of a menu that opens is a `.menu-row`, a button or a link, `--target-min` tall: beige under the pointer or the keyboard's focus alike, and darker while held down.
 A row that cannot be chosen is `aria-disabled` and not `disabled`, so the keyboard still reaches it; it stays white, in muted words.
 A link that is one draws its halo inside its edge, since the menu's list clips a halo outside it.
-A tab of a screen is a `.tab`, a `role="tab"` button whose look follows `aria-selected` alone: muted words that go black under the pointer, and when open, bold black words over a `--brand-line`, which follows an organization's colour while the words do not.
+The style for a tab of a screen is `.tab`, for a `role="tab"` button whose look follows `aria-selected` alone: muted words that go black under the pointer, and when open, bold black words over a `--brand-line`, the token kept for an organization's colour to replace, while the words stay black.
 It has no disabled look, and the strip it sits in, its line and its scrolling, is each screen's own.
 A choice among many, found by typing, is [`SearchPicker.vue`](../front-end/src/components/SearchPicker.vue) (E38/F08/S03): a field over a grouped list that it narrows as it is typed in, worked by the arrow keys, Enter and Escape, its list opening in the flow under the field so a dialog's scroller cannot clip it; it narrows a group and never hides one, a named group with nothing matching saying so and one with no name drawing nothing, unless the caller gives `hidesEmptiedGroups`, as `ChoiceField` does, and then a group the words emptied is not drawn and words that find nothing say so once, in a line under the listbox and outside it, since a listbox holds options and groups only; the caller says what the words find.
 In a short scroller that list can lie past the foot, so opening it and typing bring the list and the field into view, the field first where both do not fit, unless the caller gives `listOver`.
