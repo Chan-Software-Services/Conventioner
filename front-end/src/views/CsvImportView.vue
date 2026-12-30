@@ -291,6 +291,10 @@ const ledgerRows = computed(() => {
   return rows;
 });
 
+const datesFromTierGrid = computed(() =>
+  activeGroups.value.find((g) => groupTarget.value[g.stem] === TIER_PREFERENCE_KEY),
+);
+
 const requiredTargets = computed(() => targets.value.filter((t) => t.required));
 const mappedKeys = computed(() => {
   const keys = new Set(
@@ -302,8 +306,7 @@ const mappedKeys = computed(() => {
       ...activeGroups.value.map((g) => groupTarget.value[g.stem]),
     ].filter(Boolean),
   );
-  if (activeGroups.value.some((g) => groupTarget.value[g.stem] === TIER_PREFERENCE_KEY))
-    keys.add(AVAILABLE_DATES_KEY);
+  if (datesFromTierGrid.value) keys.add(AVAILABLE_DATES_KEY);
   return keys;
 });
 
@@ -369,8 +372,12 @@ type TargetSource =
 function sourceFor(key: string): TargetSource {
   const group = activeGroups.value.find((g) => groupTarget.value[g.stem] === key);
   if (group) return { kind: 'group', group };
-  const index = Object.entries(columnTarget.value).find(([, k]) => k === key)?.[0];
-  return index === undefined ? { kind: 'none' } : { kind: 'column', index: Number(index) };
+  const index = Object.entries(columnTarget.value).find(
+    ([column, k]) => k === key && !groupedColumns.value.has(Number(column)),
+  )?.[0];
+  if (index !== undefined) return { kind: 'column', index: Number(index) };
+  const tiers = key === AVAILABLE_DATES_KEY ? datesFromTierGrid.value : undefined;
+  return tiers ? { kind: 'group', group: tiers } : { kind: 'none' };
 }
 
 function sourceLabelFor(key: string): string {
