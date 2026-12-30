@@ -53,7 +53,7 @@ With neither colour nor logo both pages name no organization.
 A page that is first loading, failed or not found has no band.
 The vendor page keeps its head, the market's name and dates, in the band where the look draws one, while it reads the vendor's answers after they sign in on it.
 The market page draws the public map with no band and no colour.
-The main buttons take the colour, with a white or black focus line, and ticks, chosen edges and focus anywhere else stay grey.
+The main buttons take the colour ([an organization's colour](../../design-system.md#an-organizations-colour)).
 
 ## H3. Vendors apply online
 

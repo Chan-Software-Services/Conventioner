@@ -57,6 +57,7 @@ describes:
   - front-end/src/components/NameList.vue
   - front-end/src/components/OrderedList.vue
   - front-end/src/components/OrganizationBand.vue
+  - front-end/src/components/OrganizationLogo.vue
   - front-end/src/components/PagedList.vue
   - front-end/src/components/PhaseBadge.vue
   - front-end/src/components/PinnedTools.vue
@@ -77,6 +78,7 @@ describes:
   - front-end/src/utils/splitBar.ts
   - front-end/src/utils/useFold.ts
   - front-end/src/utils/useGroupFolds.ts
+  - front-end/src/utils/useOrganizationLogo.ts
   - front-end/src/utils/useOrganizationLook.ts
   - front-end/src/utils/utils.ts#getDateRange
   - front-end/src/utils/utils.ts#getDatesInWords
@@ -435,6 +437,7 @@ The page gutter, the card's width and corners, and what is shown until the marke
 Each screen used to pad itself, so one market's frame sat at x 0, 16 or 32 depending on the page, and the page behind it was white on some and beige on others; it is white.
 The root keeps the scrollbar's room (`scrollbar-gutter: stable`), so a page taller than the window is not 15px narrower than one that is not.
 The public map and a vendor's page under a band drop that room through [`useFillsTheWindow`](../front-end/src/utils/useFillsTheWindow.ts), so that their sheet, band and ground reach the window's edge with no white strip beside them.
+A banded page that grows past the window then shifts by half a scrollbar, the room it dropped being its one cost.
 `documentElement.clientWidth` does not subtract that room, so a measure of the page's own width reads `body`'s box.
 It keeps it while a modal holds the page's scroll (`html.holds-still`, [dialogs](implementation/conventions/dialogs.md)), so the page behind a dialog does not move sideways as it opens or closes.
 Nothing fixed is drawn in that room, bar or no bar: a fixed box stops at its inside edge, 15px short of the window's where Chromium's bars take room, so a shadow that reaches back from past that edge is cut there and reads as the edge of a strip ([a closed panel is hidden](#the-primitive-layer)).
@@ -721,12 +724,19 @@ An organization may pick one colour, and its markets' pages wear it in place of 
   Markets, Organizations, Invitations, Approvals and sign-in never call it and stay green, and Conventioner's top bar wears the colour only in a market's workspace ([the app bar](implementation/modules/app-bar.md)).
 - **With no colour, a logo alone included, no token is set.**
 - **A logo** is drawn by [`OrganizationLogo`](../front-end/src/components/OrganizationLogo.vue), in a market's workspace before the market's name in [the top bar](implementation/modules/app-bar.md#the-markets-name), and at the head of a page that wears a look by [`OrganizationBand`](../front-end/src/components/OrganizationBand.vue), with a strip of `--brand-strip` along the foot when there is a colour and a thin `--mm-border` line when there is a logo alone.
+  Its picture is read by [`useOrganizationLogo`](../front-end/src/utils/useOrganizationLogo.ts) into an object URL that is revoked when the logo goes, and a picture that cannot be read or drawn gives the place up.
 - **The vendor's pages**, the market page and the vendor page, call `useOrganizationLook` and draw their head through [`BandedPage`](../front-end/src/components/BandedPage.vue): the band spans the window, with a colour the page under it takes `--look-ground` down to the window's end and its content stands on one white card, and with a logo alone the band and the page are white.
   The market page sets no token while it draws the public map, so the map stays green.
+- **The chosen tradeoffs**:
+  - Hover and pressed step the colour away from the words on it.
+    On a nearly black or a light colour, bright yellows included, they step toward the words, since no step can be seen the other way.
+  - On a coloured button or bar the focus ring is a white or black line, in place of the green look's near-black ring on a button and translucent white one on the bar.
+    Elsewhere on a page, ticks, chosen edges and focus stay grey.
+  - On a middle tone the open tab is told by its line alone.
 
 ### Two grounds, not one
 
-`--mm-green` measures 4.59:1 on white and **4.43:1 on the off-white `#FBFBFA`**, and it is the current-phase label on every market screen.
+`--mm-green` measures 4.59:1 on white and **4.43:1 on the off-white `#FBFBFA`**, and it is the current-phase label on every market screen that wears no [organization colour](#an-organizations-colour).
 A token is only AA on the grounds it was measured against, so the phase rail's ground is white (E16/F01/S03).
 
 So a chip carries its own ground: the `--mm-chip-*` tokens are opaque, the tint already laid over white, and `contrast.test.ts` asserts each with its ink.
