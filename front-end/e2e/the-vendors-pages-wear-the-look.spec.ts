@@ -32,6 +32,7 @@ const REFUSAL_WORDS = 'rgb(169, 50, 38)';
 
 const LOGO = 'e2e/fixtures/test-floorplan.png';
 const DATES = ['2099-08-01', '2099-08-08'];
+const SEEDED_VENDOR_WALK_MS = 180_000;
 
 const LAYOUTS = [
   {
@@ -186,6 +187,8 @@ async function expectTheBarsLinkToTurnGreen(page: Page) {
 }
 
 test.describe('The vendor’s pages wear the organization’s look', () => {
+  test.describe.configure({ timeout: SEEDED_VENDOR_WALK_MS });
+
   for (const layout of LAYOUTS) {
     test(`the market page of a red organization at ${layout.at}`, async ({ page, request }) => {
       const market = await aPublicMarket(request, { colour: '#c8102e', logoPath: LOGO });

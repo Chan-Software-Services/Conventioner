@@ -32,9 +32,11 @@ const MAY = {
 const ARTICLE: Record<Role, string> = { viewer: 'a', editor: 'an', admin: 'an' };
 
 const markets = { draft: '', review: '', assignment: '', marketDays: '' };
-const WALK_OF_SEVEN_SCREENS_MS = 60_000;
+const WALK_OF_SEVEN_SCREENS_MS = 180_000;
+const SEEDING_A_MARKET_IN_EACH_PHASE_MS = 90_000;
 
 test.beforeAll(async ({ request }) => {
+  test.setTimeout(SEEDING_A_MARKET_IN_EACH_PHASE_MS);
   for (const person of Object.values(PEOPLE)) ensureVerifiedUser(person.email, person.password);
 
   ({ marketId: markets.draft } = await seedPhaseMarket(

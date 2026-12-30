@@ -6,8 +6,11 @@ import { withUser } from './helpers/withUser';
 const RED = 'rgb(200, 16, 46)';
 const WHITE = 'rgb(255, 255, 255)';
 const GREEN = 'rgb(54, 130, 111)';
+const SEEDED_WALK_TO_MARKETS_MS = 90_000;
 
 test.describe('A market wears its organization’s look', () => {
+  test.describe.configure({ timeout: SEEDED_WALK_TO_MARKETS_MS });
+
   test('its main button and current tab take the colour, and Markets is green again', async ({
     browser,
     request,

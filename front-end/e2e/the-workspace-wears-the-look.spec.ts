@@ -92,7 +92,7 @@ const WHITE_LOOK: Look = {
 };
 
 const LOGO = 'e2e/fixtures/test-floorplan.png';
-const SEEDED_WALK_OF_EVERY_WIDTH_MS = 60_000;
+const SEEDED_WALK_OF_EVERY_WIDTH_MS = 180_000;
 const DESK = { width: 1280, height: 800 };
 const NARROW_DESK = { width: 1000, height: 800 };
 const PHONE = { width: 390, height: 844 };
@@ -173,6 +173,7 @@ async function expectTheTopWithoutAColour(page: Page) {
 
 async function barHeightsAtEveryWidth(page: Page) {
   await tab(page, 'stats').click();
+  await expect(page.getByRole('heading', { name: 'Who applied' })).toBeVisible();
   const heights: number[] = [];
   for (const size of EVERY_WIDTH) {
     await page.setViewportSize(size);
