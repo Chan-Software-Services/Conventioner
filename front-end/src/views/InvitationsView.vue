@@ -23,6 +23,20 @@ async function read() {
   }
 }
 
+async function readAgainInPlace() {
+  let fresh: Invitation[];
+  try {
+    fresh = await fetchInvitations();
+  } catch {
+    return;
+  }
+  const shown = new Set(invitations.value.map(({ id }) => id));
+  invitations.value = [
+    ...invitations.value.map((old) => fresh.find(({ id }) => id === old.id) ?? old),
+    ...fresh.filter(({ id }) => !shown.has(id)),
+  ];
+}
+
 onMounted(() => {
   void read();
 });
@@ -52,6 +66,7 @@ onMounted(() => {
           v-for="invitation in invitations"
           :key="invitation.id"
           :invitation="invitation"
+          @sentAgain="readAgainInPlace"
         />
       </ul>
     </div>

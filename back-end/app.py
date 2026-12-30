@@ -853,7 +853,7 @@ def accept_invitation(invitation_id: str) -> Response:
 @app.route('/invitations/<invitation_id>/decline', methods=['POST'])
 @login_required
 def decline_invitation(invitation_id: str) -> Response:
-    InviteesApi.decline(invitation_id, authenticated_email())
+    InviteesApi.decline(invitation_id, request.args.get("sentAt"), authenticated_email())
     return jsonify({"message": "Invitation declined"}), 200
 
 

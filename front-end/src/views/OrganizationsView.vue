@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, watch } from 'vue';
+import { computed, nextTick, ref, onMounted, useId, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { type Organization } from '@/assets/types/datatypes';
 import { api, getApiErrorMessage } from '@/utils/api';
@@ -14,6 +14,7 @@ import ReadFailed from '@/components/ReadFailed.vue';
 import ManageOrgOverlay from './ManageOrgOverlay.vue';
 import { withoutQueryKey } from '@/utils/routeQuery';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
+import { focusIsLost } from '@/utils/useFocusStaysInside';
 
 const organizations = ref<Organization[]>([]);
 const loading = ref(true);
@@ -89,16 +90,27 @@ function handleNewClose() {
   newOrgName.value = '';
 }
 
+const list = ref<HTMLElement | null>(null);
+const headingId = useId();
+
+function manageButtonOf(id: string) {
+  const buttons = list.value?.querySelectorAll<HTMLElement>('[data-manages]') ?? [];
+  return [...buttons].find((button) => button.dataset.manages === id);
+}
+
 function handleManage(org: Organization) {
+  manageButtonOf(org.id)?.focus();
   manageOrg.value = org;
   manageOpen.value = true;
 }
 
-function handleManageClose() {
+async function handleManageClose() {
   manageOpen.value = false;
   manageOrg.value = null;
   dropManageKey();
-  loadOrganizations();
+  await loadOrganizations();
+  await nextTick();
+  if (focusIsLost()) list.value?.focus();
 }
 
 const route = useRoute();
@@ -112,7 +124,7 @@ watch(
     if (org) handleManage(org);
     else dropManageKey();
   },
-  { immediate: true },
+  { immediate: true, flush: 'post' },
 );
 
 function dropManageKey() {
@@ -129,13 +141,13 @@ function handleManageChanged() {
 <template>
   <div class="organizations-view">
     <div class="header">
-      <h1>Organizations</h1>
+      <h1 :id="headingId">Organizations</h1>
       <button class="new-button" @click="newOpen = true" data-testid="organizations-create-button">
         New organization
       </button>
     </div>
 
-    <div class="content-block">
+    <div ref="list" class="content-block" role="group" :aria-labelledby="headingId" tabindex="-1">
       <ListFrame
         :items="organizations"
         :finds="findsOrganization"
@@ -189,6 +201,7 @@ function handleManageChanged() {
                   type="button"
                   class="btn btn--secondary"
                   data-testid="organizations-manage-button"
+                  :data-manages="org.id"
                   @click="handleManage(org)"
                 >
                   Manage

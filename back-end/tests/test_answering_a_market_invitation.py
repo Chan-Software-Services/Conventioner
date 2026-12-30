@@ -132,8 +132,10 @@ def accept(invitation_id, person=INVITEE):
     return signed_in_as(person).post(f"/invitations/{invitation_id}/accept")
 
 
-def decline(invitation_id, person=INVITEE):
-    return signed_in_as(person).post(f"/invitations/{invitation_id}/decline")
+def decline(invitation_id, person=INVITEE, query=None):
+    return signed_in_as(person).post(
+        f"/invitations/{invitation_id}/decline",
+        query_string={"sentAt": SENT_AT.isoformat()} if query is None else query)
 
 
 def withdraw(person, invitation_id):
@@ -647,6 +649,80 @@ class TestDeclining:
 
         assert accept(invitation).get_json() == ENDED
         assert decline(invitation).get_json() == ENDED
+
+    def test_a_decline_of_an_earlier_send_leaves_the_newer_one_waiting(
+        self, market, invitations, history, clock,
+    ):
+        invitation = invite(OWNER, role="viewer")
+        clock.now = SENT_AT + timedelta(hours=1)
+        invite(OWNER, role="editor")
+
+        response = decline(invitation)
+
+        assert response.status_code == 409
+        assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_DECLINE}
+        assert [doc["role"] for doc in invitations.documents] == ["editor"]
+        assert kinds(history) == [History.INVITED] * 2
+        assert decline(invitation, query={"sentAt": clock.now.isoformat()}).status_code == 200
+
+    @pytest.mark.parametrize("query", [{}, {"sentAt": ""}, {"sentAt": "yesterday"}])
+    def test_a_decline_naming_no_send_it_stands_at_is_refused_the_same_way(
+        self, market, invitations, history, query,
+    ):
+        response = decline(invite(OWNER), query=query)
+
+        assert response.status_code == 409
+        assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_DECLINE}
+        assert len(invitations.documents) == 1
+        assert kinds(history) == [History.INVITED]
+
+    def test_one_sent_again_between_the_read_and_the_delete_is_left(
+        self, market, invitations, history, monkeypatch,
+    ):
+        invitation = invite(OWNER)
+        sent_again_after_the_read(monkeypatch, invitations, role="admin")
+
+        response = decline(invitation)
+
+        assert response.status_code == 409
+        assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_DECLINE}
+        assert [doc["role"] for doc in invitations.documents] == ["admin"]
+        assert kinds(history) == [History.INVITED]
+
+    @pytest.mark.parametrize("since_it_was_sent", [
+        pytest.param(lambda market, people: market.docs[0]["roles"].pop(ADMIN.id),
+                     id="the inviter may no longer give it"),
+        pytest.param(lambda market, people: people.by_email.pop(ADMIN.email),
+                     id="the inviter's account is gone"),
+        pytest.param(lambda market, people: market.docs[0]["roles"].update({INVITEE.id: "viewer"}),
+                     id="the invitee already has a role"),
+    ])
+    def test_an_accept_of_a_send_that_is_over_says_a_newer_one_is_waiting(
+        self, market, people, invitations, monkeypatch, since_it_was_sent,
+    ):
+        invitation = invite(ADMIN)
+        since_it_was_sent(market, people)
+        sent_again_after_the_read(
+            monkeypatch, invitations, invited_by=OWNER.id, invited_by_email=OWNER.email)
+
+        response = accept(invitation)
+
+        assert response.status_code == 409
+        assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_ACCEPT}
+        assert [doc["invited_by"] for doc in invitations.documents] == [OWNER.id]
+
+
+def sent_again_after_the_read(monkeypatch, invitations, **newer):
+    read = Invitations.addressed
+
+    def read_then_sent_again(*args, **kwargs):
+        found = dict(read(*args, **kwargs))
+        monkeypatch.setattr(Invitations, "addressed", read)
+        invitations.documents[0] = {
+            **invitations.documents[0], **newer, "sent_at": SENT_AT + timedelta(hours=1)}
+        return found
+
+    monkeypatch.setattr(Invitations, "addressed", read_then_sent_again)
 
 
 class TestNobodyGainsARoleByBeingInvited:

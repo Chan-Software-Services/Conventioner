@@ -21,8 +21,10 @@ export async function acceptInvitation(id: string): Promise<Accepted> {
   return response.data.accepted as Accepted;
 }
 
-export async function declineInvitation(id: string): Promise<void> {
-  await api.post(`/invitations/${encodeURIComponent(id)}/decline`);
+export async function declineInvitation({ id, sentAt }: InvitationSend): Promise<void> {
+  await api.post(`/invitations/${encodeURIComponent(id)}/decline`, undefined, {
+    params: { sentAt },
+  });
 }
 
 export const INVITATION_ENDED_CODE = 'invitation_ended';
