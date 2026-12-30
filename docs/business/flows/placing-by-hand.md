@@ -80,7 +80,7 @@ Every change goes through [the one writer of placements](../../implementation/mo
    A last group, "Seated elsewhere today (moves them)", offers everyone seated at another table that date, which is a move ([J19](#j19-move-a-vendor-to-an-empty-seat)).
    It stands last and is named for what choosing from it does, so nobody is moved by someone who thinks they are placing a vendor with no table.
 3. For a half table with both halves free, "Which seat": left or right.
-4. Warnings name what the placement overrides: first "Not approved: rejected." for someone not approved, since that is the decision overridden above any answer, then not available that date, a tier they did not accept ("…which sets their price."), asked for a whole table, and their own date limit or the market's.
+4. Warnings name what the placement overrides: first the ["Not approved" warning](../rules/a-seat-only-for-an-applicant.md) for someone not approved, since that is the decision overridden above any answer, then not available that date, a tier they did not accept ("…which sets their price."), asked for a whole table, and their own date limit or the market's.
 5. "Assign them here", which reads "Move them here" for someone chosen from "Seated elsewhere today".
 
 A seat already taken is refused, naming its holder: "<email> already holds <table> (<size>) on <day>. Choose another seat, or swap the two vendors.", the day as the screens say it, "May 1, 2099" (bug 32).

@@ -1300,7 +1300,7 @@ A convention nothing enforces is how the product got here.
 Eight checks, the first three in `E16/F01` and `E16/F02`:
 
 1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens and refuses a `var(--x)` that names no custom property, in every file but `base.css` and `primitives.css`.
-   It ignores those two whole, so no rule below reaches them, and review reads them.
+   It ignores those two whole, so no rule below reaches them: review reads them, and check 8 compares the key screens they draw.
    Its configuration, [`stylelint.config.js`](../front-end/stylelint.config.js), is a JavaScript module rather than JSON so the spacing patterns are built once from named parts, not one 300-character regular expression written four times.
    `declaration-property-value-allowed-list` holds each property to the values it may take, and a raw one is an error:
    - A colour (`color`, `background`, `fill`, `stroke`, a `border` or `outline` shorthand, each side's `*-color`, `text-decoration`) is a `var(--*)` token, `currentColor`, `transparent`, `color-mix(in srgb, ...)` of those, or in a `background` or a `mask-image` a `linear-gradient(to <side>, ...)` between two of them; `none` where it names no paint.

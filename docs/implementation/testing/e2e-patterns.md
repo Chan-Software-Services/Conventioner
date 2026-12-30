@@ -181,7 +181,7 @@ Each entry is `uncaught` (no code handled it), `logged` (printed bare with `cons
 Beside the entries are Vue's unhandled-error warnings, the requests that failed and the ones aborted.
 The record holds 20 distinct errors (and, when none of them would fail the test, the first past them that would), 10 warnings, 10 aborted requests and 10 failed ones (the first `net::ERR_NETWORK_CHANGED` beyond them too), so a full list may have had more.
 A test whose pages threw nothing attaches nothing, whatever its requests did.
-Three places are not heard: the browser [`helpers/classicBars.ts`](../../../front-end/e2e/helpers/classicBars.ts) launches for itself, [`helpers/stackReady.ts`](../../../front-end/e2e/helpers/stackReady.ts), which runs before any test, and a page opened in a `beforeAll`, which is heard only from the first test on.
+Three places are not heard: the browser [`helpers/classicBars.ts`](../../../front-end/e2e/helpers/classicBars.ts) launches for itself, [`helpers/stackReady.ts`](../../../front-end/e2e/helpers/stackReady.ts), which runs before any test, and a page while a `beforeAll` or an `afterAll` runs, since the fixture listens only during a test.
 [`what-a-page-throws-is-kept.spec.ts`](../../../front-end/e2e/what-a-page-throws-is-kept.spec.ts) is its self-test: the errors it throws say `fixture:`, and the one it provokes by aborting a view's request is the app's own `The first navigation failed`.
 Its tests marked `test.fail()` prove that an error nothing allows fails a test, and a later test reads the message from their results, since a failing `afterAll` behind an expected failure is swallowed with it, so run the spec as a file, never that test alone.
 `expectAccessible(state)` runs axe over the page as it stands and fails on any WCAG A or AA violation, one line per element as `rule (impact) target`; its configuration and why `color-contrast` is off are [the design language's](../../design-system.md#what-keeps-this-true).
@@ -349,7 +349,8 @@ A page of another browser context (`withUser()`'s) is a page too; a request cont
 A request with no cookie at all answers 401; [`a-failure-says-what-to-do.spec.ts`](../../../front-end/e2e/a-failure-says-what-to-do.spec.ts) holds that, from a page of the app's origin that runs none of its code.
 
 **A request a page sends from `pagehide` goes with the browser's own User-Agent**, not the Desktop Chrome device's, which Playwright sets through DevTools for the page alone, so the same session protection refuses it with a 401 (T271).
-Playwright's `page.on('request')` does not report it either; read what it did from the server.
+Playwright's `page.on('request')` does not report it either, and as the page closes or leaves, neither a route nor a wait for its response sees it; read what it did from the server.
+A spec that has to wait for the answer dispatches `pagehide` on a page that stays, as [`a-layout-tab-closes-with-its-save-out.spec.ts`](../../../front-end/e2e/a-layout-tab-closes-with-its-save-out.spec.ts)'s "leaves another tab's save standing when that one landed first" does.
 A spec of a write on the way out of the page uses the browser's User-Agent for its context, as [`the-plan-saves-one-at-a-time.spec.ts`](../../../front-end/e2e/the-plan-saves-one-at-a-time.spec.ts)'s "The plan on the way out of the page" does, with `userAgent` read from `Browser.getVersion` over a browser CDP session.
 
 **Focus an amount field before you `fill` it once it holds an amount** ([an amount field](../../business/rules/an-amount-reads-to-the-cent.md#an-amount-field)).

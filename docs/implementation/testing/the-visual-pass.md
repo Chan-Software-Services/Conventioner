@@ -71,8 +71,7 @@ Judged: <id>, <id>
 ```
 
 It refuses a reply with a block that lacks a field, an unknown severity or sureness, a box outside its picture or an id from another batch, naming the batch and the line.
-It names each batch with no reply and each picture that no `Judged:` line holds.
-A picture identical to an earlier one is in no batch, so no reply is asked about it.
+It names each batch with no reply and each picture of a batch that no `Judged:` line holds.
 It writes the findings of the replies it accepted to `<dir>/findings.json`, worst first, each with its state, size and route, and exits 0 only when every picture was judged and every reply accepted, 3 when not, and 1 when it could not run, as with a folder that has no manifest or no `batches.json`.
 So a run before any reply is written exits 3, never 0.
 
@@ -112,7 +111,6 @@ Each is scrolled by the window's height less what stays pinned at its top, so no
 - `undrawnFiles`: each `.vue` file of the app that no state drew, less the development library's.
 
 The routes and the drawn files are read from the running app, so neither is a list to keep.
-A production build keeps no file names on its components, so `capture` refuses one.
 A run with `--only` leaves both lists empty.
 
 A route in `unreachedRoutes` is a screen nobody looks at: add a state that opens it.
