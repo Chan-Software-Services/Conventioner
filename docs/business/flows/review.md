@@ -286,6 +286,7 @@ Covered by:
    When any ticked row is an open application or a follow-up dealt to another reviewer and not in the reader's share ([a follow-up is in its owner's share too](../rules/the-review-is-dealt-among-chosen-reviewers.md#why)), the confirmation adds "K of them are dealt to other reviewers; their history will say you decided them." (or "1 of them is dealt to another reviewer; its history will say you decided it.").
 5. The answer: "N applications approved; K skipped:" and each skipped one with why ("<email> has it open.", "Already approved.", who changed it, or the change row's sentence for one already decided).
 6. "Export", at the toolbar's end after Refresh, opens the vendor export on the filter, Mine and the words, never on "Assigned to" ([J15](vendors.md#j15-export-the-vendors-to-a-csv)), in every phase the view shows: "Open" as Open, a verdict as its status, "Approved" with Added by hand too, since the All view lists a vendor added by hand as approved, and Mine as the follow-ups the one exporting owns.
+   Its search reads business names as the view's does, so a vendor the words found by the name they trade under is in the file.
    So the review's lists (approved, rejected, needs follow-up) leave as a CSV before assignment as well as after.
    Export is the table's Export CSV row (E39/F01/S02), so the toolbar shows the button only to someone that row lets.
 
