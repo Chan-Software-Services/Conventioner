@@ -122,6 +122,16 @@ describe('where each answer comes from, on the preview', () => {
     });
   });
 
+  it('numbers a mapped column whose heading is blank', async () => {
+    serveTheImport([''], { [AVAILABLE_DATES_KEY]: [4] });
+
+    expect(await sourcesOnPreview()).toEqual({
+      Email: EMAIL,
+      'Available dates': 'column 5',
+      'Tier preference': TIER_GRID,
+    });
+  });
+
   it('passes over a dates column the import leaves out, inside an unmapped grid', async () => {
     serveTheImport([`${DAYS} [Sat]`, `${DAYS} [Sun]`], { [AVAILABLE_DATES_KEY]: [4] }, [
       { stem: DAYS, columns: [4, 5], options: ['Sat', 'Sun'] },

@@ -385,7 +385,7 @@ function sourceLabelFor(key: string): string {
   if (source.kind === 'group') {
     return `${source.group.stem} (${source.group.columns.length} columns)`;
   }
-  return source.kind === 'column' ? (headers.value[source.index] ?? '') : '';
+  return source.kind === 'column' ? columnName(source.index) : '';
 }
 
 const previewSamples = computed<PreviewRow[]>(() => dryRun.value.samples);
