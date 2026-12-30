@@ -349,6 +349,33 @@ test.describe('The vendor’s pages wear the organization’s look', () => {
     await expect(marketPage.applyLink).toHaveCSS('background-color', GREEN);
   });
 
+  test('while they load, the market and vendor pages of a coloured organization are drawn where they stay', async ({
+    page,
+    request,
+  }) => {
+    const market = await aPublicMarket(request, { colour: '#c8102e', logoPath: LOGO });
+    const pageRead = '**/public/markets/*/vendor-page';
+    for (const [path, name] of [
+      [`/${market.marketSlug}`, 'market-page'],
+      [`/${market.marketSlug}/vendor`, 'vendor-page'],
+    ]) {
+      let answerTheRead = () => {};
+      const held = new Promise<void>((resolve) => (answerTheRead = resolve));
+      await page.route(pageRead, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto(path);
+      await expect(page.getByTestId(`${name}-loading`)).toBeVisible();
+      const whileLoading = await box(page.getByTestId(name));
+      answerTheRead();
+      await expect(page.getByTestId('organization-band')).toBeVisible();
+      const loaded = await box(page.getByTestId(name));
+      expect({ x: loaded.x, y: loaded.y }, name).toEqual({ x: whileLoading.x, y: whileLoading.y });
+      await page.unroute(pageRead);
+    }
+  });
+
   test('an organization with no look is not named, and the pages stay as they were', async ({
     page,
     request,
@@ -358,6 +385,9 @@ test.describe('The vendor’s pages wear the organization’s look', () => {
     await marketPage.goto(market.marketSlug);
 
     await expect(marketPage.applyLink).toHaveCSS('background-color', GREEN);
+    const heading = await box(page.getByTestId('organization-band'));
+    const bar = await box(page.getByTestId('app-bar'));
+    expect([heading.width, Math.round(heading.y - bar.y - bar.height)]).toEqual([608, 32]);
     await expect(marketPage.name).toHaveCSS('font-weight', '400');
     await expect(page.locator('body')).not.toContainText(market.organizationName);
     await expect(page.getByTestId(/^(market|vendor)-page$/)).toHaveCSS(
