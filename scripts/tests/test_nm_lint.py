@@ -573,3 +573,13 @@ def test_a_workflow_without_the_pinned_version_fails_loud_before_anything_runs(r
     assert result.returncode == 1
     assert "nm-lint: ERROR: COMMENT_CHECK_VERSION is not in .github/workflows/test.yml" in result.stderr
     assert log == []
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_runs_no_check(repo, run, flag):
+    result, calls = run(repo, flag)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: ./scripts/nm-lint.sh [--prepare]" in result.stdout
+    assert calls == []
+    assert run.comment_check_log() == []

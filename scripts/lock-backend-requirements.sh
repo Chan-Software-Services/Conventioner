@@ -19,6 +19,30 @@
 #
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/lock-backend-requirements.sh [uv pip compile options]
+
+Locks the back end's Python requirements from their .in files.
+
+Options, passed to uv pip compile:
+  (none)                              keep every pin, and add or drop only what the .in files changed
+  --upgrade-package <name>[==<ver>]   move one package on purpose
+  --upgrade                           move everything to the newest that resolve
+  -h, --help                          print this help, when it is the first argument
+
+Requires: uv (https://docs.astral.sh/uv/), any version: it runs the uv pinned in
+back-end/requirements-dev.in.
+EOF
+}
+
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+esac
+
 cd "$(dirname "$0")/../back-end"
 
 if ! command -v uv >/dev/null; then

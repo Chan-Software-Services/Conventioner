@@ -286,3 +286,20 @@ read -r _ || true  # until stdin closes
         assert second.release() == 0
     finally:
         done.touch()
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_of_the_sourced_functions(flag):
+    result = subprocess.run([BASH, str(LIBRARY), flag], capture_output=True, text=True)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: source scripts/e2e-lock.sh" in result.stdout
+
+
+def test_sourcing_it_with_help_in_the_callers_arguments_prints_nothing():
+    result = subprocess.run(
+        [BASH, "-c", f"source {LIBRARY}; echo $1", "caller", "--help"], capture_output=True, text=True
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "--help\n"

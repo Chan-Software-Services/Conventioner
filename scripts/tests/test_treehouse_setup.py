@@ -183,3 +183,16 @@ def test_the_machine_s_own_npm_warms_a_cold_slot(tmp_path):
     assert (front_end / "node_modules").is_dir()
     status = subprocess.run([*git, "status", "--porcelain"], capture_output=True, text=True)
     assert status.stdout == ""
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_sets_nothing_up(bin_dir, slot, flag):
+    env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", TREEHOUSE_DIR=str(slot))
+
+    result = subprocess.run([str(SETUP), flag], cwd=slot, env=env, capture_output=True, text=True)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: TREEHOUSE_DIR=<worktree-path> scripts/treehouse-setup.sh" in result.stdout
+    assert not (slot / "front-end" / "node_modules").exists()
+    hooks = subprocess.run(["git", "-C", str(slot), "config", "--local", "core.hooksPath"], capture_output=True)
+    assert hooks.returncode == 1

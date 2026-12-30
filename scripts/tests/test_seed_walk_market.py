@@ -111,3 +111,12 @@ def test_every_vendor_it_makes_is_named_from_the_common_name_pools(monkeypatch):
 
 def test_every_run_makes_the_same_vendors(monkeypatch):
     assert the_seeds_python(monkeypatch)["make_vendors"]() == the_seeds_python(monkeypatch)["make_vendors"]()
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_touches_no_stack(tmp_path, flag):
+    result, calls = walk(tmp_path / "Conventioner", tmp_path, flag)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: [SEED_TODAY=YYYY-MM-DD] scripts/seed_walk_market.sh [--primary]" in result.stdout
+    assert calls == []

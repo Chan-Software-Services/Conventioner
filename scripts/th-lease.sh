@@ -14,6 +14,32 @@
 #
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/th-lease.sh [<holder>]
+
+Leases a pre-warmed, isolated treehouse worktree and prints its absolute path on
+stdout (everything else goes to stderr):
+
+  path=$(scripts/th-lease.sh my-agent-label)
+
+Return it with scripts/th-return.sh "$path".
+
+Arguments:
+  <holder>     who holds the lease (default: $TREEHOUSE_LEASE_HOLDER, else agent)
+  -h, --help   print this help
+
+Requires: treehouse.
+EOF
+}
+
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+esac
+
 # Repo root = parent of this script's dir, so this works from any clone location.
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOLDER="${1:-${TREEHOUSE_LEASE_HOLDER:-agent}}"

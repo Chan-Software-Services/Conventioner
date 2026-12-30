@@ -32,6 +32,28 @@
 #
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: ./scripts/nm-test.sh [--skip-e2e | --real-data-only]
+
+Runs every suite, Playwright included, on an isolated stack of its own.
+
+Options:
+  --skip-e2e         every suite but Playwright; starts no stack and takes no
+                     heavy-run lock
+  --real-data-only   run the real-data checks and stop; the no-mistakes gate
+                     passes it
+  -h, --help         print this help
+
+Environment:
+  PYTHON_CMD   the Python to run, as /path/to/python (default: python3.12)
+
+Requires: comment-check (not with --real-data-only), Docker (not with either
+option), the Node.js that .nvmrc pins (not with --real-data-only), and the
+Python that back-end/.python-version pins.
+EOF
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 RUN_ID="nmtest-$$"
@@ -42,6 +64,10 @@ E2E=run
 SUITES=run
 for arg in "$@"; do
   case "$arg" in
+    -h | --help)
+      usage
+      exit 0
+      ;;
     --skip-e2e) E2E=skip ;;
     --real-data-only) SUITES=skip ;;
     *) fail "unknown argument: $arg (usage: nm-test.sh [--skip-e2e | --real-data-only])" ;;

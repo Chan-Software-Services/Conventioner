@@ -47,6 +47,24 @@
 #
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: ./scripts/nm-lint.sh [--prepare]
+
+Lints what the branch changed: the front-end, docs and root Markdown files, and
+runs comment-check, the ruff gate and the Verified: trailer check.
+
+Options:
+  --prepare    only run npm ci in front-end/, from the machine's npm cache, and
+               fetch the pinned ruff
+  -h, --help   print this help
+
+Requires: the Node.js that .nvmrc pins, the one on PATH, else nvm's; without
+--prepare, comment-check; and, for the back end's ruff gate, uv or a python3
+that has the pinned ruff.
+EOF
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 FRONT_END="$REPO_ROOT/front-end"
@@ -55,6 +73,10 @@ fail() { echo "nm-lint: ERROR: $*" >&2; exit 1; }
 
 PREPARE=false
 case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
   "") ;;
   --prepare) PREPARE=true ;;
   *) fail "unknown argument: $1 (usage: nm-lint.sh [--prepare])" ;;

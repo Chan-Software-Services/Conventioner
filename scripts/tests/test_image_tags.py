@@ -93,3 +93,12 @@ def test_shasum_gives_the_same_tags_where_there_is_no_sha256sum(worktree, tmp_pa
         (bin_dir / tool).chmod(0o755)
 
     assert tags(worktree, path=str(bin_dir)) == tags(worktree)
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_no_tag(tmp_path, flag):
+    result = subprocess.run([str(SCRIPT), flag], cwd=tmp_path, capture_output=True, text=True)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: scripts/image-tags.sh [<worktree>]" in result.stdout
+    assert not any(line.startswith("TH_") for line in result.stdout.splitlines())

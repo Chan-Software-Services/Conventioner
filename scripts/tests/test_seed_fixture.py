@@ -136,3 +136,12 @@ def test_the_cookie_jar_is_made_under_tmpdir(tmp_path):
     named = [call.split()[call.split().index(flag) + 1] for call in calls if call.startswith("curl ") for flag in ("-c", "-b") if flag in call.split()]
     assert named, calls
     assert all(path.startswith(f"{jars}/conventioner_seed.") for path in named), named
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_touches_no_stack(tmp_path, flag):
+    result, calls = run_seed(tmp_path / "Conventioner", tmp_path, flag)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: scripts/seed_fixture.sh [--primary]" in result.stdout
+    assert calls == []

@@ -15,6 +15,7 @@ each coding agent its own isolated, pre-warmed git worktree from a reusable pool
 no re-cloning, no reinstalling deps, no port collisions.
 
 The wrappers are [`th-lease.sh`](th-lease.sh), [`th-compose.sh`](th-compose.sh) and [`th-return.sh`](th-return.sh); each worktree's stack is the base compose file plus [`docker-compose.worktree.yml`](../docker-compose.worktree.yml).
+Each wrapper prints its usage and options on `--help`; `th-compose.sh` only as its first argument, since it passes every other one to `docker compose`.
 
 ## Prerequisites
 

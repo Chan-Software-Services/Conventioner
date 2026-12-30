@@ -23,11 +23,35 @@
 #
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/th-return.sh <worktree-path> [--force]
+
+Tears down a leased worktree's compose stack, then returns the worktree to
+treehouse. A failed teardown keeps the lease and exits 1.
+
+Options:
+  --force      do not prompt, and return the worktree even if teardown failed
+  -h, --help   print this help
+
+Environment:
+  TEAM_STACK_DOWN   1 skips the teardown
+
+The exit status is treehouse return's: 3 when it leaves a dirty worktree leased.
+
+Requires: treehouse, and Docker for the teardown.
+EOF
+}
+
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WT="" FORCE=""
 for arg in "$@"; do
   case "$arg" in
     --force) FORCE=1 ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
     -*) ;;
     *) [ -n "$WT" ] || WT="$arg" ;;
   esac

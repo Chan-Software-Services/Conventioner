@@ -18,6 +18,29 @@
 # Usage: TREEHOUSE_DIR=<worktree-path> scripts/treehouse-setup.sh
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: TREEHOUSE_DIR=<worktree-path> scripts/treehouse-setup.sh
+
+Pre-warms a worktree, and is safe to run again: copies the .env files from the
+primary checkout, installs front-end/node_modules and points git at .githooks/.
+
+Environment:
+  TREEHOUSE_DIR          the worktree (default: the current directory)
+  TREEHOUSE_BUILD_VENV   1 also tries to build a local back-end venv
+
+Options:
+  -h, --help   print this help
+EOF
+}
+
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+esac
+
 WORKTREE="${TREEHOUSE_DIR:-$PWD}"
 cd "$WORKTREE"
 

@@ -1,6 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/seed_fixture.sh [--primary]
+
+Empties the running stack's database and seeds the fixtures the E2E suite uses.
+It never starts a stack.
+
+The stack is the one that COMPOSE_PROJECT_NAME with TH_BACKEND_PORT,
+TH_FRONTEND_PORT and TH_MONGO_PORT name (as th-compose.sh ports exports them),
+else the treehouse slot's that the checkout sits in. Without either, pass
+--primary. Otherwise it refuses.
+
+Options:
+  --primary    the default stack: the primary checkout's, or CI's; refused from a
+               slot, and when any of the four variables is set
+  -h, --help   print this help
+
+Environment:
+  TEST_EMAIL, TEST_PASSWORD       the fixture organizer's sign-in
+  NO_ORG_EMAIL, NO_ORG_PASSWORD   the sign-in of the user with no organization
+
+Requires: the stack already running.
+EOF
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 TEST_EMAIL="${TEST_EMAIL:-e2e@example.com}"
@@ -27,6 +52,10 @@ refuse() {
 PRIMARY=false
 for arg in "$@"; do
   case "$arg" in
+    -h | --help)
+      usage
+      exit 0
+      ;;
     --primary) PRIMARY=true ;;
     *)
       echo "seed_fixture: unknown argument: $arg (usage: seed_fixture.sh [--primary])" >&2

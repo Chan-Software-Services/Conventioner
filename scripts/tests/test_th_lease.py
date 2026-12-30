@@ -116,3 +116,12 @@ def test_the_lease_is_taken_from_the_primary_for_the_holder(bin_dir, primary, sl
 
     calls = (bin_dir.parent / "treehouse.log").read_text().splitlines()
     assert calls == [f"get --lease --lease-holder builder | cwd={primary}"]
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_leases_nothing(bin_dir, primary, slot, flag):
+    result = lease(bin_dir, primary, slot, flag)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: scripts/th-lease.sh [<holder>]" in result.stdout
+    assert not (bin_dir.parent / "treehouse.log").exists()

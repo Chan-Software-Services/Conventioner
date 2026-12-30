@@ -198,3 +198,13 @@ def test_only_team_stack_down_1_skips_the_teardown(slot, bin_dir, value):
     assert result.returncode == 0, result.stderr
     assert teardowns(bin_dir) == ["down -v --remove-orphans | project=conventioner-3"]
     assert treehouse_calls(bin_dir) == [f"return {slot}"]
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_returns_nothing(bin_dir, slot, flag):
+    result = run_return(bin_dir, slot, flag)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: scripts/th-return.sh <worktree-path> [--force]" in result.stdout
+    assert docker_calls(bin_dir) == []
+    assert treehouse_calls(bin_dir) == []

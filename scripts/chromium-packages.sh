@@ -29,6 +29,23 @@
 
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: chromium-packages.sh missing
+       chromium-packages.sh install <directory> <package>...
+
+Installs the system packages Playwright's Chromium needs in CI. CI's e2e action
+runs it in front-end/. Never run it on a machine of your own: it calls sudo.
+
+Commands:
+  missing   write packages= and hash=, the cache key, to $GITHUB_OUTPUT
+  install   install from the .deb files in <directory> offline, download those
+            it lacks, check with Playwright, and write cacheable=true or false
+            to $GITHUB_OUTPUT
+  -h, --help   print this help
+EOF
+}
+
 ATTEMPTS=6
 PAUSE=60
 # The seconds a call to the mirrors may take before it is cut and counts as failed: apt's own
@@ -198,6 +215,7 @@ install() {
 }
 
 case "${1:-}" in
+  -h | --help) usage ;;
   missing) missing ;;
   install)
     if (($# < 3)); then

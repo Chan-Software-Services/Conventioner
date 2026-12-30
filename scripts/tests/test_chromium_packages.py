@@ -389,3 +389,11 @@ def test_it_runs_without_shellcheck_findings():
         pytest.skip("shellcheck is not installed")
     result = subprocess.run(["shellcheck", str(SCRIPT)], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage(flag):
+    result = subprocess.run([str(SCRIPT), flag], capture_output=True, text=True)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: chromium-packages.sh missing" in result.stdout

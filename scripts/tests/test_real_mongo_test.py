@@ -206,3 +206,12 @@ def test_a_killed_run_still_has_its_server_removed(tmp_path):
 
     calls = log.read_text().splitlines()
     assert removals(calls) == [f"docker rm -f {the_container(calls)}"]
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_starts_no_server(tmp_path, flag):
+    result, calls = run(tmp_path, flag)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: scripts/real-mongo-test.sh [pytest arguments]" in result.stdout
+    assert calls == []

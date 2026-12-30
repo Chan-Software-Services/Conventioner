@@ -26,6 +26,31 @@
 # Usage: [SEED_TODAY=YYYY-MM-DD] scripts/seed_walk_market.sh [--primary]
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: [SEED_TODAY=YYYY-MM-DD] scripts/seed_walk_market.sh [--primary]
+
+Adds the "Example Winter Makers Fair" market, three days long and in its market
+days, to a running stack's database, for a walk of the app. Run it after
+scripts/seed_fixture.sh on the same stack, then sign in as the fixture organizer
+(e2e@example.com). It never starts a stack, and refuses one that already holds
+the market.
+
+The stack is named as for scripts/seed_fixture.sh.
+
+Options:
+  --primary    the default stack: the primary checkout's, or CI's; refused from a
+               slot, and when a stack variable is set
+  -h, --help   print this help
+
+Environment:
+  SEED_TODAY   the first of the market's days, as YYYY-MM-DD (default: today)
+  TEST_EMAIL, TEST_PASSWORD   the fixture organizer's sign-in
+
+Requires: the stack already running and seeded.
+EOF
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 TEST_EMAIL="${TEST_EMAIL:-e2e@example.com}"
@@ -43,6 +68,10 @@ refuse() {
 PRIMARY=false
 for arg in "$@"; do
   case "$arg" in
+    -h | --help)
+      usage
+      exit 0
+      ;;
     --primary) PRIMARY=true ;;
     *)
       echo "seed_walk_market: unknown argument: $arg (usage: seed_walk_market.sh [--primary])" >&2

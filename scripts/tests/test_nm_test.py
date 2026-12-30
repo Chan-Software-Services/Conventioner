@@ -418,3 +418,15 @@ def test_real_data_only_fails_on_a_name_listed_since_dev_took_its_file(tmp_path)
     assert "checking the whole tree for real data" in result.stdout
     assert "notes.md:1:" in result.stdout
     assert "venv" not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_prints_the_usage_and_runs_nothing(stubbed, flag):
+    run, lock = stubbed
+
+    result, calls = run(flag)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: ./scripts/nm-test.sh [--skip-e2e | --real-data-only]" in result.stdout
+    assert calls == []
+    assert not lock.exists()

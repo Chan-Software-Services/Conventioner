@@ -23,6 +23,32 @@
 #
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/real-mongo-test.sh [pytest arguments]
+
+Runs the back end's real-MongoDB suite on a MongoDB of its own, and removes it.
+
+Arguments:
+  pytest arguments   pytest's own, run from back-end/, in place of tests/real_mongo
+  -h, --help         print this help, when it is the first argument (pytest's own
+                     help is python -m pytest --help)
+
+Environment:
+  PYTHON_CMD   the Python to run (default: python3)
+
+Requires: Docker, and Python with back-end/requirements.txt and
+requirements-dev.txt installed.
+EOF
+}
+
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+esac
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 PYTHON="${PYTHON_CMD:-python3}"

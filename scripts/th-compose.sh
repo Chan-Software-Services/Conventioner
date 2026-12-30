@@ -48,6 +48,49 @@
 #
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/th-compose.sh <docker compose arguments>
+
+Runs a worktree's docker compose stack, isolated, so that several worktrees can
+run theirs in parallel. Every port is published on 127.0.0.1 only.
+
+  scripts/th-compose.sh up -d
+  scripts/th-compose.sh logs -f backend
+  scripts/th-compose.sh down -v
+  scripts/th-compose.sh ensure-images   build the images that are missing, start nothing
+  scripts/th-compose.sh build           always build
+  scripts/th-compose.sh --profile tools up -d mongo-express
+  eval "$(scripts/th-compose.sh ports)"   export the running stack's project and ports
+
+-h or --help as the first argument prints this help; anywhere else it is passed
+on to docker compose (whose own help is docker compose --help).
+
+The worktree is $TH_DIR, else the current directory. Run that worktree's own
+copy of the script, whose overlay is the one beside its compose file.
+
+The stack is named by the first of:
+  TH_PORTS=auto, which needs COMPOSE_PROJECT_NAME: Docker picks every host
+    port, and up prints them on stderr
+  COMPOSE_PROJECT_NAME with TH_BACKEND_PORT, TH_FRONTEND_PORT and TH_MONGO_PORT
+  the treehouse slot in the worktree's path
+and otherwise the script refuses.
+
+A treehouse slot has its own mongo-express host port. With COMPOSE_PROJECT_NAME
+and the three ports, TH_MONGO_EXPRESS_PORT names it, and Docker picks one when
+it is unset.
+
+Requires: Docker with docker compose.
+EOF
+}
+
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+esac
+
 # Repo root = parent of this script's dir, so this works from any clone location.
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OVERLAY="$REPO/docker-compose.worktree.yml"

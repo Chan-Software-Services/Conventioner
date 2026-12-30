@@ -81,3 +81,27 @@ without_e2e_lock() {
   # With no descriptor (under a team-heavy run) there is nothing to close.
   if [[ -n "${E2E_LOCK_FD:-}" ]]; then "$@" {E2E_LOCK_FD}>&-; else "$@"; fi
 }
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  case "${1:-}" in
+    -h | --help)
+      cat <<'EOF'
+Usage: source scripts/e2e-lock.sh
+
+A library, not a command: source it, then call
+
+  take_e2e_lock <seconds to wait> <who is taking it>
+  without_e2e_lock <command> [args...]   <command> is an executable
+
+<who is taking it> must never read as one of team-heavy's
+"<label> (pid <pid>) since" forms.
+
+It locks with flock(1), else with Python's fcntl ($PYTHON, else python3). Under
+TEAM_HEAVY_HELD it takes nothing.
+
+Options, when run rather than sourced:
+  -h, --help   print this help
+EOF
+      ;;
+  esac
+fi

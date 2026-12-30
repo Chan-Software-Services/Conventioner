@@ -12,6 +12,27 @@
 #
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/image-tags.sh [<worktree>]
+
+Prints the tags of the worktree's back-end and front-end images, as the lines
+  TH_BACKEND_TAG=<tag>
+  TH_FRONTEND_TAG=<tag>
+
+Arguments:
+  <worktree>   the checkout to tag (default: $TH_DIR, else the current directory)
+  -h, --help   print this help
+EOF
+}
+
+case "${1:-}" in
+  -h | --help)
+    usage
+    exit 0
+    ;;
+esac
+
 WT="${1:-${TH_DIR:-$PWD}}"
 
 if command -v sha256sum >/dev/null; then

@@ -347,3 +347,25 @@ def test_build_always_builds(slot, docker_calls):
     assert result.returncode == 0, result.stderr
     assert [call.split(" | ")[0] for call in calls(log) if call.startswith("image ")] == []
     assert compose_args(log) == ["build"]
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_as_the_first_argument_prints_the_usage_and_runs_no_docker(docker_calls, tmp_path, flag):
+    bin_dir, log = docker_calls
+
+    result = run_wrapper(tmp_path / "no-such-worktree", bin_dir, flag)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage: scripts/th-compose.sh <docker compose arguments>" in result.stdout
+    assert not log.exists()
+
+
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_help_after_another_argument_is_passed_on_to_compose(docker_calls, slot, flag):
+    bin_dir, log = docker_calls
+
+    result = run_wrapper(slot, bin_dir, "logs", flag)
+
+    assert result.returncode == 0, result.stderr
+    assert "Usage:" not in result.stdout
+    assert compose_args(log)[-1] == f"logs {flag}"
