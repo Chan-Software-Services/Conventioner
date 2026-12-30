@@ -51,7 +51,8 @@ DRIVES_NO_SPEC = re.compile(
     r"|^front-end/(?:vitest\.config\.ts|tsconfig\.vitest\.json|eslint\.config\.ts|eslint/.+"
     r"|stylelint\.config\.js|\.prettierrc\.json|\.prettierignore|\.editorconfig"
     r"|scripts/(?:bundle-budget\.ts|no-eval\.ts|brand-icons\.ts"
-    r"|design-md\.ts|design-md-content\.ts))$"
+    r"|design-md\.ts|design-md-content\.ts|tiles\.ts|tilesPass\.ts)"
+    r"|e2e/tiles/.+)$"
     r"|^back-end/(?:pytest\.ini|vercel\.json|requirements-audit\.(?:in|txt))$"
 )
 

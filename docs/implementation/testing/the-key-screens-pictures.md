@@ -85,7 +85,7 @@ A team worker runs three lines from the worktree's root:
 
 ```bash
 ~/agent-team/bin/team-stack up
-scripts/screenshots.sh
+~/agent-team/bin/team-heavy run -- scripts/screenshots.sh
 ~/agent-team/bin/team-stack down
 ```
 
@@ -97,19 +97,14 @@ It also needs the installed Playwright's own Chromium on the machine (`npx playw
 - `scripts/screenshots.sh --screen <name>` compares that screen, and may be given more than once.
 - `scripts/screenshots.sh --update-snapshots` makes each differing picture again, draws it 20 times over to see that it holds, and lists the files to look at.
 
-Each of the 20 repeats starts and removes a container, which would fail another run's browser on the machine, so `--update-snapshots` runs under the machine's [heavy-run lock](ci-and-the-gate.md#the-no-mistakes-gate).
+Every run starts and removes a container, `--update-snapshots` one more for each of its 20 repeats, which would fail another run's browser on the machine, so each form runs under the machine's [heavy-run lock](ci-and-the-gate.md#the-no-mistakes-gate).
 The command does not take the lock itself.
-A team worker runs:
-
-```bash
-~/agent-team/bin/team-heavy run -- scripts/screenshots.sh --update-snapshots
-```
-
-A person runs:
+A team worker puts `~/agent-team/bin/team-heavy run --` before it, as above.
+A person runs, with the flags of the form:
 
 ```bash
 mkdir -p "$HOME/.local/state/agent-team"
-flock -o "$HOME/.local/state/agent-team/heavy.lock" scripts/screenshots.sh --update-snapshots
+flock -o "$HOME/.local/state/agent-team/heavy.lock" scripts/screenshots.sh
 ```
 
 The repeats are slow: one screen's two pictures took 11.7 minutes, before the wait after each removal, which adds under two minutes.

@@ -115,13 +115,15 @@ const busy = computed(() => answer.sending.value || leaving.value);
         <li data-testid="connect-read">{{ READ_LINE }}</li>
         <li v-if="connection.asksToChange">
           <label class="connect-change">
-            <input
-              v-model="changes"
-              type="checkbox"
-              name="connect-changes"
-              data-testid="connect-changes"
-              @change="answer.edit()"
-            />
+            <span class="connect-tick">
+              <input
+                v-model="changes"
+                type="checkbox"
+                name="connect-changes"
+                data-testid="connect-changes"
+                @change="answer.edit()"
+              />
+            </span>
             {{ CHANGE_LINE }}
           </label>
         </li>
@@ -194,6 +196,7 @@ const busy = computed(() => answer.sending.value || leaving.value);
   padding: 0;
   list-style: none;
   font-size: var(--text-sm);
+  color: var(--mm-black);
   line-height: 1.5;
 }
 
@@ -212,6 +215,12 @@ const busy = computed(() => answer.sending.value || leaving.value);
   align-items: flex-start;
   gap: var(--space-2);
   min-height: var(--target-min);
+}
+
+.connect-tick {
+  display: flex;
+  align-items: center;
+  height: 1lh;
 }
 
 .connect-refused {

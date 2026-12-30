@@ -59,7 +59,41 @@ for (const size of PHONE_AND_DESK) {
       await expect(page.getByTestId('connect-redirect-host')).toHaveText('client.example.test');
       if (size.phone) await inTheWindow(size).expectFits(page, 'The consent screen');
 
+      const bodyText = [
+        page.getByTestId('connect-comes-from'),
+        page.locator('label', { has: page.getByTestId('connect-changes') }),
+        page.getByTestId('connect-acts-as-you'),
+        page.getByTestId('connect-never-reads'),
+        ...(await page.getByRole('listitem').all()),
+      ];
+      const styles = await Promise.all(
+        bodyText.map((block) =>
+          block.evaluate((drawn) => {
+            const { color, lineHeight } = getComputedStyle(drawn);
+            return { color, lineHeight };
+          }),
+        ),
+      );
+      expect(
+        [...new Set(styles.map((style) => style.color))],
+        "the consent card's body text is one ink",
+      ).toHaveLength(1);
+      expect(
+        [...new Set(styles.map((style) => style.lineHeight))],
+        "the consent card's body text has one line spacing",
+      ).toHaveLength(1);
+
       const changes = page.getByTestId('connect-changes');
+      const offCentre = await changes.evaluate((box) => {
+        const text = [...box.closest('label')!.childNodes].find(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+        )!;
+        const words = document.createRange();
+        words.selectNodeContents(text);
+        const [line, drawn] = [words.getClientRects()[0], box.getBoundingClientRect()];
+        return Math.abs(drawn.top + drawn.height / 2 - (line.top + line.height / 2));
+      });
+      expect(offCentre, "the tick box is centred on its label's first line").toBeLessThanOrEqual(1);
       await expect(changes).toBeChecked();
       await changes.uncheck();
       await window.press(page.getByTestId('connect-allow'));

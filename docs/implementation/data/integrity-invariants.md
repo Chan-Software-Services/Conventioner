@@ -90,7 +90,7 @@ An organization stored before the people map breaks none of these.
 - `payment-request-key-unique`: each payment whose market and request key another payment holds too, [a payment is recorded once per press](payments.md#a-payment-is-recorded-once-per-press)
 - `payment-market-exists`: a payment of a market that is not stored, [the stored shape](payments.md#the-stored-shape)
 - `payment-email-normalized`: a payment whose vendor's address is not lowercased and trimmed, [the stored shape](payments.md#the-stored-shape)
-- `payment-cents-follow-kind`: a payment that is not whole cents from 1 cent to $100,000, or a refund that is not the same below zero, [the stored shape](payments.md#the-stored-shape)
+- `payment-cents-follow-kind`: a payment that is not whole cents from 1 cent to $100,000, a refund that is not the same below zero, or a kind that is neither, [the stored shape](payments.md#the-stored-shape)
 - `payment-method-known`: a payment made neither by e-transfer nor in cash, [the stored shape](payments.md#the-stored-shape)
 - `payment-paid-on-is-a-day`: a payment whose day is not written YYYY-MM-DD, [the stored shape](payments.md#the-stored-shape)
 - `payment-removal-says-who-and-when`: a payment with who removed it and not when, or when and not who, [the stored shape](payments.md#the-stored-shape)
@@ -144,18 +144,19 @@ These stored shapes on this folder's pages have none, sorted by collection:
 - amounts owed, the `date`: the page gives it no form
 - amounts owed, `freed` and `set_by_hand`: [a mirror for one release](payments.md#the-legacy-fields-a-mirror-for-one-release), which a rollback may leave behind the state
 - amounts owed, `revision`: a count, none on a record no release counted
+- amounts owed, an Admin's `cents` in `state`: 0 to $100,000, which [the route that takes them](payments.md#reading-and-recording) holds, while `amount-owed-state-holds-its-parts` asks only that `state.amount` is there
 - applications, `arriving`, `held_by`, `held_until` and `undo_to`: what holds for a moment, a wait, a lease or an undo
 - applications, `form_data` and `answer_updates`: what was answered, to a form that may have changed since
 - applications, `main_application_id`: [its page](application-document.md#the-fields-that-matter) says it names the main application of a waitlist one, and no code gives it a value
 - applications, `reviewer`: the record of whose share it was, absent on one never dealt
 - applications, `submitted_at`: one imported before the import converted times may hold the file's own text
-- applications, `updated_at`, `verdict_at` and `verdict_reason`: when and why, which nothing else stored shows wrong
+- applications, `updated_at`, `verdict_at` and `verdict_reason`: when and why; nothing asks yet that a `verdict_reason` stands only beside a rule's `verdict_by`, or that an open application has no `verdict_at` and no person's `verdict_by`
 - [connected apps' collections](connected-apps.md): short-lived requests, and hashes
 - the deletion trail: a record of what was deleted, so what it names is rightly gone
 - history, every field but its market or organization: what was so when it was written, never brought up to date
 - markets, `applicationForm` past its keys and `publishedAt`: its questions are held to their rules as they are saved, and an older form is served as it stands
 - markets, `applicationsStopped`, `resultsPublished` and `vendorSelfCheckIn`: switches, where absent is off, but for a form market still stored in the retired `applications_closed` or `review`, whose absent `applicationsStopped` reads as on
-- markets, `assignmentObject`: `madeFrom` is required on a run, but one stored before the field lacks it until [its migration](../../RELEASING.md#migrate_assignment_statepy) is run, and the rest is what a run worked out from the plan of its moment
+- markets, `assignmentObject`: `madeFrom` is required on a run, but one stored before the field lacks it until [its migration](../../RELEASING.md#migrate_assignment_statepy) is run or its placements are next changed
 - markets, `creationDate` and `modificationList`: carried on every market, with no rule stated of them
 - markets, `deleting`: a deletion under way
 - markets, `discord`, `doorCode`, `publicMap` and `reviewTeam`: settings, where absent is none
@@ -173,12 +174,11 @@ These stored shapes on this folder's pages have none, sorted by collection:
 - organizations, `markets`: the ids of its markets, kept in step at best effort, while the app counts them by each market's `organizationId`
 - organizations, `name`: unique only among those of whoever creates or renames it, at that moment
 - organizations, `owner`, `admins` and `members`: the lists no rule reads any more
-- payments, `kind`: none on an entry before refunds, which reads as a payment
 - payments, `note`, `recorded_by`, `recorded_at` and `changes`: what was said, by whom and when
 - the [sign-in records](lookup-indexes.md#what-is-not-here) (`applicant_login_challenges`, `organizer_sessions`, `sign_in_attempts`, `vendor_remembered_sign_ins`): each expires by itself
 - users, `email_verified`, `login_id`, `password` and `secrets`: a switch, a random value and hashes, which nothing else stored shows wrong
 - users, `organizations` and [the old sign-in fields](users-and-email.md#the-old-fields-retired): read by nothing
-- vendor notes: a note has no `id`, and its `_id` is text that holds the vendor's address, of which the check prints only a hash, so nobody could find the note by its violation
+- vendor notes: nothing else stored shows what a note says wrong, and nothing asks yet that its market exists or that its address is lowercased
 
 One rule on these pages has none because older data may break it: that a market's owner has an account.
 [Deleting an account](users-and-email.md#deleting-an-account) has been refused to a market's owner only since 2026-11-11 (`31e117707`), after production's database was begun, so a market there may rightly name an owner whose account is gone.

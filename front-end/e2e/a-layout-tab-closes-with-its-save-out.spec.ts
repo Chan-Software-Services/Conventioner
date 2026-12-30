@@ -60,9 +60,10 @@ test.describe('A layout tab that closes with its save out', () => {
     await closing.clickAt([20_000, 12_000]);
     await expect(closing.tables).toHaveCount(3);
     expect(await save.reachesTheServerUnanswered()).toBe(409);
-    await closing.page.close();
+    const lastWrite = closing.page.waitForResponse(SAVE);
+    await closing.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
 
-    await page.waitForTimeout(1500);
+    expect((await lastWrite).status()).toBe(409);
     expect(await storedTables(request, market.marketId)).toEqual(theirs);
   });
 
