@@ -150,13 +150,13 @@ These stored shapes on this folder's pages have none, sorted by collection:
 - applications, `main_application_id`: [its page](application-document.md#the-fields-that-matter) says it names the main application of a waitlist one, and no code gives it a value
 - applications, `reviewer`: the record of whose share it was, absent on one never dealt
 - applications, `submitted_at`: one imported before the import converted times may hold the file's own text
-- applications, `updated_at` and `verdict_reason`: when and why, which nothing else stored shows wrong
+- applications, `updated_at` and `verdict_reason`: when and why; nothing asks yet that a `verdict_reason` stands only beside a rule's `verdict_by`
 - [connected apps' collections](connected-apps.md): short-lived requests, and hashes
 - the deletion trail: a record of what was deleted, so what it names is rightly gone
 - history, every field but its market or organization: what was so when it was written, never brought up to date
 - markets, `applicationForm` past its keys and `publishedAt`: its questions are held to their rules as they are saved, and an older form is served as it stands
 - markets, `applicationsStopped`, `resultsPublished` and `vendorSelfCheckIn`: switches, where absent is off, but for a form market still stored in the retired `applications_closed` or `review`, whose absent `applicationsStopped` reads as on
-- markets, `assignmentObject`: `madeFrom` is required on a run, but one stored before the field lacks it until [its migration](../../RELEASING.md#migrate_assignment_statepy) is run
+- markets, `assignmentObject`: `madeFrom` is required on a run, but one stored before the field lacks it until [its migration](../../RELEASING.md#migrate_assignment_statepy) is run or its placements are next changed
 - markets, `creationDate` and `modificationList`: carried on every market, with no rule stated of them
 - markets, `deleting`: a deletion under way
 - markets, `discord`, `doorCode`, `publicMap` and `reviewTeam`: settings, where absent is none
