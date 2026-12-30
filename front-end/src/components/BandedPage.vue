@@ -51,8 +51,10 @@ useFillsTheWindow(() => kind.value !== 'plain');
 
 .banded-page--plain {
   gap: var(--space-6);
-  padding: var(--space-8)
-    max(var(--space-4), calc((100% - var(--applicant-max)) / 2 + var(--space-4)));
+  width: 100%;
+  max-width: var(--applicant-max);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
 }
 
 .banded-page--plain .banded-page__column {
