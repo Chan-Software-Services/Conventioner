@@ -371,6 +371,7 @@ describe('where the keyboard goes when Manage organization closes', () => {
 
       await closeAndReadAgain(wrapper, [managed(OLD)]);
 
+      expect(document.activeElement).not.toBe(document.body);
       const list = wrapper.get('[role="group"]');
       expect(document.activeElement).toBe(list.element);
       const heading = document.getElementById(list.attributes('aria-labelledby')!);
@@ -384,6 +385,7 @@ describe('where the keyboard goes when Manage organization closes', () => {
 
     await closeAndReadAgain(wrapper, [managed(OLD), managed(NEW)]);
 
+    expect(document.activeElement).not.toBe(document.body);
     expect(document.activeElement).toBe(wrapper.get('[role="group"]').element);
   });
 });
