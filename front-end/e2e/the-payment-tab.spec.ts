@@ -8,19 +8,16 @@ import { withUser } from './helpers/withUser';
 import { marketScreenPath } from './helpers/marketScreens';
 import { mongoEval } from './helpers/mongo';
 
-/**
- * The drawer's Payment tab (E44/F01/S01).
- *
- * A line per table-day with what is owed for it, the payments an Editor records, and how the two
- * compare. Freeing a table keeps its line, still owed, and changes neither amount (Q26); a Viewer
- * reads the tab and records nothing.
- */
 const EDITOR = { email: 'e2e-payment-editor@example.com', password: 'e2epassword123' };
 const VIEWER = { email: 'e2e-payment-viewer@example.com', password: 'e2epassword123' };
 const SECOND_DATE = '2099-05-08';
 const GOLD = { id: 1, name: 'Gold' };
 const SILVER = { id: 2, name: 'Silver' };
 const ALICE = 'alice@example.com';
+const PAID_ON_A_DAY_TOO_LONG_TO_STAND_AFTER_THE_METHOD = '2099-09-30';
+const ANCHORED_DIALOG_TOP_PX = 48;
+const THUMB_TARGET_PX = 44;
+const ONE_TEXT_LINE_PX = 24;
 
 const PLAN = {
   priority: [],
@@ -51,7 +48,6 @@ async function call(
   expect(res.ok(), `${method} ${path}: ${await res.text()}`).toBeTruthy();
 }
 
-/** A priced market in assignment, Alice on a Gold full table on both of its days. */
 async function aliceOnTwoGoldDays(
   request: APIRequestContext,
   secondDate: string = SECOND_DATE,
@@ -92,7 +88,6 @@ async function aliceOnTwoGoldDays(
   return marketId;
 }
 
-/** Alice's drawer, open on its Payment tab. */
 async function paymentTab(page: Page, marketId: string) {
   const query = new URLSearchParams({ vendor: ALICE, vendorTab: 'payment' });
   await page.goto(`${marketScreenPath(marketId, 'vendors')}?${query.toString()}`);
@@ -102,7 +97,6 @@ async function paymentTab(page: Page, marketId: string) {
   return tab;
 }
 
-/** Record a payment, paid today unless `paidOn` (YYYY-MM-DD) names another day. */
 async function recordPayment(
   page: Page,
   amount: string,
@@ -154,14 +148,12 @@ test.describe('the Payment tab', () => {
         `Recorded by ${EDITOR.email}`,
       );
 
-      // A reload reads what the server kept.
       await page.reload();
       await expect(page.getByTestId('payment-balance')).toHaveText('Paid in full', {
         timeout: 15000,
       });
     });
 
-    // Freeing a paid day keeps its line, still owed, and changes neither amount (Q26).
     await call(request, 'delete', `/markets/${marketId}/placements`, {
       email: ALICE,
       date: SECOND_DATE,
@@ -170,7 +162,6 @@ test.describe('the Payment tab', () => {
       const tab = await paymentTab(page, marketId);
       const lines = tab.getByTestId('payment-line');
       await expect(lines).toHaveCount(2);
-      // The line says where its number came from: the seat, freed, and when.
       await expect(lines.nth(1).getByTestId('payment-line-source')).toHaveText(
         /^North Wing 1, Gold, full table - table freed [A-Z][a-z]{2} \d{1,2}, \d{4}$/,
       );
@@ -193,7 +184,6 @@ test.describe('the Payment tab', () => {
       const amount = dialog.getByLabel('Amount (CAD)');
       await expect(amount).toBeFocused();
 
-      // Typed as a person types it: the text stays as typed until the field is left.
       await amount.pressSequentially('35');
       await expect(amount).toHaveValue('35');
       await page.keyboard.press('Tab');
@@ -208,7 +198,6 @@ test.describe('the Payment tab', () => {
         ]),
       ).toEqual([5, 5]);
 
-      // Text that is no amount keeps what was typed and its error, and Record stays disabled.
       await amount.fill('3x');
       await page.keyboard.press('Tab');
       await expect(amount).toHaveValue('3x');
@@ -232,13 +221,11 @@ test.describe('the Payment tab', () => {
   }) => {
     const marketId = await aliceOnTwoGoldDays(request);
     const tab = await paymentTab(page, marketId);
-    // An entry, so the entry menu's Remove has something to confirm.
     await recordPayment(page, '35', 'cash');
     const drawer = page.getByTestId('vendors-detail-panel');
     const line = tab.getByTestId('payment-line').first();
     const entry = tab.getByTestId('payment-entry').first();
 
-    /** Each dialog the tab opens, how it is opened, and the control focus goes back to. */
     const dialogs = [
       {
         name: 'Record payment',
@@ -279,9 +266,6 @@ test.describe('the Payment tab', () => {
         await dialog.open();
         const window = page.getByTestId(`${dialog.testid}-window`);
         await expect(window, `${at} opens`).toBeVisible();
-        // Its window centred across the browser's window, not the drawer it was opened from. The
-        // window is the box a fixed element is laid out in, measured by one, since headless
-        // Chromium's scroll bar gutter takes 15px from it that `clientWidth` still counts.
         const box = (await window.boundingBox())!;
         const area = await page.evaluate(() => {
           const probe = document.createElement('div');
@@ -292,18 +276,15 @@ test.describe('the Payment tab', () => {
           return { width, height };
         });
         expect(Math.abs(box.x + box.width / 2 - area.width / 2), `${at}: across`).toBeLessThan(1);
-        // Down, a dialog whose body grows as it is filled holds its top 48px below the window's;
-        // the rest are centred.
-        if (dialog.anchored) expect(Math.abs(box.y - 48), `${at}: its top`).toBeLessThan(1);
+        if (dialog.anchored)
+          expect(Math.abs(box.y - ANCHORED_DIALOG_TOP_PX), `${at}: its top`).toBeLessThan(1);
         else
           expect(Math.abs(box.y + box.height / 2 - area.height / 2), `${at}: down`).toBeLessThan(1);
-        // The drawer stays behind it, out of reach.
         expect(
           await drawer.evaluate((el) => !!el.closest('[inert]')),
           `${at}: the drawer is inert`,
         ).toBe(true);
 
-        // Escape closes the dialog alone, and focus goes back to what opened it.
         await page.keyboard.press('Escape');
         await expect(window, `${at} closes`).toBeHidden();
         await expect(drawer, `${at}: the drawer stays open`).toBeVisible();
@@ -322,9 +303,7 @@ test.describe('the Payment tab', () => {
   }) => {
     const marketId = await aliceOnTwoGoldDays(request, '2099-08-01');
     const tab = await paymentTab(page, marketId);
-    // One payment, alone in its list, beside two table-days, on a day whose name is too long to
-    // stand after "E-transfer, paid" at a desk: "Wednesday, September 30, 2099".
-    await recordPayment(page, '35', 'e-transfer', '2099-09-30');
+    await recordPayment(page, '35', 'e-transfer', PAID_ON_A_DAY_TOO_LONG_TO_STAND_AFTER_THE_METHOD);
     await expect(tab.getByTestId('payment-entry')).toHaveCount(1);
 
     const cards = ['payment-totals', 'payment-days', 'payment-payments'].map((id) =>
@@ -342,7 +321,6 @@ test.describe('the Payment tab', () => {
     ];
     expect(boxes).toHaveLength(3);
 
-    /** Its edge on all four sides, its corners, its inset, and where it stands on the page. */
     const drawn = (target: typeof tab) =>
       target.evaluate((el) => {
         const style = getComputedStyle(el);
@@ -359,7 +337,6 @@ test.describe('the Payment tab', () => {
         };
       });
     const EDGES = ['1px solid', '1px solid', '1px solid', '1px solid'];
-    /** How many lines its words take: the distinct bottoms of its text's own boxes. */
     const linesOf = (el: Element) => {
       const bottoms = new Set<number>();
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -388,7 +365,6 @@ test.describe('the Payment tab', () => {
         expect(card.edges, `card ${i} ${at}: its edge`).toEqual(EDGES);
         expect(card.corners, `card ${i} ${at}: its corners`).toBe('10px');
         expect(card.inset, `card ${i} ${at}: its inset`).toBe('16px');
-        // Nothing runs past the tab, the drawer's column, on a phone or at a desk.
         expect(card.rect.left, `card ${i} ${at}: its left`).toBeGreaterThanOrEqual(tabRect.left);
         expect(card.rect.right, `card ${i} ${at}: its right`).toBeLessThanOrEqual(tabRect.right);
         if (i > 0)
@@ -398,9 +374,6 @@ test.describe('the Payment tab', () => {
           ).toBeCloseTo(16, 1);
       }
 
-      // "Record refund" and "Record payment" keep one row inside their card, under the heading
-      // where the card is too narrow for all three; narrower than 390 the card may be too narrow
-      // for the two side by side, and they stand one over the other, still inside it.
       const refund = (await drawn(tab.getByTestId('payment-refund'))).rect;
       const record = (await drawn(tab.getByTestId('payment-record'))).rect;
       if (size.width >= 390)
@@ -417,8 +390,6 @@ test.describe('the Payment tab', () => {
         );
       }
 
-      // A table-day's date and a payment's paid day break, where they must, only after the
-      // weekday: "November 17, 2026" keeps one line, its day number never torn from its month.
       const dates = await tab.getByTestId(/^payment-(line|entry)-day$/).all();
       expect(dates).toHaveLength(3);
       for (const [i, day] of dates.entries()) {
@@ -440,7 +411,6 @@ test.describe('the Payment tab', () => {
       for (const { box, menu } of boxes) {
         const drawnBox = await drawn(box);
         const menuRect = (await drawn(menu)).rect;
-        // Its date and words, its amount and its "..." each have room of their own.
         const parts = [
           (await drawn(box.getByTestId(/^payment-(line|entry)-main$/))).rect,
           (await drawn(box.getByTestId(/^payment-(line|entry)-amounts$/))).rect,
@@ -458,7 +428,6 @@ test.describe('the Payment tab', () => {
             parts[b].bottom <= parts[a].top + 0.5;
           expect(apart, `box ${boxesDrawn.length} ${at}: parts ${a} and ${b} apart`).toBe(true);
         }
-        // And nothing in it reaches past the date's column into the amount.
         const reach = await box
           .getByTestId(/^payment-(line|entry)-main$/)
           .evaluate((el) =>
@@ -473,7 +442,6 @@ test.describe('the Payment tab', () => {
         expect(drawnBox.edges, `box ${i} ${at}: its edge`).toEqual(EDGES);
         expect(drawnBox.corners, `box ${i} ${at}: its corners`).toBe('6px');
         expect(drawnBox.inset, `box ${i} ${at}: its inset`).toBe('8px 12px');
-        // Its "..." sits inside it.
         for (const side of ['top', 'left'] as const)
           expect(menuRect[side], `box ${i} ${at}: its menu's ${side}`).toBeGreaterThan(
             drawnBox.rect[side],
@@ -482,14 +450,12 @@ test.describe('the Payment tab', () => {
           expect(menuRect[side], `box ${i} ${at}: its menu's ${side}`).toBeLessThan(
             drawnBox.rect[side],
           );
-        // At the box's end, its amount beside it, wherever the box puts the two.
         expect(
           drawnBox.rect.right - menuRect.right,
           `box ${i} ${at}: its menu at its end`,
         ).toBeCloseTo(13, 1);
-        // A phone's "..." is a thumb's 44px, beside an amount one text line tall (base.css).
         expect(menuRect.bottom - menuRect.top, `box ${i} ${at}: its menu's height`).toBeCloseTo(
-          size.width <= 640 ? 44 : 24,
+          size.width <= 640 ? THUMB_TARGET_PX : ONE_TEXT_LINE_PX,
           1,
         );
         const amounts = parts[1];
@@ -502,7 +468,6 @@ test.describe('the Payment tab', () => {
           `box ${i} ${at}: its amount on its menu's midline`,
         ).toBeLessThanOrEqual(1);
       }
-      // The two table-days stand a box's gap apart, inside their card's inset.
       expect(
         boxesDrawn[1].rect.top - boxesDrawn[0].rect.bottom,
         `the days ${at}: apart`,

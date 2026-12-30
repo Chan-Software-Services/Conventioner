@@ -160,6 +160,7 @@ How each part of the code works is in the implementation layer of the [knowledge
   - Minifying keeps legal comments (`/*!` and `@license`, in [`vite.config.ts`](../front-end/vite.config.ts)), so the licence notices of copied icons and bundled libraries reach the shipped bundle ([ADR 0015](adr/0015-the-app-owns-its-components.md))
   - Vue, its router, Pinia and the helper the Vue plugin adds to every single-file component build into one chunk named `vue` (`codeSplitting` in [`vite.config.ts`](../front-end/vite.config.ts)), so the bundle budget's list names the runtime it loads
   - Fast development server with HMR
+  - The development server does not watch a test run's own output (`test-results/`, `playwright-report/`, `blob-report/`): watched, the report Playwright writes at the end of a run reloaded every page open on that server
   - Production build optimization
   - Proxy configuration for API requests
 

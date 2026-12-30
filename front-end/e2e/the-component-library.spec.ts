@@ -2,12 +2,6 @@ import { test, expect } from './fixtures';
 import { eachWindow, expectLaidOut, LIBRARY_PATH, openEntry } from './helpers/componentLibrary';
 import { inTheWindow } from './helpers/phoneWindow';
 
-/**
- * The component library's index (T200): a development build's page that opens with no sign-in and
- * no seed, lists every entry the library holds in its groups with what each serves, links each,
- * and fits a phone and a desk.
- */
-
 const ENTRIES = [
   'primitives',
   'components',

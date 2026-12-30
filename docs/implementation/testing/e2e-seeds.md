@@ -46,6 +46,15 @@ describes:
   - front-end/e2e/needs-a-follow-up.spec.ts
   - front-end/e2e/new-market-org.spec.ts
   - front-end/e2e/seed-test-markets.spec.ts
+  - front-end/e2e/the-closed-review-says-why.spec.ts
+  - front-end/e2e/the-door-as-a-map.spec.ts
+  - front-end/e2e/the-door-names-a-vendors-business.spec.ts
+  - front-end/e2e/the-door-on-a-phone.spec.ts
+  - front-end/e2e/the-door-on-market-day.spec.ts
+  - front-end/e2e/the-market-on-a-phone.spec.ts
+  - front-end/e2e/the-markets-history.spec.ts
+  - front-end/e2e/the-organizations-history.spec.ts
+  - front-end/e2e/the-stats-headlines.spec.ts
 sources:
   - E02
   - E11/F01/S01
@@ -93,7 +102,7 @@ It is idempotent across runs, so it reads the organization first: an admin alrea
 Every spec using it adds its own account to the shared `E2E Test Org`, so that account is Admin on every market seeded there and no other spec signs in as it.
 Such a spec takes the account off again with `removeFromOrganization(orgId, email)` in a teardown (`afterEach`, or `afterAll` for a grant made in `beforeAll`), which runs however the test ends: the CI shards are [dealt by time](ci-and-the-gate.md#the-e2e-shards), so any spec may run after it on the same database, and Manage market lists the organization's people, so one more of them moves what stands below the list.
 [`needs-a-follow-up.spec.ts`](../../../front-end/e2e/needs-a-follow-up.spec.ts) takes its organization admin off in an `afterEach`.
-A spec whose subject is that list, or the layout under it, seeds its market in an organization of its own, as `handing-a-market-on.spec.ts` and `the-markets-history.spec.ts` do.
+A spec whose subject is that list, or the layout under it, seeds its market in an organization of its own, as `handing-a-market-on.spec.ts` and [`the-markets-history.spec.ts`](../../../front-end/e2e/the-markets-history.spec.ts) do.
 
 **Only an approved organization creates a market, and only the site admin's own is approved as it is made.**
 `POST /markets` answers 403 "Only approved organizations create markets." for an unapproved one ([ADR 0052](../../adr/0052-only-an-approved-organization-creates-markets.md)).
@@ -112,6 +121,7 @@ A person who already has the role or the place is the spec's mistake, and the in
 A seed giving many accepts each in turn, never all at once: an accept takes back the inviter's count, so the inviter stays far under its limit (`INVITATION_PER_INVITER`, [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded)).
 A seed never leaves an invitation to `TEST_USER` waiting: the sweeps' state "the invitations, none waiting" is theirs, and a seed that means an invitation to wait sends it to an address of its own, as `seedTheScreens()` does to `SCREENS_INVITEE` and to the addresses it stamps for Manage market's and Manage organization's "Invited".
 A spec whose invitations are never accepted sends them to addresses of its run's own, so a retry never meets the limit on invitations to one address, and deletes the organization they wait on after it, as `dialog-idiom.spec.ts` does.
+[`the-organizations-history.spec.ts`](../../../front-end/e2e/the-organizations-history.spec.ts) invites two fixed addresses and accepts each invitation, so nothing is left waiting for either.
 
 ## The seed helpers
 
@@ -360,6 +370,9 @@ A spec using `seedMarketWithVendors()` or anything built on it therefore exercis
 **`seedApplication()` writes one application straight into Mongo**, snake_case and keyed by `market_id` as [the application document](../data/application-document.md) is, with status `open` and arriving now, unless its options give a `status` or a `submittedAt`; `approvedVendorApplication()` takes a `submittedAt` among its answers too, so a spec of the Stats tab's chart over time can seed applications on the days it names (T201).
 It is how a spec puts an application on a market without signing in as an applicant, in any phase, and so how it reaches [the form lock](../../business/rules/the-form-locks-at-the-first-application.md).
 
+**Answers that change after a run leave it out of date** (T316), so a spec writes its vendors' answers before it allocates the tables.
+[`the-market-on-a-phone.spec.ts`](../../../front-end/e2e/the-market-on-a-phone.spec.ts)'s `asks` writes them so, and writes the choice question itself into Mongo, since the form locked at the first application.
+
 ## Reaching a stored assignment
 
 **An assignment is stored by `POST /markets/{id}/assignment`, and by nothing else** ([placements](../modules/placements.md)): that one call runs the solver and keeps what it produced.
@@ -370,18 +383,22 @@ It used to be `GET /markets/{id}/assignment`, which only computes, followed by a
 **Publishing is `assignment -> market_days`**, and that move's entry invariant is a table allocation with someone seated ([the guards](../modules/guards.md)), so `seedPublishedMarketWithAssignments()` allocates tables before it publishes.
 A market must publish its results first, on either path ([publish results waits for the allocation](../../business/rules/publish-results-waits-for-the-allocation.md)), so the helper calls `POST /markets/{id}/publish-results` in between.
 Publish results waits for a table allocation that was run (T316), so a spec that seats its vendors by hand and then publishes calls `allocateThenFreeEverySeat()` first ([`seeds.ts`](../../../front-end/e2e/helpers/seeds.ts)): it allocates tables and frees every seat the run gave, each free also removing the seat from what its vendor owes, so the seats the spec gives are hand edits of a run and its money is what it seats.
+[`the-stats-headlines.spec.ts`](../../../front-end/e2e/the-stats-headlines.spec.ts) calls it before it seats its vendors in each test that publishes results.
 It returns the `marketSlug` of the market's vendor page, where its vendors check in.
 
 Publish results is taken in `assignment` only, so a spec whose market is already in `offers` with its results unpublished has no route that publishes them, and writes them into Mongo as Publish results stores them, `resultsPublished` beside `assignmentObject.publishedRevision` ([`phase-state-machine.spec.ts`](../../../front-end/e2e/phase-state-machine.spec.ts)'s `publishedBehindThePagesBack`).
+No route reaches a market that went live before going live waited for results (ADR 0022) either, so [`the-closed-review-says-why.spec.ts`](../../../front-end/e2e/the-closed-review-says-why.spec.ts) writes one, `resultsPublished` and `assignmentObject.publishedRevision` both unset, since neither was ever written (T316).
 
 ## Checking a vendor in
 
 **The door takes no check-in for a day that has not begun anywhere** (T318, [attendance and the door](../modules/attendance-and-door.md#sharp-edges)), and `SEED_MARKET_DATE` is in 2099, so a spec that checks a vendor in at the door seeds its market on `calendarToday()` (`marketDate`) and checks in through the door, where the page offers Check in.
+[`the-door-on-a-phone.spec.ts`](../../../front-end/e2e/the-door-on-a-phone.spec.ts) and [`the-door-on-market-day.spec.ts`](../../../front-end/e2e/the-door-on-market-day.spec.ts) seed today for that reason.
 A spec that also reads what a market on its day offers, such as the rail's More menu, seeds today and tomorrow (`marketDates`), as [`every-screen-asks-the-table.spec.ts`](../../../front-end/e2e/every-screen-asks-the-table.spec.ts) does: a run that passes midnight between its seed and its read finds the market's one day over, and the rail then offers archiving as its main button with no menu (T501's trial merge).
 A second day does not hold a spec that checks vendors in and then reads the rail, since past midnight the door opens on that second day, where none of its check-ins stand.
 Such a spec, and any that reads what else turns at the browser's midnight on a market seeded on today (the vendor page's today card, the day the public map opens on), keeps its days, reckons them from one instant, `calendarToday(seededAt)`, for the seed and every check-in, and holds each page's clock at that instant with `page.clock.setFixedTime(seededAt)` before the page opens, so the browser's today stays the market's day whatever the clock reads by its last step ([`an-archive-keeps-its-vendor-page.spec.ts`](../../../front-end/e2e/an-archive-keeps-its-vendor-page.spec.ts), [`a-viewer-at-the-door-reads-why.spec.ts`](../../../front-end/e2e/a-viewer-at-the-door-reads-why.spec.ts)).
 A file that seeds once in `beforeAll` holds each test's page in a file-level `test.beforeEach`, at the seed's instant, such as `seedMarketDayMap()`'s `seededAt` ([`the-public-map.spec.ts`](../../../front-end/e2e/the-public-map.spec.ts)).
-A page that reads its day from its address, the door's `?date=`, is given the seeded day there instead of a held clock when the spec does not read which day the page opens on by itself ([`the-door-as-a-map.spec.ts`](../../../front-end/e2e/the-door-as-a-map.spec.ts)), and named again after a phase move, which lands on the door with no day in its address.
+A page that reads its day from its address, the door's `?date=`, is given the seeded day there instead of a held clock when the spec does not read which day the page opens on by itself ([`the-door-as-a-map.spec.ts`](../../../front-end/e2e/the-door-as-a-map.spec.ts), [`the-door-names-a-vendors-business.spec.ts`](../../../front-end/e2e/the-door-names-a-vendors-business.spec.ts)), so a run past midnight does not open on the seed's next day, where the seats differ.
+The address keeps that day across a reload, and it is named again after a phase move, which lands on the door with no day in its address.
 A spec of what check-ins count, the Stats tab's, keeps its days to come and stores its check-ins with `recordCheckIns()` ([file](../../../front-end/e2e/helpers/seeds.ts)): one record per vendor's day, written as the door writes it, at the table the vendor holds that day, by the organizer it names, and with no history entry; it throws on a vendor with no seat that day.
 `seedTheScreens()` checks half of its rules market's first day in this way, for the Stats tab's check-in rows.
 

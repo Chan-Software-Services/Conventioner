@@ -39,6 +39,37 @@ describes:
   - front-end/e2e/pages/
   - front-end/e2e/serialSpecs.ts
   - front-end/e2e/tables.spec.ts
+  - front-end/e2e/the-app-bar.spec.ts
+  - front-end/e2e/the-component-library-combobox.spec.ts
+  - front-end/e2e/the-component-library-components.spec.ts
+  - front-end/e2e/the-component-library-folds.spec.ts
+  - front-end/e2e/the-component-library-list-frame.spec.ts
+  - front-end/e2e/the-door-at-three-widths.spec.ts
+  - front-end/e2e/the-door-checks-a-vendor-out.spec.ts
+  - front-end/e2e/the-door-map-draws-its-floorplan-in-step.spec.ts
+  - front-end/e2e/the-door-names-a-vendors-business.spec.ts
+  - front-end/e2e/the-door-on-a-phone.spec.ts
+  - front-end/e2e/the-door-reads-one-set-of-words.spec.ts
+  - front-end/e2e/the-door-stays-fresh.spec.ts
+  - front-end/e2e/the-export-dialogs-columns-find.spec.ts
+  - front-end/e2e/the-export-dialogs-filters-fold.spec.ts
+  - front-end/e2e/the-first-import-offers-the-reviewers.spec.ts
+  - front-end/e2e/the-frame-stays-put.spec.ts
+  - front-end/e2e/the-layout-draws-as-a-map.spec.ts
+  - front-end/e2e/the-lists-read-cleanly.spec.ts
+  - front-end/e2e/the-market-frame-holds-still.spec.ts
+  - front-end/e2e/the-markets-history.spec.ts
+  - front-end/e2e/the-organizations-default.spec.ts
+  - front-end/e2e/the-payment-tab.spec.ts
+  - front-end/e2e/the-payments-page.spec.ts
+  - front-end/e2e/the-plan-saves-one-at-a-time.spec.ts
+  - front-end/e2e/the-pricing-card.spec.ts
+  - front-end/e2e/the-questions-come-from-the-file.spec.ts
+  - front-end/e2e/the-result-knows-what-it-was-made-from.spec.ts
+  - front-end/e2e/the-review-tools-hold-still.spec.ts
+  - front-end/e2e/the-rules-table-lines-up.spec.ts
+  - front-end/e2e/the-sideways-strips-shade-their-ends.spec.ts
+  - front-end/e2e/the-sign-in-says-what-to-do-next.spec.ts
   - front-end/e2e/what-a-page-throws-is-kept.spec.ts
   - front-end/src/utils/utils.ts#getFormattedDate
 sources:
@@ -267,7 +298,8 @@ CI retries a failed test twice in the same run, on the same counters, so a const
 [`helpers/signInLimits.ts`](../../../front-end/e2e/helpers/signInLimits.ts) names such a limit and fills it for an address in the current window (`fillSignInLimit`), through `mongoEval`, by the key `sign_in_limits.py` computes, after `waitForRoomInWindow`, and reads its count back (`signInLimitCount`), as `a-vendor-signs-in-past-others-wrong-codes.spec.ts` and `an-organizer-signs-in-past-others-wrong-tries.spec.ts` do.
 A spec that fills an organizer's count signs in with an account of its own (`ensureVerifiedUser`), so no other spec's sign-in as `TEST_USER` meets the check.
 **The organizer's password and code sign-ins are rate limited too**, each per caller and address, per address from all callers before a try asks the human check, and per caller, by the `password:*` and `organizer-code:*` counts in [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded).
-A try that signs in takes its count back, so the suite's hundreds of fixture sign-ins cost nothing; wrong passwords and codes share the caller's counts across a whole pass, so a spec that goes past a limit, or tries many wrong ones, clears the counters in its `finally` (`db.sign_in_attempts.deleteMany({})`), as `the-sign-in-says-what-to-do-next.spec.ts` does.
+A try that signs in takes its count back, so the suite's hundreds of fixture sign-ins cost nothing; wrong passwords and codes share the caller's counts across a whole pass, so a spec that goes past a limit, or tries many wrong ones, clears the counters in its `finally` (`db.sign_in_attempts.deleteMany({})`), as [`the-sign-in-says-what-to-do-next.spec.ts`](../../../front-end/e2e/the-sign-in-says-what-to-do-next.spec.ts) does.
+Its wrong-code test sends no email: the request for a code is answered by the spec, and the code is set where the server keeps it (`plantSignInCode`), so the code it types is wrong whatever ran before.
 Asking for an organizer's code, a reset link or a verification link, and signing up, take nothing back: each is counted per caller, per caller and address by the quarter hour and by the hour, and per address in the hour, so a spec that goes past one clears the counters in its `finally` too.
 **The counts are kept in fixed quarter hours on the clock** (`back-end/sign_in_limits.py`), so tries that straddle a quarter hour's end are counted in two windows: a spec that fills a limit and then meets it calls `waitForRoomInWindow` ([`helpers/signInWindow.ts`](../../../front-end/e2e/helpers/signInWindow.ts)) first, which waits out a window with less than a minute left, or the try past the limit can land in a fresh window and be allowed.
 Every signed-out vendor page, and every vendor request that finds its tab's sign-in ended, also asks to resume a remembered sign-in, counted per caller (`resume:caller`); a refused resume draws the sign-in as no cookie does, so only a spec that needs a resume to pass clears the counters first, as `remember-me-on-the-vendor-page.spec.ts` does.
@@ -286,13 +318,16 @@ E2E stays on the dev server rather than a built front end, though a build makes 
 **A spec finds a market or an organization by name through the page's search, never by scanning the cards.**
 Markets and Organizations show 50 cards at a time, Markets in date order unless the address asks otherwise and Organizations in the order the server answers them, which nothing sorts, and the shared test user gathers hundreds of markets over runs on one stack, so a card made in the spec can be past the first page.
 `MarketsPage.narrowTo(name)` and `OrganizationsPage.findCard(name)` fill the search when the page draws it and use nothing when it does not, since the page then holds 12 or fewer and shows them all.
+[`the-lists-read-cleanly.spec.ts`](../../../front-end/e2e/the-lists-read-cleanly.spec.ts) searches its two cards by the stamp their names share, so the two it compares are those, whatever else the account holds.
 Markets' search is drawn only past 12 markets or while the address holds words, so a spec that types into it gives its user 13 markets of its own, as [`finding-a-market.spec.ts`](../../../front-end/e2e/finding-a-market.spec.ts) does, or brings its words in the address (T223).
+A spec that only needs a control every Markets page draws takes a phase toggle instead, as [`the-app-bar.spec.ts`](../../../front-end/e2e/the-app-bar.spec.ts) does.
 
 **A test reads nothing an earlier test of its file left behind.**
 A failed test ends its worker, so its retry and the tests after it run in a new one, whose `beforeAll` seeds afresh, without what the earlier tests published or moved: a test that read it fails there on every try, as it does when run alone.
 Such a test seeds what it reads itself.
 In [`phase-rail.spec.ts`](../../../front-end/e2e/phase-rail.spec.ts)'s "The phase rail", the tests of the two addresses, a CSV market's chips and archiving each seed a published market with `seedPublishedMarket`.
 Prefer that to making the describe `serial`, which chains every test in it: one failure skips those after it, and a retry runs them all again.
+[`the-organizations-default.spec.ts`](../../../front-end/e2e/the-organizations-default.spec.ts) is `serial`, since its tests change one organization's setting in turn, and the test that resets to it runs last, as it takes back the row that the earlier tests set.
 
 **A spec ends an organizer's session on the server**: `mongoEval` unsets the user's `login_id`, so the cookie names a login no account holds and the next request answers 401, as after a password reset; the next sign-in gives the account a new one.
 `context.clearCookies()` ends it only in the browser: the stack keeps its sessions on disk, where it stays until it lapses.
@@ -350,8 +385,9 @@ The signed-out link tests of [`account-links.spec.ts`](../../../front-end/e2e/ac
 A stub answering that the reader is signed in would hide a page that asked again and sent them to sign-in, as such a stub once hid [bug 22](../../records/MVP_BUGS.md#bug-22).
 
 **A press on an `aria-disabled` option is forced, after the option is centred.**
-Playwright does not press what is `aria-disabled`, and a person can, so the spec passes `force: true`.
+Playwright does not press what is `aria-disabled`, and a person can, so the spec passes `force: true`, as [`the-component-library-combobox.spec.ts`](../../../front-end/e2e/the-component-library-combobox.spec.ts) does on a taken target.
 A forced click still lands on whatever lies over the point, and a press on the sticky chrome is a press outside an open list, which closes it, so [`choices-at-scale.spec.ts`](../../../front-end/e2e/choices-at-scale.spec.ts) scrolls the row to the middle of the window first and checks that the point is the row's own.
+To show that a press on a disabled menu item does nothing, [`the-component-library-components.spec.ts`](../../../front-end/e2e/the-component-library-components.spec.ts) sends it the click with `dispatchEvent`, since Playwright waits on an `aria-disabled` item, as [`the-layout-draws-as-a-map.spec.ts`](../../../front-end/e2e/the-layout-draws-as-a-map.spec.ts) does too.
 
 **A list that a press must leave open is read after the timer the press sets.**
 [`SearchPicker`](../../../front-end/src/components/SearchPicker.vue) closes on a timer it sets at the press's `mouseup`, so a list that is closing still reads as open until that timer has run.
@@ -363,6 +399,14 @@ It also moves the pointer to the window's corner before it sweeps a question in 
 [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) moves it there before it reads a list's text at AA, since what it last pressed would still show its hover, a look of its own.
 
 **A spec that checks no letter is lost while the address catches up types the search key by key** (`pressSequentially`), since `fill` sets the whole value at once and would not show it, as [`lists-at-scale.spec.ts`](../../../front-end/e2e/lists-at-scale.spec.ts) types its first search on Applications and on Vendors, for a name past the first page; its other searches use `fill`.
+
+**A spec counts a wrapped flex item's lines by measuring a range over its text** (`range.selectNodeContents`, then `range.getClientRects()`), as [`the-component-library-folds.spec.ts`](../../../front-end/e2e/the-component-library-folds.spec.ts) does: the item's own client rects stay one however its text wraps.
+
+**A spec that must see a brief "Loading…" line settles a promise from a `MutationObserver` once the line says it**, as [`the-component-library-list-frame.spec.ts`](../../../front-end/e2e/the-component-library-list-frame.spec.ts) does, so a short read cannot pass before a poll sees it.
+
+**A spec that reads a whole row's box scrolls the row to the window's middle**: brought only as far as its edge, a row rested a fraction of a pixel past the window's foot, as [`the-door-at-three-widths.spec.ts`](../../../front-end/e2e/the-door-at-three-widths.spec.ts), [`the-door-checks-a-vendor-out.spec.ts`](../../../front-end/e2e/the-door-checks-a-vendor-out.spec.ts) and [`the-door-names-a-vendors-business.spec.ts`](../../../front-end/e2e/the-door-names-a-vendors-business.spec.ts) guard against.
+
+**A test of what the browser caches routes no requests**: Playwright turns the browser's cache off while `page.route` is in place, so the reload test of [`the-door-map-draws-its-floorplan-in-step.spec.ts`](../../../front-end/e2e/the-door-map-draws-its-floorplan-in-step.spec.ts) uses none.
 
 **A computed size is compared to a tenth of a pixel.**
 CI's layout can read a 36px box as 36.00003, which is a flake and no difference ([`every-select-draws-one-chevron.spec.ts`](../../../front-end/e2e/every-select-draws-one-chevron.spec.ts)).
@@ -386,6 +430,49 @@ A spec takes the follow-ups into the walk only once the save is done, when Appro
 **A spec that measures that a press moves nothing scrolls the opener into view first**, since a click scrolls an opener below the fold into view, and that scroll would move what is measured between the two reads.
 
 **A press at a scroller's foot goes through the mouse**, as `VendorExportDialog.pressAtTheBodysFoot` does: it scrolls until the control just shows at the body's foot, as a person does, and presses that point with `page.mouse`, which scrolls nothing, where a locator's `click` may scroll the control first.
+[`the-export-dialogs-columns-find.spec.ts`](../../../front-end/e2e/the-export-dialogs-columns-find.spec.ts) presses its find field the same way.
+
+**A spec that shows a key asks for no download first waits for an answer asked for after the key**, since that answer comes after any download the key would have asked for.
+[`the-export-dialogs-columns-find.spec.ts`](../../../front-end/e2e/the-export-dialogs-columns-find.spec.ts)'s "Enter in the find field or on a tick does nothing" presses Space, waits for the summary to say so, reads the count, and then presses Enter on Download CSV, which downloads, so the counting is known to see one.
+[`the-export-dialogs-filters-fold.spec.ts`](../../../front-end/e2e/the-export-dialogs-filters-fold.spec.ts) waits for the summary of the words it typed in the same way.
+
+**Headless Chromium hides scrollbars**, so a width that a scrollbar would change does not show there.
+[`the-market-frame-holds-still.spec.ts`](../../../front-end/e2e/the-market-frame-holds-still.spec.ts) asserts the rule that prevents it, `scrollbar-gutter: stable` on the root element, since the boxes it compares from page to page would match without it.
+
+**A window centred across the browser's window is measured against the box a fixed element is laid out in**, by putting one there, as [`the-payment-tab.spec.ts`](../../../front-end/e2e/the-payment-tab.spec.ts) does: headless Chromium's scroll bar gutter takes 15px from that box which `clientWidth` still counts.
+
+**A drag inside a drawer waits for the drawer to be done sliding in** (`toBeInViewport({ ratio: 1 })`), or its middle lies past the window's edge, as [`the-door-on-a-phone.spec.ts`](../../../front-end/e2e/the-door-on-a-phone.spec.ts) does before its touch scroll.
+
+**A spec that looks for a word on the page reads the page's text one text node a line**, since `textContent` runs neighbouring elements together: "Table A 1" then "Not yet" read "1Not yet", where the word does not stand alone.
+[`the-door-reads-one-set-of-words.spec.ts`](../../../front-end/e2e/the-door-reads-one-set-of-words.spec.ts) reads it so, the printed roster's hidden sheet with it.
+
+**One wheel does not always carry on at a fractional box height**: a box can stop a fraction short of its end, and the first wheel spends itself there, so [`the-markets-history.spec.ts`](../../../front-end/e2e/the-markets-history.spec.ts) repeats the wheel in `toPass` until the dialog's body scrolls.
+
+**A spec that scrolls a market screen to its foot scrolls again on each poll**, since the phase rail shows before a tab's own rows arrive: a scroll made while Applications still waits on its list finds a page shorter than the window and moves nothing.
+[`the-frame-stays-put.spec.ts`](../../../front-end/e2e/the-frame-stays-put.spec.ts)'s `scrollToBottom` bounds that wait, since a screen shorter than the window does not scroll, and its caller says whether this one must.
+
+**Nothing inside a market screen scrolls or clips on its own**: the page is the scroller, so a box whose content is taller than it, with any overflow but `visible`, is a nested scroller or a clip.
+[`the-frame-stays-put.spec.ts`](../../../front-end/e2e/the-frame-stays-put.spec.ts) reads ten of the market's screens for one, `.visually-hidden` excepted, which clips by design.
+Its Assignment options card once cut its second option off by 30px inside a scroller nobody could see.
+It runs one test a window size, since each opens all ten screens and both sizes in one test took two thirds of its 30 seconds.
+
+**An import dialog that a jump between markets closed stays hidden while the frame draws the other market**, so [`the-first-import-offers-the-reviewers.spec.ts`](../../../front-end/e2e/the-first-import-offers-the-reviewers.spec.ts) asserts the fresh Upload step first, then waits two frames for an answer just in to draw what it would, and only then that no dialog shows.
+
+**A box scrolled up by a fraction of a pixel rounds to -0, which `toBe` tells from 0**, so [`the-payments-page.spec.ts`](../../../front-end/e2e/the-payments-page.spec.ts) rounds each edge it pins as `Math.round(...) || 0`.
+
+**A width that words must fit is read with `getBoundingClientRect`**, since `clientWidth` rounds and words can be cut by a fraction of a pixel, as [`the-rules-table-lines-up.spec.ts`](../../../front-end/e2e/the-rules-table-lines-up.spec.ts) reads a select's.
+
+**A change that must show as one does not land on the value already saved**: the fixture market's max-per-vendor is clamped to its one date, so changing it can give the value it had, and [`the-result-knows-what-it-was-made-from.spec.ts`](../../../front-end/e2e/the-result-knows-what-it-was-made-from.spec.ts) changes the half-table proportion instead.
+
+**Behind an open dialog the page is `inert`, which hit-testing passes through**, so a probe of what is painted on top lifts the marks, calls `elementFromPoint` and puts them back, as [`the-review-tools-hold-still.spec.ts`](../../../front-end/e2e/the-review-tools-hold-still.spec.ts) does.
+
+**A control that must answer to the keyboard is reached with Tab**, not by a script's `focus()`, as [`the-sideways-strips-shade-their-ends.spec.ts`](../../../front-end/e2e/the-sideways-strips-shade-their-ends.spec.ts) walks to the strip's last tab.
+
+**A screen or a state the walk of the screens never draws is checked in the spec that draws it.**
+No walk of every control sees a market started from a file, so [`the-questions-come-from-the-file.spec.ts`](../../../front-end/e2e/the-questions-come-from-the-file.spec.ts) asks `namelessControls` of its Questions step, whose new controls are named by the words they show.
+No walk reaches a question long enough to fold, and `expectAccessible` leaves contrast out, so the same spec sweeps the fold's text for AA.
+It measures that list at a phone's width in a plain window: the Questions tab keeps the desk's 1000px floor in a phone's window (`fitsAPhone`), so the page scrolls sideways there, list or no list, and a phone's own emulation widens its layout to that floor.
+A plain window of that width measures the same column, where the list must add nothing to the page's width.
 
 ## Chasing a flake
 

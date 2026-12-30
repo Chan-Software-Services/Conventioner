@@ -79,6 +79,7 @@ for (const size of PHONE_AND_DESK) {
         'markets:write',
       );
 
+      await expect(page.getByText('The app', { exact: true })).toBeVisible();
       await page.goto('/account/connected-apps');
       const row = page.getByTestId('connected-app-row');
       await expect(row).toHaveCount(1);

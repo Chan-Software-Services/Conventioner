@@ -1,26 +1,5 @@
-/**
- * The hand-kept words of `DESIGN.md` (T582): what `design-md.ts` cannot read from the CSS.
- *
- * Each string is one line of the file, a whole sentence or a list item: the YAML and the generated
- * tables carry every value, and the unit test holds the counts and ranges they state of the radii,
- * shadows, type sizes, section colours, spacing scale and phone tokens to `base.css`. A code span
- * naming a token (`--space-4`, `var(--space-4)`) or classes (`.btn`) must name one `base.css` or
- * `primitives.css` has, or the generator refuses, so a rename cannot leave the words behind. The
- * generator writes only the file's headings, its table heads, the line that opens each query's
- * rows, the comment saying it is generated and the YAML comment on `primary`, and this file holds
- * no parsing.
- *
- * `COMPONENTS` names the primitives' entries and the selectors each merges; a rule no entry ends on
- * is written whole under "Rules no entry ends on", so every class `primitives.css` names reaches the
- * file (an entry's selector, such a rule, or these words), which the unit test checks.
- *
- * Change a word here, then run `npm run design-md` in `front-end/` and commit `DESIGN.md` with it.
- */
-
-/** The family headings are set in, which a heading's own rule names; `body` names the other. */
 export const HEADING_FAMILY = 'Merge One';
 
-/** The front matter's `description`. */
 export const DESCRIPTION =
   "Conventioner's design system, generated from front-end/src/assets/base.css and primitives.css.";
 
@@ -83,7 +62,6 @@ export const COMPONENTS_INTRO = [
   '[The primitive layer](docs/design-system.md#the-primitive-layer) says why, and the component library draws every variant at `/dev/components` in a development build.',
 ];
 
-/** A group of the Components section: its `###` heading, and the words under it. */
 export interface ComponentGroup {
   name: string;
   words: readonly string[];
@@ -158,11 +136,6 @@ export const COMPONENT_GROUPS: readonly ComponentGroup[] = [
   },
 ];
 
-/**
- * One entry under the format's `components`: its group's name, and the selectors whose rules in
- * `primitives.css` are merged in this order, each written exactly as a top-level rule lists it. A
- * state carries its base's selectors first, so the linter checks its ink on its own fill.
- */
 export interface Component {
   key: string;
   group: string;
@@ -359,7 +332,6 @@ export const DOS_AND_DONTS = [
   "- Don't edit this file by hand: CI fails a file the generator would not write.",
 ];
 
-/** Everything the generator takes from this file; a test passes its own to drive a guard. */
 export interface Content {
   description: string;
   headingFamily: string;

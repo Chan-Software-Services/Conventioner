@@ -21,7 +21,7 @@ export const ENTRIES: readonly LibraryEntry[] = [
     id: 'components',
     title: 'Existing components',
     summary:
-      'ReadFailed, PhaseBadge, SummaryCard, EmailAddress, VendorNameButton, RowMenu, StepHeader, AnswerValue, SignInMessage, CodeInput, BarLedger, FileDropZone, ScrollBox, ListFreshness, InvitationsWaiting, InvitationSent, NewerNote',
+      'ReadFailed, PhaseBadge, SummaryCard, EmailAddress, VendorNameButton, RowMenu, StepHeader, AnswerValue, SignInMessage, CodeInput, BarLedger, FileDropZone, ScrollBox, ListFreshness, InvitationsWaiting, InvitationSent, NewerNote, MoveButtons',
     serves: 'The screens that use them',
   },
   {

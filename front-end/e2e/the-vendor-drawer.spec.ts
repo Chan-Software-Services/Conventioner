@@ -9,13 +9,6 @@ import {
 import { ApplicationsAllPage } from './pages/ApplicationsAllPage';
 import { VendorsPage } from './pages/VendorsPage';
 
-/**
- * One vendor drawer, with tabs (E35/F01/S01).
- *
- * The notes and the submission sat well; the assignments and the placement history were at the
- * bottom, where nobody found them. The notes are pinned at the top now, and below them Application,
- * Assignments, Payment (E44/F01/S01) and History, each one click away, the tab kept in the address.
- */
 test('the drawer opens on the application, each tab a click away, the notes on every one', async ({
   authenticatedPage: page,
   request,
@@ -25,7 +18,6 @@ test('the drawer opens on the application, each tab a click away, the notes on e
   await vendors.goto(seed.marketId);
   await vendors.clickVendor(0);
 
-  // What a sighted reader reads and what a screen reader hears say the same words (T211).
   await expect(page.getByTestId('vendors-detail-eyebrow')).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Close vendor details', exact: true }),
@@ -51,16 +43,13 @@ test('the drawer opens on the application, each tab a click away, the notes on e
     await tabs.getByRole('tab', { name: tab }).click();
     await expect(tabs.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('tabpanel').getByTestId(panel).first()).toBeVisible();
-    // The notes are pinned above the tabs, on every one.
     await expect(page.getByTestId('vendors-detail-notes')).toBeVisible();
   }
 
-  // The tab is part of the address: a refresh comes back to it.
   await expect(page).toHaveURL(/vendorTab=history/);
   await page.reload();
   await expect(tabs.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
 
-  // A tab list moves with the arrow keys.
   await tabs.getByRole('tab', { name: 'History' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(tabs.getByRole('tab', { name: 'Application' })).toBeFocused();

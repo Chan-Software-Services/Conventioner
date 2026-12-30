@@ -4,20 +4,10 @@ import { PublicMapPage } from './pages/PublicMapPage';
 import { inTheWindow, PHONE_AND_DESK } from './helpers/phoneWindow';
 import { seedMarketDayMap, type SeededMarketDayMap } from './helpers/seedMarketDayMap';
 
-/**
- * The vendor panel on a market's public map (T422 ticket 09, T465 ticket 06), at the market's own
- * address, `/<slug>`, opened signed out on the seam's seeded market: today five vendors are named,
- * at North Wing's Aisle A and South Wing's Aisle B, Aisle A 3 shared by Loom House and Paper Moth
- * Press.
- *
- * "Find a vendor" drops down the vendors the words find by the public name, the website's host, the
- * Instagram handle, the table code or the section name, and never by an email address, a full name
- * or a preferred name, none of which reaches the browser; a pick opens the vendor's hall and card
- * and empties the field. Under it every named vendor of the day is listed, unfiltered and uncounted, each
- * led by their table's code; the list blurs under the field only once it has scrolled.
- */
-
 test.describe.configure({ mode: 'serial' });
+
+const DESIGNS_ROOM_AT_THE_LISTS_TOP_PX = 12;
+const DESIGNS_ROOM_UNDER_THE_FIELD_PX = 20;
 
 let seeded: SeededMarketDayMap;
 
@@ -27,17 +17,13 @@ test.beforeAll(async ({ request }) => {
   });
 });
 
-// Held at the seed's instant: a run that passes midnight would open the map on the seed's next
-// day, where other vendors sit at other tables.
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(seeded.seededAt);
 });
 
-/** The map's own route, as the browser asks it. */
 const isTheMapAnswer = (url: string, slug: string) =>
   new URL(url).pathname.endsWith(`/public/markets/${slug}/map`);
 
-/** The day's five named vendors, as the list draws them: the code, the name, the hall. */
 const TODAYS_ROWS = [
   /^Aisle A 1\s*Ember Ceramics\s*Table Aisle A 1, North Wing$/,
   /^Aisle A 2\s*Kiln & Co\s*Table Aisle A 2, North Wing$/,
@@ -46,11 +32,6 @@ const TODAYS_ROWS = [
   /^Aisle B 3\s*Salt & Sage\s*Table Aisle B 3, South Wing$/,
 ];
 
-/**
- * A day longer than the seed's, so the list scrolls 200px in any window: South Wing's answer as the
- * server sent it, with 40 more tables in its Aisle B, each with a fixture vendor today. The seed is
- * not changed for a scroll alone.
- */
 async function lengthenTheDay(page: Page, slug: string, today: string): Promise<void> {
   await page.route(
     (url) => isTheMapAnswer(url.href, slug),
@@ -181,8 +162,6 @@ for (const size of PHONE_AND_DESK) {
       await expect(map.card).toContainText('Salt & Sage');
       await expect(page).toHaveURL(new RegExp(`location=${seeded.south.id}&table=south-table-3`));
       await expect(map.searchInput).toHaveValue('');
-      // At a desk the field keeps the focus for the next search; on a phone the card opens over
-      // the field, so the focus goes to the card's Close, never left under it (WCAG 2.4.11).
       await expect(size.phone ? map.cardClose : map.searchInput).toBeFocused();
       await expect(map.searchList).toBeHidden();
       await expect(map.vendors).toHaveText(TODAYS_ROWS);
@@ -258,15 +237,19 @@ for (const size of PHONE_AND_DESK) {
       await expect(map.vendors).toHaveCount(45);
       await expect(map.vendorsFade).toHaveCount(0);
 
-      // Nothing lies over the first row's top at rest: a point just inside it finds the row.
       const first = map.vendors.first();
       const box = (await first.boundingBox())!;
       const listBox = (await map.vendorsList.boundingBox())!;
       expect(box.y).toBeGreaterThanOrEqual(listBox.y);
-      // At rest the first row stands 12px into the list, 20px under the field, as the design has it.
-      expect(box.y - listBox.y, "the first row's room at the list's top").toBeCloseTo(12, 0);
+      expect(box.y - listBox.y, "the first row's room at the list's top").toBeCloseTo(
+        DESIGNS_ROOM_AT_THE_LISTS_TOP_PX,
+        0,
+      );
       const field = (await map.searchInput.boundingBox())!;
-      expect(box.y - (field.y + field.height), 'the first row under the field').toBeCloseTo(20, 0);
+      expect(box.y - (field.y + field.height), 'the first row under the field').toBeCloseTo(
+        DESIGNS_ROOM_UNDER_THE_FIELD_PX,
+        0,
+      );
       const atTop = await page.evaluate(
         ({ x, y }) =>
           document.elementFromPoint(x, y)?.closest('[data-testid="public-map-vendor"]')

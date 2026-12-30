@@ -3,21 +3,10 @@ import { test, expect } from './fixtures';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
 import { inTheWindow } from './helpers/phoneWindow';
 
-/**
- * The component library's `toolbars` entry (T466): `ToolRow`, `ToolGroup`, `SegmentedControl` and
- * `PinnedTools` on the fixture, at a desk and on a phone. A toolbar row is 12px over and under its
- * compact controls, its field as tall as its buttons, its end at its inline end with a rule between
- * groups, and on a phone the end starts its own line and the rules go; a segmented control is one
- * joined box whose pressed option is grey on all four edges, one option always on; and the pinned
- * block stays put as the rows scroll at a desk and scrolls away with them on a phone.
- */
-
 const box = async (locator: Locator) => (await locator.boundingBox())!;
-/** The read-outs under one demo: `toolbar`, `count-row`, `statuses` or `pinned`. */
 const readOutOf = (page: Page, demo: string): Locator =>
   page.getByTestId(`library-demo-${demo}`).getByTestId('read-out');
 
-/** Each edge's colour and width, read off the button's own computed border. */
 const edgesOf = (button: Locator) =>
   button.evaluate((element) => {
     const style = getComputedStyle(element);
@@ -66,13 +55,10 @@ eachWindow('the toolbars entry', (size) => {
     const dateBox = await box(date);
     await expect(row).toHaveCSS('border-bottom-width', '1px');
     expect(dateBox.y - rowBox.y).toBe(12);
-    // The row ends 12px under its last line's controls, then its 1px rule.
     const refreshBox = await box(refresh);
     expect(rowBox.y + rowBox.height - 1 - (refreshBox.y + refreshBox.height)).toBe(12);
-    // Refresh is the last control, at the row's inline end.
     const inset = size.phone ? 16 : 24;
     if (size.phone) {
-      // The end starts its own line, at the start edge.
       const viewBox = await box(page.getByTestId('library-toolbar-view'));
       expect(viewBox.y).toBeGreaterThan(dateBox.y + dateBox.height);
       expect(viewBox.x).toBe(dateBox.x);
@@ -111,7 +97,6 @@ eachWindow('the toolbars entry', (size) => {
     await expect(readOuts.nth(2)).toHaveText('Pressed: Print roster');
     await press(page.getByTestId('library-toolbar-refresh'));
     await expect(readOuts.nth(2)).toHaveText('Pressed: Refresh');
-    // Refresh says no time here: the screen says it elsewhere.
     await expect(page.getByTestId('library-toolbar-updated')).toHaveCount(0);
   });
 
@@ -141,7 +126,6 @@ eachWindow('the toolbars entry', (size) => {
     await expect(view).toHaveAccessibleName('Show as');
     await expect(view.getByRole('button', { pressed: true })).toHaveText('List');
 
-    // The two meet at one 1px edge: no gap and no overlap.
     const [listBox, mapBox] = [await box(list), await box(map)];
     expect(mapBox.x).toBe(listBox.x + listBox.width);
     expect((await edgesOf(map)).leftWidth).toBe('0px');
@@ -149,15 +133,12 @@ eachWindow('the toolbars entry', (size) => {
     await press(map);
     await expect(view.getByRole('button', { pressed: true })).toHaveText('Map');
     await expect(readOutOf(page, 'toolbar').nth(1)).toHaveText('Show as: Map');
-    // Map's start edge is List's end edge, grey; its other three are its own.
     expect((await edgesOf(list)).right).toBe(GREY);
     expect(await edgesOf(map)).toMatchObject({ top: GREY, right: GREY, bottom: GREY });
 
-    // Pressed again it stays on: a segmented choice always has one option.
     await press(map);
     await expect(view.getByRole('button', { pressed: true })).toHaveText('Map');
 
-    // Only the outer corners are round.
     await expect(list).toHaveCSS('border-top-right-radius', '0px');
     await expect(list).not.toHaveCSS('border-top-left-radius', '0px');
     await expect(map).toHaveCSS('border-top-left-radius', '0px');
@@ -180,7 +161,6 @@ eachWindow('the toolbars entry', (size) => {
     const open = await box(options.nth(1));
     const followUp = await box(options.nth(2));
     if (size.phone) {
-      // Apart a small step, each with its whole border and its corners.
       for (const option of await options.all()) {
         await expect(option).toHaveCSS('border-left-width', '1px');
         await expect(option).not.toHaveCSS('border-top-left-radius', '0px');
@@ -216,7 +196,6 @@ eachWindow('the toolbars entry', (size) => {
       expect(await at(top), `scrolled ${top}px`).toBe(size.phone ? -top : 0);
     }
 
-    // Pinned or not, its view switch works.
     await at(0);
     await inTheWindow(size).press(page.getByTestId('library-pinned-view-one'));
     await expect(readOutOf(page, 'pinned')).toHaveText('View: One by one');

@@ -7,16 +7,10 @@ import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { seedApplicantMarket, planSetupObject } from './helpers/seedApplicantMarket';
 import { marketScreenPath } from './helpers/marketScreens';
 
-/**
- * The start from a Google Form and the import take a file on one upload step (T205, F11 of the
- * 2026-11-02 walk): at 1440 wide the import's panel stood centred at x 353 to 1073 and the start's
- * at the page's left, x 48 to 768, each with a drop zone of its own design.
- */
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CORPUS = join(HERE, '..', '..', 'back-end', 'tests', 'test_data', 'google_forms');
 
-/** The halo's outer ring, as the browser computes `--focus-halo`. */
-const HALO = 'rgba(119, 116, 116, 0.35)';
+const FOCUS_HALO_OUTER_RING = 'rgba(119, 116, 116, 0.35)';
 
 async function edges(panel: Locator): Promise<{ left: number; right: number }> {
   await expect(panel).toBeVisible();
@@ -31,8 +25,6 @@ test.describe('The upload steps are one', () => {
     authenticatedPage: page,
     request,
   }) => {
-    // A Google Form market with its plan ready opens its import on the upload step; the same
-    // market has a form already, so its start is refused.
     const planned = await seedApplicantMarket(
       request,
       BACKEND_URL,
@@ -59,7 +51,6 @@ test.describe('The upload steps are one', () => {
     expect(await edges(start.upload)).toEqual(imported);
     await expect(start.dropZone).toContainText('Any form tool or spreadsheet that exports CSV');
 
-    // Reading the file: the proposal is held until the panel has been measured.
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route('**/csv-proposal', async (route: Route) => {
@@ -83,14 +74,10 @@ test.describe('The upload steps are one', () => {
       TEST_USER.email,
       TEST_USER.password,
     );
-    // Playwright starts catching file choosers when the first listener is added, without waiting
-    // for the browser to agree, so a chooser opened by the very next key could slip past it. Listen
-    // from before the page loads, so the first key's chooser is caught like the second's.
     page.on('filechooser', () => {});
     const start = new StartFromCsvPage(page);
     await start.open(marketId);
     await expect(start.upload).toBeVisible();
-    // The input is named by the zone's words, so a screen reader says what it asks for.
     await expect(page.getByLabel('Drop your CSV here, or choose a file')).toBeAttached();
 
     await start.dropZone.evaluate((zone) => zone.closest('section')?.focus());
@@ -100,7 +87,7 @@ test.describe('The upload steps are one', () => {
     }
     await expect(start.fileInput).toBeFocused();
     const shadow = await start.dropZone.evaluate((zone) => getComputedStyle(zone).boxShadow);
-    expect(shadow).toContain(HALO);
+    expect(shadow).toContain(FOCUS_HALO_OUTER_RING);
 
     for (const key of ['Enter', 'Space']) {
       const chooser = page.waitForEvent('filechooser');

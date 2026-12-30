@@ -8,19 +8,15 @@ import { openScreen, SCREENS } from './helpers/screens';
 import { seedTheScreens, type TheScreensSeed } from './helpers/seedTheScreens';
 import { settle } from './helpers/settle';
 
-/**
- * A long dialog keeps its title, close and buttons in view while only its body scrolls (T217).
- *
- * Each of these scrolled as a whole, by thousands of pixels at a laptop's window, so its title and
- * its Save left the view, and on a browser drawing classic bars the bar squared its right corners
- * and lay over what it held. This opens the three longest on the stress seed, on such a browser,
- * and scrolls each to its end with a real wheel.
- */
+const LONG_DIALOG_GUTTER_PX = 24;
 
 const WINDOWS = [
   { name: 'at a laptop', viewport: { width: 1440, height: 900 }, tall: 900 * 0.8 },
-  // As tall as the window less the gutter, 24px above and below.
-  { name: 'on a phone', viewport: { width: 390, height: 844 }, tall: 844 - 48 },
+  {
+    name: 'on a phone',
+    viewport: { width: 390, height: 844 },
+    tall: 844 - 2 * LONG_DIALOG_GUTTER_PX,
+  },
 ] as const;
 
 let seed: TheScreensSeed;
@@ -55,11 +51,6 @@ async function openManageOrganization(page: Page) {
   await expect(page.getByTestId('manage-org-member-email').first()).toBeVisible();
 }
 
-/**
- * What every one of them must do once it is open and its body overflows: the wheel takes the body to
- * its end, and everything pinned stays where it was, with no bar drawn and nothing past the body's
- * right edge.
- */
 async function expectOnlyItsBodyScrolls(
   page: Page,
   testid: string,
@@ -79,7 +70,6 @@ async function expectOnlyItsBodyScrolls(
   ];
   const before = await Promise.all(parts.map(async (part) => (await part.boundingBox())!.y));
 
-  // Reaching what opened it may have moved the body, so this starts from the top.
   await body.evaluate((el) => el.scrollTo(0, 0));
   await expect(page.getByTestId(`${testid}-shade-top`)).toHaveCount(0);
   await expect(page.getByTestId(`${testid}-shade-bottom`)).toBeVisible();
@@ -173,18 +163,22 @@ for (const { name, viewport, tall } of WINDOWS) {
   });
 }
 
-/**
- * Fully inside the scroller's box, not only inside the window: the body clips what is past it.
- * Within half a pixel, since a scroller stops on a whole pixel and what it holds need not.
- */
+const WINDOW_INSET_PX = 24;
+const FRACTIONAL_BODY_HEIGHT_ROUNDING_PX = 1;
+const EDGE_SHADE_PX = 12;
+const SCROLLER_STOPS_ON_A_WHOLE_PIXEL_SLACK_PX = 0.5;
+
 async function expectShownInTheBody(body: Locator, inside: Locator) {
   const within = await inside.evaluate(
-    (el, testid) => {
+    (el, { testid, slack }) => {
       const scroller = document.querySelector(`[data-testid="${testid}"]`)!.getBoundingClientRect();
       const rect = el.getBoundingClientRect();
-      return rect.top >= scroller.top - 0.5 && rect.bottom <= scroller.bottom + 0.5;
+      return rect.top >= scroller.top - slack && rect.bottom <= scroller.bottom + slack;
     },
-    (await body.getAttribute('data-testid'))!,
+    {
+      testid: (await body.getAttribute('data-testid'))!,
+      slack: SCROLLER_STOPS_ON_A_WHOLE_PIXEL_SLACK_PX,
+    },
   );
   expect(within, 'it scrolled into view in the body').toBe(true);
 }
@@ -226,7 +220,6 @@ test.describe('in a window too short to show the whole body', () => {
     const shade = (await page.getByTestId('manage-market-shade-bottom').boundingBox())!;
     expect(shade.y + shade.height, 'the shade ends at the frame').toBeCloseTo(edge, 0);
 
-    // Its end still holds the window's inset, the last of its content 24px above the frame.
     await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await expect(page.getByTestId('manage-market-shade-bottom')).toHaveCount(0);
     const scrolled = page.getByTestId('manage-market-scrolled');
@@ -235,9 +228,9 @@ test.describe('in a window too short to show the whole body', () => {
       end.y +
       end.height -
       (await scrolled.evaluate((el) => el.lastElementChild!.getBoundingClientRect().bottom));
-    // Within a pixel, since a browser rounds the extent of a body whose content is a fractional
-    // height, so the same inset can read 24.5 at its end.
-    expect(Math.abs(inset - 24)).toBeLessThanOrEqual(1);
+    expect(Math.abs(inset - WINDOW_INSET_PX)).toBeLessThanOrEqual(
+      FRACTIONAL_BODY_HEIGHT_ROUNDING_PX,
+    );
   });
 
   test("Manage market's invite row scrolls into view, and its form still submits by Enter", async ({
@@ -254,8 +247,6 @@ test.describe('in a window too short to show the whole body', () => {
     await expectShownInTheBody(body, field);
     await expectShownInTheBody(body, page.getByTestId('manage-market-add-user-submit'));
 
-    // Enter runs the row's own form, whose refusal names the address, with the dialog still open:
-    // an address already on the market, since any other is invited.
     await field.fill(TEST_USER.email);
     await field.press('Enter');
     await expect(page.getByTestId('manage-market-add-user-error')).toBeVisible();
@@ -284,8 +275,6 @@ test.describe('in a window too short to show the whole body', () => {
       await expect(field).toBeFocused();
       await expectShownInTheBody(body, field);
 
-      // Enter runs the row's own form, whose refusal names the address: the organization's
-      // owner, already in it, since any other address is invited.
       await field.fill(TEST_USER.email);
       await field.press('Enter');
       await expect(page.getByTestId(error)).toHaveText(
@@ -321,7 +310,6 @@ test.describe('in a window too short to show the whole body', () => {
 test.describe('in a window too short to show an invite row and its refusal', () => {
   test.use({ viewport: { width: 1280, height: 400 } });
 
-  /** Whole in the body and clear of its bottom edge shade, 12px, so it never reads as cut off. */
   async function expectRefusalShown(page: Page, body: string, error: Locator) {
     await expect(error).toBeVisible();
     const scroller = page.getByTestId(body);
@@ -329,14 +317,10 @@ test.describe('in a window too short to show an invite row and its refusal', () 
     const foot = (await scroller.boundingBox())!;
     const line = (await error.boundingBox())!;
     expect(line.y + line.height, 'its foot is above the shade').toBeLessThanOrEqual(
-      foot.y + foot.height - 12 + 0.5,
+      foot.y + foot.height - EDGE_SHADE_PX + SCROLLER_STOPS_ON_A_WHOLE_PIXEL_SLACK_PX,
     );
   }
 
-  /**
-   * Refused with the form's foot at the body's foot, as a person who has scrolled there has it, so
-   * the refusal arrives past the foot however many people the stack holds.
-   */
   async function refuse(page: Page, body: string, button: string, input: string, address: string) {
     const add = page.getByTestId(button);
     await add.scrollIntoViewIfNeeded();
@@ -361,7 +345,6 @@ test.describe('in a window too short to show an invite row and its refusal', () 
       'manage-market-body',
       'manage-market-add-user-button',
       'manage-market-add-user-input',
-      // Already on the market, so refused: any other address is invited.
       TEST_USER.email,
     );
     await expectRefusalShown(
@@ -381,7 +364,6 @@ test.describe('in a window too short to show an invite row and its refusal', () 
         'manage-org-body',
         `manage-org-add-${row}-button`,
         `manage-org-add-${row}-input`,
-        // The organization's owner, already in it, so refused: any other address is invited.
         TEST_USER.email,
       );
       await expectRefusalShown(
@@ -393,11 +375,6 @@ test.describe('in a window too short to show an invite row and its refusal', () 
   }
 });
 
-/*
- * What the rule for "long" named and no other spec reads (`dialogs.md`): each scrolls its `-body`,
- * and has no `-scroll`, which is what a dialog scrolling whole has. The rest are read where a spec
- * already opens them: Fix the form, Load Template and the permissions reset.
- */
 test.describe('each dialog a market can outgrow scrolls only its body', () => {
   for (const [state, testid] of [
     ['the change-placement dialog', 'placement-dialog'],
@@ -437,7 +414,6 @@ test.describe('an anchored long dialog', () => {
     expect(short.y).toBe(48);
     expect(short.height, 'it holds only what its content needs').toBeLessThan(900 * 0.8);
 
-    // More chosen reviewers than the seed has: what grows here is the list, and only its height counts.
     await body.evaluate((el) => {
       el.append(Object.assign(document.createElement('div'), { style: 'height: 2000px' }));
     });
@@ -452,6 +428,6 @@ test.describe('an anchored long dialog', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const box = (await (await openReviewers(page)).boundingBox())!;
     expect(box.y).toBe(48);
-    expect(box.y + box.height).toBeCloseTo(844 - 24, 0);
+    expect(box.y + box.height).toBeCloseTo(844 - LONG_DIALOG_GUTTER_PX, 0);
   });
 });

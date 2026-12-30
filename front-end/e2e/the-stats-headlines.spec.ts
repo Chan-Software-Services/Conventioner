@@ -11,16 +11,6 @@ import { AttendanceStatusPage } from './pages/AttendanceStatusPage';
 import { StatsPage } from './pages/StatsPage';
 import { VendorsPage } from './pages/VendorsPage';
 
-/**
- * The Stats tab's strip (T201): three or four tiles chosen by the market's phase, each the figure
- * the page it links to shows, and the link opens that page with its filter - none in draft; who
- * applied, who is open to review and the table-days asked in applications; the table-days used, who
- * is unassigned and what is still owed in assignment; who is checked in and who is not on the day
- * counted, and what is still owed, in Market Days; who came, the table-days used and what was paid in
- * the archive.
- * Below them the Money section tells the market's money with a bar of paid against owed, and from
- * Market Days on the Check-in section tells each day's vendors in of those expected (T201).
- */
 const SECOND_DATE = '2099-05-08';
 const GOLD = { id: 1, name: 'Gold' };
 const SILVER = { id: 2, name: 'Silver' };
@@ -39,7 +29,6 @@ const PRICING = {
   ],
 };
 
-/** Two dates of four tables: eight table-days. */
 function plan(pricing: typeof PRICING | null) {
   return {
     priority: [],
@@ -65,7 +54,6 @@ async function call(
   expect(res.ok(), `${method} ${path}: ${await res.text()}`).toBeTruthy();
 }
 
-/** Four approved vendors on a market moved through `phases`, to assignment unless named, nobody placed yet. */
 async function fourVendors(
   request: APIRequestContext,
   pricing: typeof PRICING | null,
@@ -99,10 +87,6 @@ async function fourVendors(
   return marketId;
 }
 
-/**
- * Alice on Gold both days ($70) has paid $35, Bob on Silver one day ($30) has paid $30, Carol on
- * half a Gold table one day ($17.50) has paid $25, and Dan holds nothing.
- */
 async function seatAndPay(request: APIRequestContext, marketId: string) {
   for (const [email, date, table, choice] of [
     [ALICE, SEED_MARKET_DATE, 'North Wing 1', 'Full Table'],
@@ -138,7 +122,6 @@ async function openStats(page: Page, marketId: string): Promise<StatsPage> {
   return stats;
 }
 
-/** Follow a tile's link, and come back to Stats for the next. */
 async function follow(stats: StatsPage, marketId: string, id: string, then: () => Promise<void>) {
   await stats.headline(id).getByRole('link').click();
   await then();
@@ -149,7 +132,6 @@ async function figureOf(locator: Locator): Promise<string> {
   return ((await locator.textContent()) ?? '').trim();
 }
 
-/** The strip's tiles, in order, each read as one line: "4 of 8 table-days used". */
 async function tiles(stats: StatsPage): Promise<string[]> {
   return stats.strip
     .getByRole('listitem')
@@ -157,7 +139,6 @@ async function tiles(stats: StatsPage): Promise<string[]> {
     .then((all) => all.map((text) => text.replace(/\s+/g, ' ').trim()));
 }
 
-/** At a desk the strip is one row: every tile starts at one height, each to the right of the last. */
 async function expectOneRow(stats: StatsPage): Promise<void> {
   const boxes = await stats.strip
     .getByRole('listitem')
@@ -182,10 +163,8 @@ test('the strip has no tile in draft, and in applications tells who applied, who
   stats = await openStats(page, marketId);
   expect(await tiles(stats)).toEqual(['5 applied', '1 open to review', '8 of 8 table-days asked']);
   await expectOneRow(stats);
-  // The tile is the link, named by its figure and its words.
   await expect(stats.headline('applied').getByRole('link', { name: '5 applied' })).toBeVisible();
 
-  // Who applied: the All view, every application.
   const all = new ApplicationsAllPage(page);
   await follow(stats, marketId, 'applied', async () => {
     await expect(page).toHaveURL(/\/applications\?view=all$/);
@@ -193,14 +172,12 @@ test('the strip has no tile in draft, and in applications tells who applied, who
     await expect(all.rows).toHaveCount(5);
   });
 
-  // Who is open to review: its filter, on every reviewer's share.
   await follow(stats, marketId, 'open', async () => {
     await expect(page).toHaveURL(/\/applications\?view=all&status=undecided&reviewer=anyone$/);
     await expect(all.count).toHaveText('1 of 5 applications', { timeout: 15000 });
     await expect(all.rows).toHaveCount(1);
   });
 
-  // The table-days asked: the Room section below, brought in under the bar and read from.
   await page.setViewportSize({ width: 1280, height: 400 });
   await expect(stats.room.getByRole('heading', { level: 2 })).not.toBeInViewport();
   await stats.headline('asked').getByRole('link').click();
@@ -214,13 +191,10 @@ test('from assignment to the archive, each tile is the figure of the page it lin
   request,
 }) => {
   const marketId = await fourVendors(request, PRICING);
-  // Results are published below, which waits for tables to be allocated (T316): the seats are
-  // hand edits of a run.
   await allocateThenFreeEverySeat(request, BACKEND_URL, marketId);
   await seatAndPay(request, marketId);
   let stats = await openStats(page, marketId);
 
-  // Assignment: the table-days used, who is unassigned and what is still owed.
   expect(await tiles(stats)).toEqual([
     '4 of 8 table-days used',
     '1 unassigned',
@@ -256,8 +230,6 @@ test('from assignment to the archive, each tile is the figure of the page it lin
     await expect(page.getByTestId('payments-row')).toHaveCount(1);
   });
 
-  // Market Days: the next market date ahead is counted, and named. Alice is in on it; Carol is in
-  // on the second.
   await publishResults(request, BACKEND_URL, TEST_USER.email, marketId);
   await call(request, 'post', `/markets/${marketId}/transition`, { toPhase: 'market_days' });
   recordCheckIns(
@@ -285,7 +257,6 @@ test('from assignment to the archive, each tile is the figure of the page it lin
     });
   }
 
-  // Archived: the vendors who came on any day, the table-days used and what was paid.
   await call(request, 'post', `/markets/${marketId}/transition`, { toPhase: 'archived' });
   stats = await openStats(page, marketId);
   expect(await tiles(stats)).toEqual(['2 vendors came', '4 of 8 table-days used', '$90.00 paid']);
@@ -308,7 +279,6 @@ test('a zero whose link would list nothing is told, not linked, and an archive t
 }) => {
   const marketId = await fourVendors(request, PRICING);
   await seatAndPay(request, marketId);
-  // Dan takes a Gold table on the first day ($35), and he and Alice pay what they owe.
   await call(request, 'put', `/markets/${marketId}/placements`, {
     email: DAN,
     date: SEED_MARKET_DATE,
@@ -356,12 +326,9 @@ test("the money reads the Payments page's figures, a bar of paid against owed, a
   await expect(stats.money.getByTestId('stats-money-bar-words')).toHaveText(
     '$90.00 of $117.50 paid',
   );
-  // The bar is drawn for the eye; the words carry its figures. Nobody paid past what is owed, so
-  // the track's end is what is owed, and no mark stands there.
   await expect(stats.moneyBar).toHaveAttribute('aria-hidden', 'true');
   await expect(stats.money.getByTestId('stats-money-bar-mark')).toHaveCount(0);
   await expect(stats.money.getByTestId('stats-money-bar-past')).toHaveCount(0);
-  // Only still owed is worked on somewhere of its own.
   await expect(stats.moneyFigure('owed').getByRole('link')).toHaveCount(0);
   await expect(stats.moneyFigure('paid').getByRole('link')).toHaveCount(0);
 
@@ -390,19 +357,15 @@ test("check-in reads each day's vendors in of those expected from Market Days, a
   request,
 }) => {
   const marketId = await fourVendors(request, null);
-  // Results are published below, which waits for tables to be allocated (T316): the seats are
-  // hand edits of a run.
   await allocateThenFreeEverySeat(request, BACKEND_URL, marketId);
   await seatAndPay(request, marketId);
   let stats = await openStats(page, marketId);
-  // Nobody checks in before Market Days, and an unpriced market has no money to tell.
   await expect(stats.fill).toBeVisible();
   await expect(stats.checkIn).toHaveCount(0);
   await expect(stats.money).toHaveCount(0);
 
   await publishResults(request, BACKEND_URL, TEST_USER.email, marketId);
   await call(request, 'post', `/markets/${marketId}/transition`, { toPhase: 'market_days' });
-  // Alice and Bob are in on the first day; Carol is in on the second, where Alice is not.
   recordCheckIns(
     marketId,
     [
@@ -421,7 +384,6 @@ test("check-in reads each day's vendors in of those expected from Market Days, a
   await expect(first.getByTestId('stats-check-in-row-label')).toHaveText('Friday, May 1, 2099');
   await expect(first.getByTestId('stats-check-in-row-words')).toHaveText('2 of 2 checked in');
   await expect(second.getByTestId('stats-check-in-row-words')).toHaveText('1 of 2 checked in');
-  // Nobody missing is said, not linked; a reader hears the row as one line.
   await expect(first.getByTestId('stats-check-in-missing')).toHaveText('Everyone is in');
   await expect(first.getByRole('link')).toHaveCount(0);
   await expect(second).toHaveText('Friday, May 8, 2099: 1 of 2 checked in, 1 not checked in');

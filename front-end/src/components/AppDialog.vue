@@ -5,6 +5,7 @@ import ScrollBox from '@/components/ScrollBox.vue';
 import { FOCUSABLE } from '@/utils/focusable';
 import { useEscapeToClose } from '@/utils/useEscapeToClose';
 import { useFocusGoesBack } from '@/utils/useFocusGoesBack';
+import { useFocusStaysInside } from '@/utils/useFocusStaysInside';
 import { useModalRoot } from '@/utils/useModalRoot';
 import type { DialogSubmission } from '@/utils/useDialogSubmit';
 
@@ -82,21 +83,19 @@ const modalRoot = useModalRoot(() => props.open);
 
 const windowEl = ref<HTMLElement | null>(null);
 
-function firstSafeControl(): HTMLElement | null {
+function safeControls(): HTMLElement[] {
   const controls = windowEl.value?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [];
-  return (
-    [...controls].find(
-      (control) =>
-        !control.classList.contains('btn--destructive') &&
-        !control.hasAttribute('data-dialog-not-first') &&
-        !control.hasAttribute('data-dialog-close') &&
-        !control.hasAttribute('data-scroll-stop'),
-    ) ?? null
+  return [...controls].filter(
+    (control) =>
+      !control.classList.contains('btn--destructive') &&
+      !control.hasAttribute('data-dialog-not-first') &&
+      !control.hasAttribute('data-dialog-close') &&
+      !control.hasAttribute('data-scroll-stop'),
   );
 }
 
 async function focusInside() {
-  const control = firstSafeControl();
+  const [control] = safeControls();
   if (control) {
     control.focus();
     return;
@@ -110,6 +109,7 @@ async function focusInside() {
 defineExpose({ focusInside });
 
 useFocusGoesBack(() => props.open);
+useFocusStaysInside(windowEl, safeControls, focusInside);
 
 watch(
   () => props.open,

@@ -6,16 +6,6 @@ import { savePlan } from './helpers/savePlan';
 import { completePlan } from './helpers/seeds';
 import { decideReviewSetup } from './helpers/decideReviewSetup';
 
-/**
- * The first import's refusal lists everything it waits on (T205/F09).
- *
- * A draft Google Form market with no dates, no location and no tables opened its import on "This
- * market has no market dates": the organizer picked dates, came back, was refused for the location,
- * added it, came back, was refused for the tables. Three trips for one list. The refusal now names
- * every blocker of the move into Review at once, each linked to where it is done, and the server's
- * 409 names every one too, so a stale page or a direct call reads the whole list.
- */
-
 const NO_DATES = "This market has no market dates. Pick them on Market Setup's calendar.";
 const NO_LOCATION = 'This market has no location. Add one on Market Setup.';
 const NO_TABLES = 'This market has no tables yet. Add a section with tables on Market Setup.';
@@ -48,7 +38,6 @@ test('a bare Google Form draft is told everything its first import waits on, at 
     'This market is not ready for its first import',
   );
   await expect(importPage.waitsOnHeading).toHaveText('Before its first import, this market needs:');
-  // In the guards' order, the three the walk met one trip at a time.
   const items = await importPage.waitsOn.allInnerTexts();
   const at = (message: string) => items.findIndex((item) => item.includes(message));
   expect(at(NO_DATES), items.join('\n')).toBeGreaterThanOrEqual(0);
@@ -74,7 +63,6 @@ test('a bare Google Form draft is told everything its first import waits on, at 
     importPage.wrongPhase.getByRole('button', { name: 'Back to the market' }),
   ).toBeVisible();
 
-  // The server says the same list, so a stale page or a direct call reads all of it.
   const direct = await request.post(
     `${BACKEND_URL}/markets/${marketId}/applications/import/inspect`,
     { data: { csvContent: 'Timestamp,Email Address\n' } },
@@ -84,7 +72,6 @@ test('a bare Google Form draft is told everything its first import waits on, at 
   expect(error).toContain(`${NO_DATES} ${NO_LOCATION} ${NO_TABLES}`);
   expect(error).toContain(`${HIGHLIGHTS_OPEN} ${REJECTIONS_OPEN}`);
 
-  // One trip: following a link lands on Market Setup, where it is done.
   await importPage.waitsOnLinks.filter({ hasText: 'Add a location' }).click();
   await expect(page).toHaveURL(marketSetupPath(marketId, 'setup'));
   await expect(new MarketSetupPage(page).locationAddButton).toBeVisible();
@@ -133,7 +120,6 @@ test("a complete plan's first import still waits on Review setup's two decisions
   await expect(importPage.waitsOn.last()).toContainText(REJECTIONS_OPEN);
   await expect(importPage.upload).toHaveCount(0);
 
-  // One trip: the link lands on Review setup, where both are decided.
   await importPage.waitsOnLinks.filter({ hasText: 'Decide the automatic rejections' }).click();
   await expect(page).toHaveURL(/\/form\?step=review$/);
   await expect(page.getByTestId('rejection-rules-undecided')).toBeVisible();
@@ -143,8 +129,6 @@ test('a draft whose vendors apply on its page says it takes no import, as the se
   authenticatedPage: page,
   request,
 }) => {
-  // Nothing links here on a form market; a typed address or an old bookmark still reaches it, and
-  // the page must say what the server's 409 says, never a checklist that cannot be completed.
   const { marketId } = await seedDraftMarket(
     request,
     BACKEND_URL,

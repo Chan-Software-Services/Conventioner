@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { defineComponent, h, nextTick, ref } from 'vue';
-import { mount } from '@vue/test-utils';
+import { computed, defineComponent, h, nextTick, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
 
 import draggable from 'vuedraggable';
 import FormBuilder from '@/components/application/FormBuilder.vue';
 import type { ApplicationForm, ExampleColumn, FormField } from '@/assets/types/datatypes';
 import { applicationFormError } from '@/utils/applicationForm';
+import { newRow, type QuestionRow } from '@/utils/questionRows';
 
 function mountWithParent(
   initial: ApplicationForm | null,
@@ -14,7 +15,8 @@ function mountWithParent(
   attachTo?: HTMLElement,
 ) {
   const form = ref<ApplicationForm | null>(initial);
-  const keyTouched = ref<boolean[]>((initial?.fields ?? []).map(() => true));
+  const rows = ref<QuestionRow[]>((initial?.fields ?? []).map(() => newRow(true)));
+  const keyTouched = computed(() => rows.value.map((row) => row.keyTouched));
   const mounted = ref(true);
 
   const Parent = defineComponent({
@@ -23,14 +25,14 @@ function mountWithParent(
         mounted.value
           ? h(FormBuilder, {
               applicationForm: form.value,
-              keyTouched: keyTouched.value,
+              rows: rows.value,
               readonly,
               exampleColumns,
               'onUpdate:applicationForm': (next: ApplicationForm) => {
                 form.value = next;
               },
-              'onUpdate:keyTouched': (next: boolean[]) => {
-                keyTouched.value = next;
+              'onUpdate:rows': (next: QuestionRow[]) => {
+                rows.value = next;
               },
             })
           : h('div');
@@ -1094,5 +1096,119 @@ describe('a question whose options fold past 20 (T223)', () => {
 
     expect(folds(wrapper)).toEqual(['Show all 25 options', 'Show fewer']);
     expect(drawn(wrapper).slice(20)).toEqual(secondOptions);
+  });
+});
+
+describe('putting the questions in order by keyboard', () => {
+  const asked = (): ApplicationForm => ({
+    fields: [
+      question({ key: 'shop_name', label: 'Shop', order: 0 }),
+      question({ key: 'booth_size', label: 'Booth', order: 1 }),
+      question({ key: 'website', label: 'Website', order: 2 }),
+    ],
+  });
+
+  function onThePage(initial: ApplicationForm, readonly = false) {
+    const attachTo = document.createElement('div');
+    document.body.appendChild(attachTo);
+    return mountWithParent(initial, readonly, undefined, attachTo);
+  }
+
+  type Mounted = ReturnType<typeof mountWithParent>['wrapper'];
+  const move = (wrapper: Mounted, label: string, way: 'up' | 'down') =>
+    wrapper.get(`button[aria-label="Move ${label} ${way}"]`);
+  const focusedName = () => document.activeElement?.getAttribute('aria-label');
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  async function drag(wrapper: Mounted, form: ApplicationForm, from: number, to: number) {
+    const list = [...form.fields];
+    const [element] = list.splice(from, 1);
+    list.splice(to, 0, element!);
+    const box = wrapper.findComponent(draggable);
+    box.vm.$emit('update:modelValue', list);
+    box.vm.$emit('change', { moved: { element, oldIndex: from, newIndex: to } });
+    await nextTick();
+  }
+
+  it('leaves the form a drag would leave, moving down and moving up', async () => {
+    const dragged = onThePage(asked());
+    const pressed = onThePage(asked());
+
+    await drag(dragged.wrapper, dragged.form.value!, 0, 1);
+    await move(pressed.wrapper, 'Shop', 'down').trigger('click');
+    expect(pressed.form.value).toEqual(dragged.form.value);
+    expect(pressed.form.value!.fields.map((f) => f.key)).toEqual([
+      'booth_size',
+      'shop_name',
+      'website',
+    ]);
+
+    await drag(dragged.wrapper, dragged.form.value!, 2, 1);
+    await move(pressed.wrapper, 'Website', 'up').trigger('click');
+    expect(pressed.form.value).toEqual(dragged.form.value);
+    expect(pressed.form.value!.fields.map((f) => f.order)).toEqual([0, 1, 2]);
+  });
+
+  it('takes with each question its key and whether the key was typed', async () => {
+    const { wrapper, form, keyTouched } = onThePage({ fields: [question({ key: 'shop_name' })] });
+    await wrapper.get('[data-testid="form-builder-add-field-button"]').trigger('click');
+    await wrapper.findAll('[data-testid="form-field-label-input"]')[1]!.setValue('Booth');
+
+    await move(wrapper, 'Booth', 'up').trigger('click');
+    expect(keyTouched.value).toEqual([false, true]);
+
+    const labels = wrapper.findAll('[data-testid="form-field-label-input"]');
+    await labels[0]!.setValue('Stall');
+    await labels[1]!.setValue('Storefront');
+    expect(form.value!.fields.map((f) => f.key)).toEqual(['stall', 'shop_name']);
+  });
+
+  it('cannot move the first question up or the last one down', () => {
+    const { wrapper } = onThePage(asked());
+
+    const off = (label: string, way: 'up' | 'down') =>
+      move(wrapper, label, way).attributes('disabled') !== undefined;
+    expect([off('Shop', 'up'), off('Shop', 'down')]).toEqual([true, false]);
+    expect([off('Booth', 'up'), off('Booth', 'down')]).toEqual([false, false]);
+    expect([off('Website', 'up'), off('Website', 'down')]).toEqual([false, true]);
+  });
+
+  it('names the buttons of a question with no label by its number', async () => {
+    const { wrapper } = onThePage(asked());
+
+    await wrapper.get('[data-testid="form-builder-add-field-button"]').trigger('click');
+
+    expect(wrapper.find('button[aria-label="Move question 4 up"]').exists()).toBe(true);
+    expect(wrapper.find('button[aria-label="Move question 4 down"]').exists()).toBe(true);
+  });
+
+  it('keeps the focus on the moved question, on its other button at an end', async () => {
+    const { wrapper } = onThePage(asked());
+
+    (move(wrapper, 'Website', 'up').element as HTMLButtonElement).focus();
+    await move(wrapper, 'Website', 'up').trigger('click');
+    await flushPromises();
+    expect(focusedName()).toBe('Move Website up');
+
+    await move(wrapper, 'Website', 'up').trigger('click');
+    await flushPromises();
+    expect(focusedName()).toBe('Move Website down');
+
+    await move(wrapper, 'Website', 'down').trigger('click');
+    await flushPromises();
+    expect(focusedName()).toBe('Move Website down');
+
+    await move(wrapper, 'Website', 'down').trigger('click');
+    await flushPromises();
+    expect(focusedName()).toBe('Move Website up');
+  });
+
+  it('offers no move on a locked form', () => {
+    const { wrapper } = onThePage(asked(), true);
+
+    expect(wrapper.findAll('button[aria-label^="Move "]')).toHaveLength(0);
   });
 });

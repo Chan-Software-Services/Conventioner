@@ -3,18 +3,6 @@ import { test, expect } from './fixtures';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
 import { inTheWindow } from './helpers/phoneWindow';
 
-/**
- * The component library's `human-check` entry (T539), at a desk and on a phone: `HumanCheck` above
- * a form's button with a key that passes unseen and one that asks for the tick, at a desk's sign-in
- * width and a 320-pixel phone's, and the two sentences a person is told.
- *
- * Cloudflare's script is played by a stand-in served at its address, so the spec measures this
- * app's layout and never depends on Cloudflare: a `3x` key draws a box of the size asked (flexible
- * 65px tall across the form, compact 150 by 140) and says it is asking for the tick; any other key
- * gives a token unseen, and a new one on each reset. The entry with Cloudflare's own script is
- * judged by eye in a builder's UI check.
- */
-
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 const DIDNT_LOAD =
@@ -61,7 +49,6 @@ async function playCloudflare(page: Page) {
 
 const form = (page: Page, id: string) => page.getByTestId(`library-human-check-${id}`);
 
-/** The check's box and the form's button, as they are drawn. */
 async function checkAndButton(at: Locator) {
   const check = await at.getByTestId('human-check').boundingBox();
   const button = await at.getByRole('button', { name: 'Create account' }).boundingBox();
@@ -113,7 +100,6 @@ eachWindow('the human check entry', (size) => {
         1,
       );
     }
-    // A 320-pixel phone's sign-in form is 224px wide: always compact.
     await expect(form(page, 'tick-phone').locator('[data-size]')).toHaveAttribute(
       'data-size',
       'compact',

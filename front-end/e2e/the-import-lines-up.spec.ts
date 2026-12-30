@@ -6,14 +6,6 @@ import { seedApplicantMarket, planSetupObject } from './helpers/seedApplicantMar
 import { seedDraftMarket } from './helpers/seedDraftMarket';
 import { marketScreenPath } from './helpers/marketScreens';
 
-/**
- * The import and the proposal line up (items 1 to 4 of bug 43; E26/F10/S01).
- *
- * The import showed a heading in full - one export's terms-and-conditions question ran to twenty
- * lines - left a grid's select blank until it was chosen, and started each value's "Choose…"
- * wherever the value ended. The proposal floated a rare option's "chosen by 2 - keep?" to the far
- * edge of its row, and drew its ceiling select half the width of the rest.
- */
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const TERMS =
@@ -64,10 +56,8 @@ test('a long heading keeps to two lines, a grid reads as ignored, and the value 
   expect(await lines(terms)).toBeLessThanOrEqual(2);
   await expect(terms).toHaveAttribute('title', TERMS);
 
-  // Unmapped, a grid says so, as every column does.
   await expect(importPage.groupSelectAt(8).field).toHaveValue('Ignore these columns');
 
-  // Every "Maps to", a grid's among them, is one column of one width.
   const fields = await page
     .locator(
       '[data-testid^="import-target-select-"][data-testid$="-input"], [data-testid^="import-group-select-"][data-testid$="-input"]',
@@ -146,7 +136,6 @@ test("the proposal keeps a rare option's count beside it, and its choices one wi
       fromStart: Math.round(count.left - rects[0].left),
     };
   });
-  // Right after the option's last word, or at the start of the next line - never off at the edge.
   if (placement.sameLine) expect(placement.gap).toBeLessThan(16);
   else expect(Math.abs(placement.fromStart)).toBeLessThan(4);
 

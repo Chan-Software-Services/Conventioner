@@ -3,14 +3,6 @@ import { test, expect, TEST_USER, BACKEND_URL, TablesPage } from './fixtures';
 import { ensureTestOrg, seedMarketWithVendors } from './helpers/seeds';
 import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 
-/**
- * The Assignments page is the assignment, read and changed (E22/F04/S04, from the-assignment-tab 01).
- *
- * Top to bottom: a summary strip (approved applicants assigned, tables used, unassigned, satisfaction, Download
- * CSV), the tables grid with its seat editing - the Tables screen, moved in - and Assignment
- * history. The old results page, its quick links and its Unassigned Tables list are gone: the
- * grid's "empty" filter shows those tables on the grid itself.
- */
 const at = (marketId: string, page: string) => `/markets/${marketId}/${page}`;
 
 test.describe('The Assignments page', () => {
@@ -34,8 +26,6 @@ test.describe('The Assignments page', () => {
     await expect(assigned).toHaveText(/^\d+ of \d+ approved applicants assigned\s*$/, {
       timeout: 15000,
     });
-    // A table counted once per date is a table-day; "tables" read as 177 tables in a room of 59
-    // (known gap 7, 2026-10-18 dry run).
     await expect(page.getByTestId('result-tables-used')).toHaveText(
       /^\d+ of \d+ table-days used\s*$/,
     );
@@ -44,10 +34,8 @@ test.describe('The Assignments page', () => {
     );
     await expect(page.getByTestId('assignment-satisfaction-score')).toBeVisible();
     await expect(page.getByTestId('tables-count-assigned')).toBeVisible();
-    // The trail is behind its own button now, not under every table (E35/F03/S03).
     await expect(page.getByTestId('market-history')).toHaveCount(0);
     await expect(page.getByTestId('result-history-button')).toBeVisible();
-    // Retired with the old results page.
     await expect(page.getByTestId('assignment-results-view-tables-button')).toHaveCount(0);
 
     const before = await assigned.textContent();
@@ -58,10 +46,6 @@ test.describe('The Assignments page', () => {
     await expect(assigned).not.toHaveText(before ?? '', { timeout: 10000 });
   });
 
-  /**
-   * The statistics open under the strip (E22/F04/S05): an inline panel, closed by default, holding
-   * the per date, section, tier and table choice counts. Not a dialog, because this is reading.
-   */
   test('the statistics open under the strip, survive a refresh, and filter the grid', async ({
     authenticatedPage: page,
     request,
@@ -113,8 +97,6 @@ test.describe('The Assignments page', () => {
     await page.getByTestId('result-download-csv-button').click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/\.csv$/);
-    // The name each vendor chose, then their full name, then the address (E35/F03/S02), then
-    // whether the review approved them (E36/F02/S03).
     const text = readFileSync((await file.path()) as string, 'utf8');
     expect(text.split('\n')[0].startsWith('Name,Full name,Email,Approval,')).toBe(true);
     expect(text).toContain('Alice Example,Alice Example,alice@example.com,Approved');
@@ -157,8 +139,6 @@ test.describe('The Assignments page', () => {
     await expect(
       empty.getByRole('link', { name: 'Set the rules and allocate tables' }),
     ).toBeVisible();
-    // Where a run can happen, the tables stay: a vendor pinned before the first run is placed
-    // around by it (E11/F02/S01), so they are offered for that and not as a result.
     await expect(page.getByTestId('result-pin-before-run')).toContainText(
       'allocating tables assigns',
     );
@@ -176,7 +156,6 @@ test.describe('The Assignments page', () => {
     await expect(page.getByTestId('result-empty')).toContainText('still a draft', {
       timeout: 15000,
     });
-    // Nowhere a run can happen, no grid of empty tables stands in for a result (E31/F03/S05).
     await expect(page.getByTestId('result-pin-before-run')).toHaveCount(0);
     await expect(page.getByTestId('tables-count-empty')).toHaveCount(0);
   });

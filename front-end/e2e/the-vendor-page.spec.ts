@@ -9,13 +9,6 @@ import {
 import { seedApprovedVendor } from './helpers/seedApplication';
 import { marketPagePath, marketSetupPath, vendorPagePath } from './helpers/marketScreens';
 
-/**
- * One vendor page per market, under the market's own address (T202, ADR 0022, T469).
- *
- * The vendor opens `/<slug>/vendor`, sees the market's name and the sign-in, signs in with the code sent to
- * them, and reads "Submitted" until results are published, then their table, on one page; the
- * organizer's Publish results says that is where they read it, and that no email is sent.
- */
 const DATE = '2099-08-01';
 const CODE = '642097';
 
@@ -27,7 +20,6 @@ async function post(request: APIRequestContext, path: string, data: object = {})
   expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
 }
 
-/** A market taking applications on its page, with one vendor who has applied. */
 async function marketWithAVendor(request: APIRequestContext, vendor: string) {
   const market = await seedApplicantMarket(
     request,
@@ -52,13 +44,11 @@ async function signIn(page: Page, market: ApplicantMarketSeed, vendor: string) {
   await expect(vendorPage.marketName).toHaveText(market.marketName);
   await expect(vendorPage.emailStep).toBeVisible();
   await vendorPage.requestCode(vendor);
-  // Email is off on this stack, so the code the vendor would read is planted in its place.
   createApplicantLoginChallenge(market.marketId, vendor, CODE);
   await vendorPage.enterCode(CODE);
   return vendorPage;
 }
 
-/** Nothing on the page runs past the window's right edge. */
 async function fitsTheWindow(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
@@ -89,7 +79,6 @@ for (const [label, viewport] of [
       await expect(vendorPage.editButton).toBeVisible();
       await fitsTheWindow(page);
 
-      // Edit opens the form on the page itself, on the saved answers, and it fits the window too.
       await vendorPage.editButton.click();
       await expect(vendorPage.input('business_name')).toHaveValue('Fixture Prints');
       await expect(page).toHaveURL(new RegExp(`${vendorPagePath(market.marketSlug)}$`));
@@ -97,7 +86,6 @@ for (const [label, viewport] of [
       await vendorPage.cancelButton.click();
       await expect(vendorPage.form).toHaveCount(0);
 
-      // Whatever the review decided, nothing is told before publishing; then the table is.
       await post(request, `/markets/${market.marketId}/transition`, { toPhase: 'assignment' });
       await post(request, `/markets/${market.marketId}/assignment`);
       await page.reload();
@@ -112,7 +100,6 @@ for (const [label, viewport] of [
       await expect(vendorPage.answers).toContainText('Fixture Prints');
       await fitsTheWindow(page);
 
-      // Sign out leaves a shared device asking for an address again.
       await vendorPage.signOutButton.click();
       await expect(vendorPage.emailInput).toBeVisible();
       await page.reload();
@@ -135,7 +122,6 @@ test('Publish results says vendors read it on the vendor page, and gives its add
   await expect(page.getByTestId('applications-publish-hint')).toHaveText(
     "Vendors read whether they have a table on the market's vendor page. No email is sent.",
   );
-  // The rail's address for vendors, beside the market page's for the public (T469).
   const chip = page.getByTestId('phase-rail-vendor-page');
   await expect(chip).toContainText('Vendor page');
   await expect(page.getByTestId('phase-rail-vendor-page-link')).toHaveAttribute(
@@ -160,7 +146,6 @@ test('Publish results says vendors read it on the vendor page, and gives its add
 
   await setup.confirmPublishResults();
 
-  // And it is the page vendors read their result on.
   await page.goto(new URL(url).pathname);
   await expect(page.getByTestId('vendor-page-market-name')).toBeVisible({ timeout: 15000 });
 });
@@ -169,9 +154,6 @@ test("the form's old address is a page that is not there, even while the market 
   page,
   request,
 }) => {
-  // Applying is on the vendor page itself now; `/<slug>/apply` is deleted, not redirected (Daniel:
-  // nobody uses it), so it falls to the app's not-found page like any other address, and so does
-  // the same under the vendor page's address (T469).
   const market = await marketWithAVendor(request, `old-apply-${Date.now()}@example.com`);
   for (const address of [
     `${marketPagePath(market.marketSlug)}/apply`,

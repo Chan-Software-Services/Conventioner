@@ -4,22 +4,6 @@ import { PublicMapPage } from './pages/PublicMapPage';
 import { inTheWindow, PHONE_AND_DESK } from './helpers/phoneWindow';
 import { seedMarketDayMap, type SeededMarketDayMap } from './helpers/seedMarketDayMap';
 
-/**
- * The public map's card on a phone (T465 ticket 08, Daniel's Q1, option (c)), opened signed out on
- * the seam's seeded market: North Wing's Aisle A 1 held by Ember Ceramics (a website and an
- * Instagram), Aisle A 3 shared today by Loom House and Paper Moth Press, Aisle A 4 free.
- *
- * Under 1000px the card of the table picked lies over the vendor panel's top, the panel's full
- * width, so the whole hall stays in view with the table outlined; the list stays under it and
- * shows below it, and comes back whole when the card is closed. Nothing holding the focus lies
- * under it: Tab into the search field closes it, and a row opened by Enter, or reached by Tab, is
- * scrolled clear of it, or the card closes or gives the focus to its Close. A card taller than
- * the panel scrolls in its own box. At 640px and under every control it holds, and the selects,
- * the zoom and the vendor rows, are 44px tall at least. On a phone's browser, whose bars make `100vh` taller
- * than the window it shows, the page and the shell take `100dvh` while the page fills the window.
- * At a desk the card is the speech bubble, never in the panel.
- */
-
 test.describe.configure({ mode: 'serial' });
 
 let seeded: SeededMarketDayMap;
@@ -30,8 +14,6 @@ test.beforeAll(async ({ request }) => {
   });
 });
 
-// Held at the seed's instant: a run that passes midnight would open the map on the seed's next
-// day, where other vendors sit at other tables.
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(seeded.seededAt);
 });
@@ -42,7 +24,6 @@ type Box = { x: number; y: number; width: number; height: number };
 const boxOf = async (locator: Locator): Promise<Box> => (await locator.boundingBox())!;
 const bottom = (box: Box) => box.y + box.height;
 
-/** Whether the element drawn at a point is inside the locator's element. */
 const drawnAt = (locator: Locator, x: number, y: number) =>
   locator.evaluate(
     (el, [px, py]) => {
@@ -52,8 +33,6 @@ const drawnAt = (locator: Locator, x: number, y: number) =>
     [x, y],
   );
 
-/** The card lies over the panel's top, the panel's full width, no taller than the panel, and the
- *  hall above it stands wholly in the window, uncovered. */
 async function expectAtThePanelsTop(page: Page, map: PublicMapPage) {
   const panel = await boxOf(map.vendorsPanel);
   const scroller = await boxOf(map.cardScroller);
@@ -82,9 +61,6 @@ async function expectAtThePanelsTop(page: Page, map: PublicMapPage) {
     expect(await drawnAt(map.hall, x, y), `the hall is drawn at ${x}, ${y}`).toBe(true);
 }
 
-/** What holds the focus is wholly in the window and under nothing: the element drawn at the middle
- *  of each of its edges, 2px in (half its height in at the ends, clear of a pill's round ends,
- *  which a hit test respects), and at its middle is it or inside it (WCAG 2.4.11). */
 async function expectFocusInSight(page: Page, what: string) {
   const seen = await page.evaluate(() => {
     const focused = document.activeElement as HTMLElement | null;
@@ -112,8 +88,6 @@ async function expectFocusInSight(page: Page, what: string) {
   expect(seen.hidden, `${what}: ${seen.name} is wholly in sight`).toEqual([]);
 }
 
-/** The declared `min-height` that wins on the element a selector names, as the cascade gives it
- *  (`100vh` and `100dvh` compute to the same pixels in a window with no browser bars). */
 async function winningMinHeight(page: Page, selector: string): Promise<string | undefined> {
   const cdp = await page.context().newCDPSession(page);
   try {
@@ -122,7 +96,6 @@ async function winningMinHeight(page: Page, selector: string): Promise<string | 
     const { root } = await cdp.send('DOM.getDocument');
     const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
     const { matchedCSSRules = [] } = await cdp.send('CSS.getMatchedStylesForNode', { nodeId });
-    // The rules come in the cascade's order, the last one winning.
     const declared = matchedCSSRules.flatMap((match) =>
       match.rule.style.cssProperties
         .filter((p) => p.name === 'min-height' && !p.disabled && p.parsedOk !== false)
@@ -153,7 +126,6 @@ test.describe(`the card at the vendor panel's top ${PHONE.name}`, () => {
     await expect(map.cardNames).toHaveText(['Ember Ceramics']);
     await expect(map.cardScroller.getByTestId('public-map-card')).toHaveCount(1);
     await expectAtThePanelsTop(page, map);
-    // The list stays under it, unmoved.
     await expect(map.vendors).toHaveCount(rows);
     expect((await boxOf(map.vendors.first())).y).toBeCloseTo(firstRow.y, 0);
     await expectAccessible('the public map, the phone card open');
@@ -162,7 +134,6 @@ test.describe(`the card at the vendor panel's top ${PHONE.name}`, () => {
     await expect(map.card).toHaveCount(0);
     await expect(map.cardScroller).toHaveCount(0);
     await expect(page).not.toHaveURL(/[?&]table=/);
-    // Nothing lies over the list now: its first row and the search are drawn where they stand.
     const first = await boxOf(map.vendors.first());
     expect(await drawnAt(map.vendors.first(), first.x + 8, first.y + first.height / 2)).toBe(true);
     const field = await boxOf(map.searchInput);
@@ -176,7 +147,6 @@ test.describe(`the card at the vendor panel's top ${PHONE.name}`, () => {
     await expect(map.cardCode).toHaveText('Aisle A 4');
     await expectAtThePanelsTop(page, map);
 
-    // The first row whose middle stands below the card, drawn there and pressable.
     const cardEnd = bottom(await boxOf(map.cardScroller));
     const panelEnd = bottom(await boxOf(map.vendorsPanel));
     let below: Locator | null = null;
@@ -217,8 +187,6 @@ test.describe(`the card at the vendor panel's top ${PHONE.name}`, () => {
   }) => {
     const map = new PublicMapPage(page);
     await map.goto(seeded.slug);
-    // Each row opened by Enter: the card opens over the panel's top, and the focus is never left
-    // under it, the row scrolled clear below it or the focus given to its Close.
     const rows = await map.vendors.count();
     expect(rows).toBeGreaterThan(2);
     for (let row = 0; row < rows; row++) {
@@ -230,7 +198,6 @@ test.describe(`the card at the vendor panel's top ${PHONE.name}`, () => {
       await expectFocusInSight(page, `Enter on row ${row + 1}`);
       await page.keyboard.press('Escape');
     }
-    // From the last row opened, every stop Tab reaches stays in sight.
     await map.vendors.nth(rows - 1).focus();
     await page.keyboard.press('Enter');
     await expect(map.card).toHaveCount(1);
@@ -281,14 +248,12 @@ test.describe(`the card at the vendor panel's top ${PHONE.name}`, () => {
     expect(await winningMinHeight(page, 'body')).toBe('100dvh');
     expect(await winningMinHeight(page, '.app-container')).toBe('100dvh');
 
-    // Without the class, as on every other page, both keep `100vh`.
     await page.evaluate(() => document.documentElement.classList.remove('fills-the-window'));
     expect(await winningMinHeight(page, 'body')).toBe('100vh');
     expect(await winningMinHeight(page, '.app-container')).toBe('100vh');
   });
 });
 
-/** A small phone, 375 by 667, whose panel is shorter than a shared table's whole card. */
 const SMALL_PHONE = { ...PHONE.use, viewport: { width: 375, height: 667 }, deviceScaleFactor: 2 };
 
 test.describe("the card at the vendor panel's top on a small phone", () => {
@@ -298,7 +263,6 @@ test.describe("the card at the vendor panel's top on a small phone", () => {
     page,
   }) => {
     const map = new PublicMapPage(page);
-    // Both halves of the shared table, the tallest card the seed has.
     await map.goto(seeded.slug, { table: 'north-table-3', half: 'middle' });
     await expect(map.cardHalves).toHaveCount(2);
     await expectAtThePanelsTop(page, map);
@@ -308,7 +272,6 @@ test.describe("the card at the vendor panel's top on a small phone", () => {
       bottom(await boxOf(lastLink)),
       "the card's last link starts cut off at the box's foot",
     ).toBeGreaterThan(bottom(await boxOf(scroller)));
-    // It is reached by scrolling the card's own box, the hall and the page unmoved.
     const hallBefore = await boxOf(map.hall);
     await lastLink.scrollIntoViewIfNeeded();
     expect(await scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);

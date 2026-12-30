@@ -11,14 +11,6 @@ import { grantMarketRole } from './helpers/grantMarketRole';
 import { placeLink } from './helpers/topBar';
 import { MarketsPage } from './pages/MarketsPage';
 
-/**
- * The first import's preview step offers the reviewers (E38/F07/S02).
- *
- * A Google Form market's first import is its way into the review. The owner imports three rows and
- * ticks two reviewers on the preview step; the reviewers are written before the rows, so the rows
- * are dealt as they arrive, round robin in the order the vendors applied: two to the first reviewer
- * and one to the second.
- */
 const PASSWORD = 'e2epassword123';
 const ANA = 'e2e-first-import-ana@example.com';
 const BEN = 'e2e-first-import-ben@example.com';
@@ -47,7 +39,6 @@ const MAPPING: Record<string, string> = {
   'What do you sell?': 'product_type',
 };
 
-/** In the order they applied, which the file does not follow: the deal goes by the timestamp. */
 const FIRST = 'nadia@ember.test';
 const SECOND = 'theo@thistle.test';
 const THIRD = 'iris@driftwood.test';
@@ -59,7 +50,6 @@ const CSV = [
   `2026/05/03 8:02:10,${THIRD},Iris Vale,Driftwood Prints,2099-08-08,1,Gold,full,"Garden, Main Hall",Linocuts`,
 ].join('\n');
 
-/** A Google Form draft of the owner's, ready for its first import, with Ana and Ben on it. */
 async function draftWithPeople(request: APIRequestContext, fields?: Record<string, unknown>[]) {
   for (const email of [ANA, BEN]) ensureVerifiedUser(email, PASSWORD);
   const market = await seedApplicantMarket(
@@ -90,7 +80,6 @@ test('a first import with two reviewers ticked deals its three rows 2 and 1, in 
   await importPage.clickPreview();
   await expect(importPage.previewCounts).toContainText('3 of 3 rows');
 
-  // The section names itself, offers the choice with its hint, and chooses no one.
   await expect(page.getByRole('region', { name: 'Reviewers' })).toHaveAttribute(
     'data-testid',
     'import-reviewers',
@@ -103,7 +92,6 @@ test('a first import with two reviewers ticked deals its three rows 2 and 1, in 
   await importPage.clickConfirm();
   await expect(importPage.resultSummary).toContainText('Imported 3 new applications');
 
-  // The done step leads to the review, whose list answers each application's reviewer.
   const listed = page.waitForResponse(
     (response) =>
       response.request().method() === 'GET' &&
@@ -122,7 +110,6 @@ test('a first import with two reviewers ticked deals its three rows 2 and 1, in 
   expect(dealt).toEqual({ [FIRST]: ANA, [SECOND]: BEN, [THIRD]: ANA });
 });
 
-/** Every import the page sends, by its address, and the write of the reviewers held by a route. */
 async function holdTheWrite(page: Page) {
   const imports: string[] = [];
   page.on('request', (sent) => {
@@ -136,7 +123,6 @@ async function holdTheWrite(page: Page) {
   return { imports, held, write };
 }
 
-/** The rail's way into a draft's first import, so the page stands on the app already running. */
 async function followTheRail(page: Page, importPage: CsvImportPage) {
   await page.getByTestId('phase-rail-fix').click();
   await expect(importPage.view).toBeVisible();
@@ -173,14 +159,12 @@ test('a first import left during its write imports nothing, here or into the mar
   await importPage.clickConfirm();
   await expect.poll(() => held.length).toBe(1);
 
-  // By the app bar and the Markets page, as a person goes, so the app stays the one running.
   await placeLink(page, 'Markets').click();
   const markets = new MarketsPage(page);
   await markets.narrowTo(there.marketName);
   await markets.card(there.marketName).getByTestId('market-card-name').getByRole('button').click();
   await expect(page).toHaveURL(new RegExp(`/markets/${there.marketId}/`));
 
-  // Answered by the server, so the market re-read that comes next says the write landed.
   const reread = page.waitForResponse(
     (response) =>
       response.request().method() === 'GET' &&
@@ -204,7 +188,6 @@ test('a file the person left never replaces the one they confirmed last', async 
   request,
 }) => {
   const market = await draftWithPeople(request);
-  // Arrive from Tools, a view of its own, so that Back leaves the import.
   await page.goto(marketScreenPath(market.marketId, 'tools'));
   const importPage = new CsvImportPage(page);
   await followTheRail(page, importPage);
@@ -233,8 +216,6 @@ test('a file the person left never replaces the one they confirmed last', async 
   await expect(importPage.confirmButton).toBeDisabled();
   expect(imports).toEqual([]);
 
-  // The gone page's re-read answers before this page's import can: a gone page importing would have
-  // sent it by the time the result shows.
   const reread = page.waitForResponse(
     (response) =>
       response.request().method() === 'GET' &&
@@ -251,10 +232,6 @@ test('a file the person left never replaces the one they confirmed last', async 
   expect(nadia?.formData.product_type).toBe('Linocuts');
 });
 
-/**
- * Two drafts' imports in one running app, the page on the second's: going between them by history is
- * a long press on Back, where the router keeps the page and hands it the other market.
- */
 async function twoImports(
   page: Page,
   request: APIRequestContext,
@@ -276,7 +253,6 @@ async function twoImports(
   await followTheRail(page, importPage);
   const hereAt = await position();
 
-  /** From Map columns, or Preview with no import running, the jump asks first, answered Leave (T271). */
   const go = async (steps: number, marketId: string, fromAMapping: boolean) => {
     await page.evaluate((delta) => history.go(delta), steps);
     if (fromAMapping) {
@@ -295,7 +271,6 @@ async function twoImports(
   };
 }
 
-/** Holds what the page sends to `address`, so that a jump can come before its answer. */
 async function holdRequests(page: Page, address: RegExp) {
   const held: Route[] = [];
   await page.route(address, (route) => {
@@ -304,7 +279,6 @@ async function holdRequests(page: Page, address: RegExp) {
   return held;
 }
 
-/** The page once whatever was in flight has answered: the drop zone takes a file again, and says nothing. */
 async function expectAFreshUpload(importPage: CsvImportPage) {
   await expect(importPage.fileInput).toBeEnabled();
   await expect(importPage.preview).toBeHidden();
@@ -457,7 +431,6 @@ test("reading a file's columns, answered after a jump, leaves the market jumped 
   await expectAFreshUpload(importPage);
 });
 
-/** The market jumped to has a question of its own, which a form written over it would lose. */
 const ITS_OWN_QUESTION = {
   key: 'only_the_first_asks',
   label: 'Only the first market asks this',
@@ -478,7 +451,6 @@ async function formKeys(request: APIRequestContext, marketId: string) {
   return form.fields.map((field) => field.key);
 }
 
-/** On Map columns, a column with nowhere to go, its offer on screen and not yet pressed. */
 async function toTheFormsOffer(page: Page, importPage: CsvImportPage) {
   await importPage.chooseFile(
     [[...HEADERS, HANDSHAKE].join(','), `${CSV.split('\n')[1]},Left hand twice`].join('\n'),
@@ -487,10 +459,6 @@ async function toTheFormsOffer(page: Page, importPage: CsvImportPage) {
   return page.getByTestId('import-add-a-field-button');
 }
 
-/**
- * The frame draws its slot again with the other market in hand, and until then an open dialog is
- * hidden too, so the Upload comes first, and two frames for an answer just in to draw what it would.
- */
 async function expectNoDialogOverAFreshUpload(page: Page, importPage: CsvImportPage) {
   await expectAFreshUpload(importPage);
   await page.evaluate(

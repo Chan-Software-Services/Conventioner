@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { defineComponent, h, ref, type PropType } from 'vue';
+import { defineComponent, h, nextTick, ref, type PropType } from 'vue';
 import AppDialog from '@/components/AppDialog.vue';
 import SearchPicker from '@/components/SearchPicker.vue';
 import { useDialogSubmit } from '@/utils/useDialogSubmit';
@@ -923,5 +923,147 @@ describe("the close's place is the title's line, in tokens (T422)", () => {
     const close = rule(drawer, '.detail-close');
     expect(close.top).toBe('calc(var(--text-lg) * var(--leading) / 2)');
     expect(close.transform).toBe('translateY(-50%)');
+  });
+});
+
+const RowsHost = defineComponent({
+  props: { addable: { type: Boolean, default: true } },
+  setup(props, { expose }) {
+    const rows = ref(['a', 'b', 'c']);
+    const asking = ref(false);
+    expose({ rows, asking });
+    return () => [
+      h(
+        AppDialog,
+        { open: true, title: 'Table types', testid: 'types' },
+        {
+          default: () => [
+            h(
+              'ul',
+              rows.value.map((row) =>
+                h('li', { key: row }, [
+                  h('button', { type: 'button', 'data-testid': `types-menu-${row}` }, row),
+                ]),
+              ),
+            ),
+            ...(props.addable
+              ? [h('button', { type: 'button', 'data-testid': 'types-add' }, 'Add a type')]
+              : []),
+          ],
+        },
+      ),
+      h(
+        AppDialog,
+        { open: asking.value, title: 'Remove the type?', testid: 'ask', confirmLabel: 'Remove' },
+        { default: () => [] },
+      ),
+    ];
+  },
+});
+
+async function openRows(rows: string[], addable = true) {
+  wrapper = mount(RowsHost, { attachTo: document.body, props: { addable } });
+  const state = wrapper.vm as unknown as { rows: string[]; asking: boolean };
+  state.rows = rows;
+  await flushPromises();
+  return state;
+}
+
+async function theNextFrame() {
+  await flushPromises();
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+describe('a row that goes from an open dialog', () => {
+  it.each([
+    ['first', ['a', 'b', 'c'], 'a', 'types-menu-b'],
+    ['middle', ['a', 'b', 'c'], 'b', 'types-menu-c'],
+    ['last', ['a', 'b', 'c'], 'c', 'types-add'],
+    ['only', ['a'], 'a', 'types-add'],
+  ])('the %s row, holding the focus, leaves it on what follows', async (_, rows, gone, next) => {
+    const state = await openRows(rows);
+    byTestId(`types-menu-${gone}`)!.focus();
+
+    state.rows = rows.filter((row) => row !== gone);
+    await theNextFrame();
+
+    expect(document.activeElement).toBe(byTestId(next));
+  });
+
+  it('leaves it on the row before when nothing follows', async () => {
+    const state = await openRows(['a', 'b'], false);
+    byTestId('types-menu-b')!.focus();
+
+    state.rows = ['a'];
+    await theNextFrame();
+
+    expect(document.activeElement).toBe(byTestId('types-menu-a'));
+  });
+
+  it('leaves it on the window when it was the only control', async () => {
+    const state = await openRows(['a'], false);
+    byTestId('types-menu-a')!.focus();
+
+    state.rows = [];
+    await theNextFrame();
+
+    expect(document.activeElement).toBe(byTestId('types-window'));
+  });
+
+  it('brings the focus back when the row had lost it before going', async () => {
+    const state = await openRows(['a', 'b']);
+    byTestId('types-menu-a')!.focus();
+    byTestId('types-menu-a')!.blur();
+
+    state.rows = ['b'];
+    await theNextFrame();
+
+    expect(document.activeElement).toBe(byTestId('types-menu-b'));
+  });
+
+  it('does not move a focus that is elsewhere in the dialog', async () => {
+    const state = await openRows(['a', 'b', 'c']);
+    byTestId('types-menu-c')!.focus();
+
+    state.rows = ['b', 'c'];
+    await theNextFrame();
+
+    expect(document.activeElement).toBe(byTestId('types-menu-c'));
+  });
+
+  it('leaves the focus where whoever removed the row put it', async () => {
+    const state = await openRows(['a', 'b']);
+    byTestId('types-menu-a')!.focus();
+
+    state.rows = ['b'];
+    await nextTick();
+    byTestId('types-add')!.focus();
+    await theNextFrame();
+
+    expect(document.activeElement).toBe(byTestId('types-add'));
+  });
+
+  it('gets the focus back when its row went while a dialog over it held the focus', async () => {
+    const state = await openRows(['a', 'b']);
+    byTestId('types-menu-a')!.focus();
+    state.asking = true;
+    await flushPromises();
+
+    state.rows = ['b'];
+    await theNextFrame();
+    state.asking = false;
+    await theNextFrame();
+
+    expect(document.activeElement).toBe(byTestId('types-menu-b'));
+  });
+
+  it.each(['a', 'b'])('keeps the focus on row %s when the rows change places', async (row) => {
+    const state = await openRows(['a', 'b']);
+    byTestId(`types-menu-${row}`)!.focus();
+
+    state.rows = ['b', 'a'];
+    await theNextFrame();
+
+    expect(document.activeElement).toBe(byTestId(`types-menu-${row}`));
   });
 });

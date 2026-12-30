@@ -9,6 +9,8 @@ import FormBuilder from '@/components/application/FormBuilder.vue';
 import EssentialFieldsPanel from '@/components/application/EssentialFieldsPanel.vue';
 import type { ApplicationForm, FormField } from '@/assets/types/datatypes';
 import { MARKET_CHANGED_CODE } from '@/utils/api';
+import { EMPTY_ESSENTIAL_OPTIONS } from '@/utils/essentialFields';
+import { liveHighlights } from '@/utils/reviewHighlights';
 import { useMarketStore } from '@/stores/market';
 import { MARKET_ID, marketRoute, marketRouter, serveMarket } from './support/marketScreen';
 
@@ -72,7 +74,7 @@ function serve(applicationForm: ApplicationForm, applicationFormLockReason: stri
   );
 }
 
-async function mountOnFormTab() {
+async function mountOnFormTab(alsoDrawn: Record<string, boolean> = {}) {
   const wrapper = mount(MarketSetupView, {
     shallow: true,
     global: {
@@ -80,6 +82,7 @@ async function mountOnFormTab() {
         MarketFrame: false,
         MarketFormTab: false,
         StepHeader: false,
+        ...alsoDrawn,
         ElementSettingContainer: {
           template: '<div><slot name="setting-title" /><slot name="setting-content" /></div>',
         },
@@ -510,5 +513,158 @@ describe('the form tab sends one whole-form save at a time', () => {
 
     expect(api.put).toHaveBeenCalledTimes(2);
     expect(sent()[1]).toMatchObject({ formRevision: 5, unaskedEssentials: ['a', 'b'] });
+  });
+});
+
+const QUESTIONS_DRAWN = {
+  FormBuilder: false,
+  FormFieldEditor: false,
+  draggable: false,
+  MoveButtons: false,
+};
+
+async function writingQuestions(fields: FormField[]) {
+  serve(form(fields));
+  formApi.mockResolvedValue(formRead(form(fields), 4));
+  const puts = heldPuts();
+  const wrapper = await mountOnFormTab(QUESTIONS_DRAWN);
+  await openStep(wrapper, 'questions');
+  return { wrapper, puts };
+}
+const labelBoxes = (wrapper: Wrapper) => wrapper.findAll('[data-testid="form-field-label-input"]');
+async function relabel(wrapper: Wrapper, at: number, label: string) {
+  await labelBoxes(wrapper)[at]!.setValue(label);
+  await flushPromises();
+}
+async function addQuestion(wrapper: Wrapper, label: string) {
+  await wrapper.get('[data-testid="form-builder-add-field-button"]').trigger('click');
+  await relabel(wrapper, labelBoxes(wrapper).length - 1, label);
+}
+async function typeKey(wrapper: Wrapper, at: number, key: string) {
+  await wrapper.findAll('[data-testid="form-field-key-input"]')[at]!.setValue(key);
+  await flushPromises();
+}
+async function save(wrapper: Wrapper) {
+  await saveButton(wrapper).trigger('click');
+  await flushPromises();
+}
+const keysSent = (at: number) => sent()[at]!.fields.map((f) => f.key);
+
+describe('a saved question keeps its key, whatever its label becomes', () => {
+  it('keeps the key of a question added, saved and then relabelled', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await puts.answer();
+    await relabel(wrapper, 1, 'Stall theme and colours');
+    await save(wrapper);
+    expect(keysSent(0)).toEqual(['shop_name', 'stall_theme']);
+    expect(keysSent(1)).toEqual(['shop_name', 'stall_theme']);
+  });
+
+  it('keeps the key the server holds for a question relabelled while the save was out', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await relabel(wrapper, 1, 'Stall theme and colours');
+    await puts.answer();
+    await save(wrapper);
+    expect(keysSent(1)).toEqual(['shop_name', 'stall_theme']);
+    expect(sent()[1]!.fields[1]!.label).toBe('Stall theme and colours');
+  });
+
+  it('keeps with its question the key of one moved while the save was out', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await wrapper.get('button[aria-label="Move Stall theme up"]').trigger('click');
+    await flushPromises();
+    await puts.answer();
+    await relabel(wrapper, 0, 'Colours');
+    await save(wrapper);
+    expect(keysSent(1)).toEqual(['stall_theme', 'shop_name']);
+  });
+
+  it('keys a question by its label when it is one added while the save was out', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await addQuestion(wrapper, 'Table');
+    await puts.answer();
+    await relabel(wrapper, 2, 'Table size');
+    await save(wrapper);
+    expect(keysSent(1)).toEqual(['shop_name', 'stall_theme', 'table_size']);
+  });
+
+  it('keeps the key of one whose key the organizer typed while the save was out', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await typeKey(wrapper, 1, 'theme');
+    await puts.answer();
+    await relabel(wrapper, 1, 'Colours');
+    await save(wrapper);
+    expect(keysSent(1)).toEqual(['shop_name', 'theme']);
+  });
+
+  it('takes the saved key back when the key box is cleared while the save was out', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await typeKey(wrapper, 1, 'theme');
+    await typeKey(wrapper, 1, '');
+    await puts.answer();
+    await save(wrapper);
+    expect(keysSent(1)).toEqual(['shop_name', 'stall_theme']);
+  });
+
+  it('a refused save changes no key, which goes on following its label', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await puts.refuse(offline());
+    await relabel(wrapper, 1, 'Colours');
+    await save(wrapper);
+    expect(keysSent(1)).toEqual(['shop_name', 'colours']);
+  });
+
+  it('keeps one row to a question shown when the form locks while the save is out', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await addQuestion(wrapper, 'Table');
+    serve(form([SHOP]), LOCK);
+    formApi.mockReturnValue(new Promise(() => {}));
+    await useMarketStore().refresh();
+    await flushPromises();
+    await puts.answer();
+
+    expect(questionsShown(wrapper)).toEqual(['shop_name', 'stall_theme']);
+    expect(wrapper.findComponent(FormBuilder).props('rows')).toHaveLength(2);
+  });
+
+  it('gives a new question the label key of one relabelled while the save was out, and will not save both', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Table');
+    await save(wrapper);
+    await relabel(wrapper, 1, 'Chair');
+    await addQuestion(wrapper, 'Table');
+    await puts.answer();
+
+    expect(questionsShown(wrapper)).toEqual(['shop_name', 'table', 'table']);
+    expect(saveButton(wrapper).attributes('disabled')).toBeDefined();
+  });
+
+  it('leaves a review highlight on a saved question standing after a relabel and a save', async () => {
+    const { wrapper, puts } = await writingQuestions([SHOP]);
+    await addQuestion(wrapper, 'Stall theme');
+    await save(wrapper);
+    await puts.answer();
+    await relabel(wrapper, 1, 'Stall theme and colours');
+    await save(wrapper);
+    await puts.answer();
+    expect(liveHighlights(['stall_theme'], sent()[1]!.fields, EMPTY_ESSENTIAL_OPTIONS)).toEqual([
+      'stall_theme',
+    ]);
   });
 });

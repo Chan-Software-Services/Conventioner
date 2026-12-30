@@ -20,7 +20,13 @@ describes:
   - front-end/e2e/screen-sweeps-plan.spec.ts
   - front-end/e2e/screen-sweeps-vendors-to-signed-out.spec.ts
   - front-end/e2e/sizing-model.spec.ts
+  - front-end/e2e/the-brand-reaches-the-browser.spec.ts
   - front-end/e2e/the-code-field.spec.ts
+  - front-end/e2e/the-component-library-components.spec.ts
+  - front-end/e2e/the-component-library-export-vendors.spec.ts
+  - front-end/e2e/the-component-library-primitives.spec.ts
+  - front-end/e2e/the-door-on-a-phone.spec.ts
+  - front-end/e2e/typography.spec.ts
   - front-end/index.html
   - front-end/public/manifest.webmanifest
   - front-end/scripts/brand-icons.ts
@@ -47,6 +53,7 @@ describes:
   - front-end/src/components/FileDropZone.vue
   - front-end/src/components/FilterToggles.vue
   - front-end/src/components/ListFrame.vue
+  - front-end/src/components/MoveButtons.vue
   - front-end/src/components/NameList.vue
   - front-end/src/components/OrderedList.vue
   - front-end/src/components/OrganizationBand.vue
@@ -180,6 +187,10 @@ The reset in [`front-end/src/assets/main.css`](../front-end/src/assets/main.css)
 [`everyControlRendersInOutfit.test.ts`](../front-end/src/__tests__/everyControlRendersInOutfit.test.ts) parses `base.css` and `main.css` as they ship, and holds that `body` names `--font-ui`, whose first family is Outfit, and that a rule of those two sheets gives each of the four controls `font: inherit`.
 It asks for the shorthand, which brings the size and the weight with the family, since a control left at the browser's own 13.3333px is as wrong as one left in Arial.
 It checks that the inheriting rule exists, not that nothing later overrides it, and for the controls it does not read a component's `<style>`: [`e2e/typography.spec.ts`](../front-end/e2e/typography.spec.ts) walks what the browser draws.
+A computed `font-family` is what the page declared, not what the browser painted, so the walk also asks `document.fonts` that the faces a screen's elements name have loaded.
+It asks only for those, since a browser loads a webfont when something uses it, and a declared face that nothing on a screen uses is never loaded there.
+It fails on a user-agent default rather than holding a list of allowed faces, which whoever added a face would have to update: what it catches is a face nobody chose.
+It reads a control with no text of its own too, since an empty `<input>` still draws its placeholder and its typed value in the face it inherited.
 It also fails on the word `Inter` in any `.css`, `.vue` or `.ts` file under `src` but itself, outside `/* */` and whole-line `//` comments, which may name it to say why it went.
 
 Of those 274 Outfit declarations, 273 only restated what `body` now says and are gone; the surviving one opts a chip back out of a heading that sets Merge One around it. `front-end/src` went from 363 `font-family` declarations to 92, and now names a face in CSS only in the three `@font-face` rules of `main.css` and two font tokens of `base.css`, `--font-ui` and `--font-display`.
@@ -751,10 +762,10 @@ The favicon set in [`front-end/public/`](../front-end/public/) is generated from
 | `icon-maskable-512.png`        | 512        | white, the mark at 384 | The manifest's `maskable` icon: a launcher crops it to its own shape, and the mark stays inside the central 409px circle. |
 
 When the mark changes, run `npm run brand-icons` in `front-end/` and commit what it writes.
-[`scripts/brand-icons.ts`](../front-end/scripts/brand-icons.ts) renders with the Chromium `@playwright/test` installs and writes the ICO itself, so it adds no dependency, and neither CI nor the build runs it.
+[`scripts/brand-icons.ts`](../front-end/scripts/brand-icons.ts) renders with the Chromium `@playwright/test` installs and writes the ICO itself, so it adds no dependency, and neither CI nor the build runs it, so a deploy's build needs no browser.
 `theBrandHasOneFolder.test.ts` asserts what the committed icon files hold and compares no PNG with a fresh render, since a render's bytes depend on the Chromium that draws it.
 `index.html`'s ICO link says `sizes="32x32"` on purpose: without it Chrome may choose the ICO over the SVG, and `sizes="any"` makes it download both.
-[`manifest.webmanifest`](../front-end/public/manifest.webmanifest) is written by hand, and its `display` asks for `browser`, since an organizer copies a market's link from the address bar.
+[`manifest.webmanifest`](../front-end/public/manifest.webmanifest) is written by hand, the icon sizes it names are the ones the script writes, and its `display` asks for `browser`, since an organizer copies a market's link from the address bar.
 What an icon on a home screen then opens is the phone's to decide: on iOS 26 the "Open as Web App" toggle in the Add to Home Screen dialog decides it, and no phone has tried this yet.
 [`the-brand-reaches-the-browser.spec.ts`](../front-end/e2e/the-brand-reaches-the-browser.spec.ts) fetches every icon as a browser would and holds its content type, since a missing file falls through to `index.html` with a 200.
 
@@ -805,6 +816,9 @@ A choice among many, found by typing, is [`SearchPicker.vue`](../front-end/src/c
 In a short scroller that list can lie past the foot, so opening it and typing bring the list and the field into view, the field first where both do not fit, unless the caller gives `listOver`.
 Chips above them may then lie past the top.
 The list and then the field are each brought into view by a call of their own, since the whole picker, holding many chips, can stand past both edges of its scroller, where `scrollIntoView`'s `nearest` moves nothing.
+Each opening makes those calls, not only a change of the active row: reopened, the active row is the one it already was, so nothing else would show the list.
+[`the-component-library-export-vendors.spec.ts`](../front-end/e2e/the-component-library-export-vendors.spec.ts) opens the picker a second time to hold that.
+In a dialog, only its body scrolls for it: the frame around the body holds the list whole, so the title stays where it is.
 Reopened on a choice, it selects that choice's label, so typing replaces it and searches afresh rather than running on from the label; left untouched, the choice stays.
 A picker with no choices at all never opens its list, so the note beside it says why there is nothing to choose; in a picker with choices, "Nobody matches" (the caller's `noneWord` in place of "Nobody", where the choices are not people) shows under the rows once the words find none, no `Use "<words>"` row is offered and no more than one group is drawn, there being no group to say so in; where several are drawn, each named group the words empty says "None match" under its name.
 A group with no choices at all is not drawn.
@@ -884,6 +898,7 @@ The emailed six-digit sign-in code has one field, [`CodeInput.vue`](../front-end
 It is a `.field` 48px tall at `--text-xl`, the one field read at a glance and the one height [the check of typed heights](#what-keeps-this-true) lists, with tabular figures, and the one field whose text is centred: its `letter-spacing` and `text-indent` take one custom property, `--code-spacing`, since a browser adds the spacing after the last digit too and a centred run without the matching indent sat half a space left of centre.
 Its placeholder, `000000`, clears on focus, so the empty field's caret, drawn at the box's centre, is never drawn inside the digit group; the label over it names it, as every label does.
 [`the-code-field.spec.ts`](../front-end/e2e/the-code-field.spec.ts) holds both sign-ins' field inside its card with its digits centred within 1px, at 1280, 390 and 320 wide.
+An input's text has no range to measure, so the spec computes the run of the digits from the field's own font, spacing, indent and alignment, with a canvas's `measureText`.
 A row of pressed buttons that filters a list or switches a view is [`FilterToggles.vue`](../front-end/src/components/FilterToggles.vue) (T200): compact secondary `.btn`s in a named `role="group"`, one choice by default or several with `multiple`, each named by the words it shows, its label then an optional count.
 The row wraps and a long label wraps inside its toggle, so it never scrolls sideways, and on a phone a toggle is at least 44px each way.
 One rule holds in every row, Daniel's choice on 2026-11-04: pressing the chosen toggle again lets it go, and nothing pressed means all, so a row needs no All toggle, and Markets' phase filter has none.
@@ -1012,18 +1027,20 @@ On a question that has a label, its fold button ends in a hidden "for <label>", 
 Its option rows stand first in their list, before the fold's button and "Add option", since `useFold` finds the row to focus by its place among the list's children.
 
 A list someone puts in order is [`OrderedList.vue`](../front-end/src/components/OrderedList.vue) (T200), generic over the item: each row has the `.drag-handle` and its own move up and move down buttons, named by `itemLabel`, so the keyboard can do what the mouse can, the first's up and the last's down disabled.
-A move keeps the focus on the moved row's button, or on its other button once that one is disabled.
+The two buttons are [`MoveButtons.vue`](../front-end/src/components/MoveButtons.vue), which emits the step and keeps the focus on the moved row's button, or on its other button once that one is disabled, so whoever mounts it keys its rows by the item and only moves the item.
 A row takes its container's width, its words wrapping and its buttons never shrinking, so nothing is clipped on the right inside a dialog's scrolling body or tray; its words are the `row` slot's when given.
 It holds nothing itself: `modelValue` is the order, and each change emits a new array.
 A move button is drawn as the application form's order arrows are ([`RankedChoiceInput.vue`](../front-end/src/components/application/RankedChoiceInput.vue)), and disabled it is the one disabled state, `--mm-beige`.
 The first and last rows take the list's corners, since a row is filled white and would square them, and an empty list draws nothing, its box being a border around no row.
-The assignment priority, the tier setup and the form builder do not mount it: their rows are ordered by drag alone.
+The form builder's question cards take its buttons without the list: a list row is one line of words beside its buttons, and a card holds a question's whole editor.
+The assignment priority and the tier setup mount neither: their rows are ordered by drag alone.
 Export vendors' cart mounts it, and the library's `export-vendors` entry shows it alone.
 
 A row's few actions stand behind one button in [`RowMenu.vue`](../front-end/src/components/RowMenu.vue), so a list of lines does not repeat a row of buttons on each: three dots named by `label`, which open a `role="menu"` list of the same name.
 It is a menu button as the phase rail's "More…" is: opening it focuses the first item, the arrow keys, Home and End walk the items, which are no Tab stops, Tab closes it, and Escape closes it and gives the focus back to the button.
 It takes Escape for itself (`preventDefault`), so a handler under it that reads `defaultPrevented`, as the layout editor's keys do, does nothing with the same press.
-A press anywhere else closes it; that press then moves the focus to what it landed on, and where that takes no focus the button takes it back as the press ends, while a thumb's drag, which ends in `pointercancel`, moves no focus, so nothing waits on after it.
+A press anywhere else closes it; that press then moves the focus to what it landed on, and where that takes no focus the button takes it back as the press ends, so the keys carry on from the row and a mouse's press draws no halo there (T209), while a thumb's drag, which ends in `pointercancel`, moves no focus, so nothing waits on after it.
+[`the-component-library-components.spec.ts`](../front-end/e2e/the-component-library-components.spec.ts) presses away from an open menu to hold that.
 A choice gives the focus back to the button before the menu closes and `select` is emitted, so a dialog the choice opens returns the focus to the button when it closes.
 The `trigger` slot puts words on the button in place of the dots, with the same keys, presses and focus, as [the app bar](implementation/modules/app-bar.md)'s account menu does: the words then name the button and `label` names the open menu alone.
 `disabled` draws the dots as the one disabled state, `--mm-beige` inside a `--mm-border` line, for a row whose actions may not be taken now; the dots carry that line at rest, transparent, so nothing moves when it shows.
@@ -1195,6 +1212,7 @@ Each tool's key stands after its name in `--text-xs` and `--mm-text-muted`, and 
 The key of a tool that is on, or that cannot be used, takes the button's own ink, because `--mm-text-muted` reads 4.23 on that beige, and under it on the darker ones.
 A menu's choice that stays chosen ([`RowMenu.vue`](../front-end/src/components/RowMenu.vue)'s ticked items, the layout map's Floorplan menu) draws its tick as a `--mark` square with a white check.
 **A tap shows on the control, never as the browser's box** (T142): `base.css` turns off the tap highlight, which flashed a square light-blue box over a tapped control whatever its shape, and a `.btn` shows its press itself, its pressed fill under `:active`, a step past its hover's ([a fill of its own](#the-contrast-contract)).
+No screenshot catches the browser's box, so [`the-door-on-a-phone.spec.ts`](../front-end/e2e/the-door-on-a-phone.spec.ts) reads the highlight's colour on the check-in control.
 The [Vendors page](business/flows/vendors.md)'s open vendor takes `--on-fill` inside a `--mark` border (`.vendor-row--open` in [`VendorsView.vue`](../front-end/src/views/VendorsView.vue)), a step darker under the pointer (`--on-fill-hover`), and held down it keeps that ground and moves 1px, as every vendor's row does, since its muted lines read 4.36:1 on `--on-fill-pressed`; its words are black and keep their weight, its muted lines take `--mm-text-muted-on-beige`, and a focused row keeps its white ground and draws the grey border.
 The Payments page's row whose drawer is open is drawn the same (`.payments-row--open` in [`PaymentsView.vue`](../front-end/src/views/PaymentsView.vue)), its edge an outline inside the row, so opening it moves nothing; a row there that is only under the pointer takes the same beige, `--mm-beige`, with no edge.
 Inside either open row a chip keeps its ink on white, since that beige is the neutral chip's own ground, and the muted lines, the address under a name, the date count and a phone's cell labels, take `--mm-text-muted-on-beige`, since `--mm-text-muted` is 4.23:1 on the beige.
@@ -1262,7 +1280,7 @@ A figure is in `tabular-nums`, so a column of them lines up.
 ## The contract agents read: DESIGN.md
 
 [`DESIGN.md`](../DESIGN.md), at the repository's root, is the design contract: the tokens and primitives of this file in [Google's DESIGN.md format](https://github.com/google-labs-code/design.md), short enough for an agent to read before it builds or reviews a screen (T582).
-Its YAML front matter holds every colour, radius and spacing token of `base.css`, each named as its custom property without the `--` and carrying the note written beside it in the CSS, three typography levels for each `--text-*` step, `primary`, the format's name for `--mm-green`, and every primitive of `primitives.css` with each of its states as one of the format's components.
+Its YAML front matter holds every colour, radius and spacing token of `base.css`, each named as its custom property without the `--` and carrying the note written beside it in the CSS (the comment starting on the line its declaration ends on, where there is one), three typography levels for each `--text-*` step, `primary`, the format's name for `--mm-green`, and every primitive of `primitives.css` with each of its states as one of the format's components.
 Its body holds a few hand-kept lines for each of the format's sections, the tables of the tokens the format has no group for (the phone's values, the shadows, the focus halos), each primitive's selectors and the declarations the format has no sub-token for, every rule of `primitives.css` no entry ends on and every `@media` rule under its query, each written whole, the Do's and Don'ts, and a link from each other section to the section of this file that says why.
 It keeps a reason to a clause: this file stays the long source, and `DESIGN.md` states the rules.
 
@@ -1271,6 +1289,7 @@ It keeps a reason to a clause: this file stays the long source, and `DESIGN.md` 
 A family a rule asks for through `var(--font-ui)`, `var(--font-display)` or `var(--font-code)` is read as the first family its token holds, so the typography levels still say "Outfit" and "Merge One".
 Its words, the sections' lines, the Do's and Don'ts, the component groups and their entries' selectors, live in [`front-end/scripts/design-md-content.ts`](../front-end/scripts/design-md-content.ts), and the generator writes only the headings, the table heads, the line that opens each query's rows and the two comments that are its own; the test holds the counts and ranges they state of the radii, shadows, type sizes, section colours, spacing scale and phone tokens to `base.css`.
 `npm run design-md` in `front-end/` rewrites the file; run it after changing either sheet or the words, and commit the file with them.
+What it writes is a pure function of those sheets and words, with no date and every list in source order, so the byte-for-byte check below holds.
 `npm run design-md:check` renders it again and fails when the committed file differs by a byte, naming the first line that differs and the command to run, and lints the committed file with the linter of `@google/design.md`, pinned exactly in `front-end/package.json`, since the format is alpha and its rules change between versions.
 CI's required `frontend-lint-and-types` job runs the check right after Stylelint ([CI and the gate](implementation/testing/ci-and-the-gate.md#ci)), and `scripts/nm-test.sh` runs it in the same place.
 Prettier leaves the file alone (`front-end/.prettierignore`), so the formatter and the check never disagree over it.
@@ -1281,13 +1300,14 @@ That rule takes every colour to be a component's fill or ink, while most of Conv
 A colour counts as used when a component references it, or when it is an alias of a used colour or a used colour is its alias, since the linter resolves an alias to the colour it names.
 
 **The generator refuses, and writes nothing, rather than write a contract that is wrong.**
-It refuses a token declared twice, a token whose value holds a backslash, which a table cell cannot show as written, a family `main.css` does not load, a component's font size that is not a `--text-*` token, a component selector no rule of `primitives.css` has, a component whose group `design-md-content.ts` does not list, a rule of `primitives.css` that nests a rule or an at-rule, whose declarations no line would write, and words that name a token or class the CSS no longer has; each refusal says what is wrong.
+It refuses a token declared twice, a token whose value holds a backslash, which a table cell cannot show as written (a GFM table undoes a backslash escape inside a code span only before `|`), a family `main.css` does not load, a component's font size that is not a `--text-*` token, a component selector no rule of `primitives.css` has, a component whose group `design-md-content.ts` does not list, a rule of `primitives.css` that nests a rule or an at-rule, whose declarations no line would write, and words that name a token or class the CSS no longer has; each refusal says what is wrong.
 The same test proves each refusal, and that every token of `base.css`, and every class, declaration and selector of `primitives.css`, reaches the file.
 For that it looks for each declaration on its own rule's line, not anywhere in the file: on the line, or in a sub-token, as written or as a reference, of every entry that ends on the rule, else on the rule's line under "Rules no entry ends on".
 It also has the linter's own parser read every colour and holds it to the hex the CSS value means.
 Its smallest fixture (`FIXTURE`) declares only a few tokens and one primitive, so the words it gives the generator for it (`PLAIN`) name no token and no class, and their one component entry names that primitive, or the generator would refuse them.
 An entry merges its selectors' rules as a state merges with its base, except that a selector inside an earlier one (`.note a` after `.note`) takes from it only what CSS inherits, its ink and type, never its box or fill.
-An element inside takes no weight either, since `base.css`'s reset gives every element its own `font-weight: 400`.
+A state's entry lists its base's selectors first, so the linter checks the state's ink on its own fill.
+An element inside takes no weight either, and nothing from a `font` shorthand, which sets one, since `base.css`'s reset gives every element its own `font-weight: 400`.
 The generator compares each selector with the one before it in the entry's list (`isInside`), so only the selectors before the last step inside are limited to what is inherited: a later selector on the same element, such as `.data-table tbody :is(th, td)` after `.data-table :is(th, td)`, is not inside it, so the cell's `padding` stays on the entry.
 An entry's line shows only its last selector's own declarations, so a rule that an entry names earlier is listed whole unless some entry ends on it, and changing it is drift.
 An entry with a font size whose rules ask for Merge One takes a `heading-*` level, which carries the family, so `font-family` is not on its line.
@@ -1301,6 +1321,7 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
 
 1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens and refuses a `var(--x)` that names no custom property, in every file but `base.css` and `primitives.css`.
    It ignores those two whole, so no rule below reaches them, and review reads them.
+   Its configuration, [`stylelint.config.js`](../front-end/stylelint.config.js), is a JavaScript module rather than JSON so the spacing patterns are built once from named parts, not one 300-character regular expression written four times.
    `declaration-property-value-allowed-list` holds each property to the values it may take, and a raw one is an error:
    - A colour (`color`, `background`, `fill`, `stroke`, a `border` or `outline` shorthand, each side's `*-color`, `text-decoration`) is a `var(--*)` token, `currentColor`, `transparent`, `color-mix(in srgb, ...)` of those, or in a `background` or a `mask-image` a `linear-gradient(to <side>, ...)` between two of them; `none` where it names no paint.
      `white` is `--mm-white`, a dialog's shade is `--mm-scrim` and the vendor drawer's is `--mm-scrim-soft`, and a tint of a hue over what lies under it is `color-mix(in srgb, var(--mm-green) 16%, transparent)`.

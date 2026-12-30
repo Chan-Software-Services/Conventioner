@@ -4,14 +4,6 @@ import { seedAssignedMarket } from './helpers/seedAssignedMarket';
 import { marketSetupPath } from './helpers/marketScreens';
 import { MarketSetupPage } from './pages/MarketSetupPage';
 
-/**
- * The assignment rules close with the assignment (E22/F02, from the-assignment-tab ticket 01).
- *
- * A rule only takes effect when the assignment runs, and once results are published it can never
- * run again (E36/F04/S02) - so the rules read as they were run, with one line saying why. Results
- * go out before the market does, on either path (ADR 0022); publishing the market then lands at the
- * door (E32/F01/S01), and the rules, reached again from there, stay closed.
- */
 test.describe('The assignment rules close with the assignment', () => {
   let marketId: string;
 
@@ -53,7 +45,6 @@ test.describe('The assignment rules close with the assignment', () => {
     await expect(page.getByTestId('setup-options-max-proportion-input')).toBeDisabled();
     await expect(page.getByTestId('priority-add-rule')).toHaveCount(0);
     await expect(page.getByTestId('assignment-rules-settled')).toContainText('settled');
-    // Said once: the run button's own refusal would only repeat it.
     await expect(page.getByTestId('market-setup-assign-phase-hint')).toHaveCount(0);
   });
 });

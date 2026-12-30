@@ -359,10 +359,12 @@ export class LayoutPage {
     return this.typeRows.filter({ hasText: name });
   }
 
+  typeMenuButton(name: string): Locator {
+    return this.typeRow(name).getByRole('button', { name: `Edit or remove ${name}` });
+  }
+
   async chooseForType(name: string, item: 'Edit' | 'Remove'): Promise<void> {
-    await this.typeRow(name)
-      .getByRole('button', { name: `Edit or remove ${name}` })
-      .click();
+    await this.typeMenuButton(name).click();
     await this.page.getByRole('menuitem', { name: item, exact: true }).click();
   }
 

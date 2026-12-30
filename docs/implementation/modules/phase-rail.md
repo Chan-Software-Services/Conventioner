@@ -2,6 +2,7 @@
 layer: implementation
 kind: module
 describes:
+  - front-end/e2e/the-rail-addresses.spec.ts
   - front-end/src/components/PhaseRail.vue
   - front-end/src/components/market/OpenApplicationsDialog.vue
   - front-end/src/utils/phase.ts
@@ -133,7 +134,8 @@ Copy stands at the chip's end (`margin-left: auto`), so a chip wider than its wo
 The addresses and the moves are one item of the row; where the row cannot hold them beside the spine, they take a second row together, addresses at its start and moves at its end, rather than leaving one button alone beside an empty band.
 The end is never narrower than its content (`min-width: min-content`), so a row that cannot hold it moves the whole end to a row of its own; at `0` it stayed beside the spine and More… ran off the card's edge at 1440 on a form market in Assignment.
 The moves stand at the row's end (`margin-left: auto`), opposite the spine, so where the market stands and the step it takes next are at the row's two ends.
-With both addresses (`phase-rail-end--both`) the end may wrap: above the phone break each chip shortens alike to an 18rem floor and grows no wider than its whole address, so at a desk the end stays beside the spine where both whole addresses and the moves fit there, and for a longer address takes the row under the spine with both addresses whole and the moves at its end, and in a rail under 45rem (a tablet) each chip takes a row of its own, More… beside the second; `the-market-frame-holds-still.spec.ts` and `the-rail-addresses.spec.ts` fail a cut address.
+With both addresses (`phase-rail-end--both`) the end may wrap: above the phone break each chip shortens alike to an 18rem floor and grows no wider than its whole address, so at a desk the end stays beside the spine where both whole addresses and the moves fit there, and for a longer address takes the row under the spine with both addresses whole and the moves at its end, and in a rail under 45rem (a tablet) each chip takes a row of its own, More… beside the second; `the-market-frame-holds-still.spec.ts` and [`the-rail-addresses.spec.ts`](../../../front-end/e2e/the-rail-addresses.spec.ts) fail a cut address.
+The address breaks at any character and shows one line, so a cut one runs on to a hidden second line rather than past the link's right edge, and `the-rail-addresses.spec.ts` reads the link's `scrollHeight` as well as its `scrollWidth`.
 The rail is a size container (`phase-rail`), so the 45rem rule reads the rail's own width and not the window's, since the screens that fit a phone reach every width between a phone and a desk.
 Under 45rem each chip is at least `--control-height` tall, as More… is, so the first, alone on its row, and the second, beside More…, read as a pair.
 When the addresses show is [a gated market answers as absent](../../business/rules/a-gated-market-answers-as-absent.md) for the vendor page ([ADR 0022](../../adr/0022-the-vendor-page-is-signed-in.md)).

@@ -2,15 +2,7 @@ import { test, expect, TEST_USER, BACKEND_URL } from './fixtures';
 import { seedPublishedMarketWithAssignments } from './helpers/seeds';
 import { marketScreenPath } from './helpers/marketScreens';
 
-/**
- * A running market's last day is over on the door's own calendar (E31/F02/S03).
- *
- * Once it is, archiving becomes the rail's step onward. The same instant is still the market's day
- * in Honolulu and already the next in Tokyo; a day read in UTC would have closed a Vancouver
- * market's door at four in the afternoon.
- */
 const MARKET_DAY = '2099-05-01';
-// 05:00 UTC on 2 May: 7pm on 1 May in Honolulu, 2pm on 2 May in Tokyo.
 const THE_INSTANT = new Date('2099-05-02T05:00:00Z');
 
 for (const [timezoneId, over] of [

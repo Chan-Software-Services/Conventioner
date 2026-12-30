@@ -2,17 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect, BACKEND_URL, TEST_USER, LoginPage, VendorPage } from './fixtures';
 import { seedApplicantMarket } from './helpers/seedApplicantMarket';
 
-/**
- * The sign-in code's field, one for both sign-ins (T191 F21).
- *
- * Its six digits sat 6px left of the box's centre: a browser adds letter-spacing after every
- * character, the last one too, so the centred run carried a trailing space. An indent of the same
- * width takes it back. The vendor page's code step and the organizer's "Sign-in code" step use the
- * one field, so both are measured, at a desk and on two phones.
- *
- * An input's text has no range to measure, so the digits' run is computed from the field's own
- * computed font, spacing, indent and alignment, with a canvas `measureText` for the glyphs.
- */
 const WINDOWS = [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
@@ -20,7 +9,6 @@ const WINDOWS = [
 ];
 const TYPED = '418203';
 
-/** Where the six digits are drawn across the field, and the box they are drawn in. */
 function digitRun(field: Locator) {
   return field.evaluate((input: HTMLInputElement) => {
     const style = getComputedStyle(input);
@@ -30,8 +18,6 @@ function digitRun(field: Locator) {
     const spacing = parseFloat(style.letterSpacing) || 0;
     const indent = parseFloat(style.textIndent) || 0;
     const glyphs = context.measureText(text).width;
-    // The line a browser lays out carries the spacing after the last digit too; what is seen ends
-    // at the last digit.
     const line = glyphs + spacing * text.length;
     const seen = glyphs + spacing * (text.length - 1);
 
@@ -39,7 +25,6 @@ function digitRun(field: Locator) {
     const contentLeft = box.left + input.clientLeft + parseFloat(style.paddingLeft);
     const contentWidth =
       input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    // The indent comes off the line's start, and a centred line is centred in what is left.
     const free = contentWidth - indent - line;
     const start = contentLeft + indent + (style.textAlign === 'center' ? free / 2 : 0);
     return {
@@ -76,7 +61,6 @@ async function expectCentredDigits(page: Page, field: Locator) {
   expect(sideways, 'nothing runs past the window').toBeLessThanOrEqual(0);
 }
 
-/** Each line of a paragraph centred on it, within 1px. */
 async function expectCentredLines(paragraph: Locator) {
   const offsets = await paragraph.evaluate((p) => {
     const range = document.createRange();
@@ -117,7 +101,6 @@ for (const size of WINDOWS) {
     }) => {
       const login = new LoginPage(page);
       await login.goto();
-      // No email leaves the stack: the code step opens on the answer a sent code gets.
       await page.route('**/request-otp', (route) =>
         route.fulfill({
           status: 200,

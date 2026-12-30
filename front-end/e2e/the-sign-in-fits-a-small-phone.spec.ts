@@ -2,16 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect, LoginPage, TEST_USER } from './fixtures';
 import { widths } from './helpers/phoneWindow';
 
-/**
- * The sign-in page on the narrowest phone (T211). An input in a flex row keeps its intrinsic width
- * unless it is told otherwise, about 207px, where a field's box holds 198px at 320. So the
- * password's Show button ran past the box and the card, and every other field ran into its box's
- * padding.
- *
- * A phone's own emulation, for the reason `helpers/phoneWindow.ts` gives; 320 is WCAG 1.4.10's
- * reflow width, and 390 is the phone the other phone specs use. Each also runs at a desk, where
- * nothing may move.
- */
+const WCAG_REFLOW_WIDTH_PX = 320;
+const OTHER_PHONE_SPECS_WIDTH_PX = 390;
 
 const phone = (width: number) => ({
   viewport: { width, height: 844 },
@@ -21,8 +13,12 @@ const phone = (width: number) => ({
 });
 
 const WINDOWS = [
-  { name: 'on a phone 320 wide', width: 320, use: phone(320) },
-  { name: 'on a phone 390 wide', width: 390, use: phone(390) },
+  { name: 'on a phone 320 wide', width: WCAG_REFLOW_WIDTH_PX, use: phone(WCAG_REFLOW_WIDTH_PX) },
+  {
+    name: 'on a phone 390 wide',
+    width: OTHER_PHONE_SPECS_WIDTH_PX,
+    use: phone(OTHER_PHONE_SPECS_WIDTH_PX),
+  },
   { name: 'at a desk', width: 1280, use: { viewport: { width: 1280, height: 800 } } },
 ];
 
@@ -33,7 +29,6 @@ const spanOf = async (locator: Locator): Promise<Span> => {
   return { left: box.x, right: box.x + box.width };
 };
 
-/** A field's box less its border and padding, where its input and its Show button belong. */
 const insideOf = (box: Locator): Promise<Span> =>
   box.evaluate((element) => {
     const rect = element.getBoundingClientRect();
@@ -50,7 +45,6 @@ function expectWithin(inner: Span, outer: Span, what: string) {
   expect(inner.right, `${what} ends inside`).toBeLessThanOrEqual(outer.right);
 }
 
-/** The tab shows this many fields, each holding what is in it, and the card holds each field. */
 async function expectEachFieldInItsBox(page: Page, login: LoginPage, fields: number) {
   await expect(login.fieldBoxes).toHaveCount(fields);
   const card = await spanOf(page.getByTestId('auth-card'));
@@ -72,7 +66,6 @@ async function expectTheWindowsWidth(page: Page, width: number) {
   });
 }
 
-/** The Show button is a whole target, and still shows and hides what was typed. */
 async function expectShowWorks(page: Page, toggle: Locator, password: Locator) {
   const minimumWidth = await page.evaluate(() =>
     parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--target-min')),
@@ -132,7 +125,6 @@ for (const { name, width, use } of WINDOWS) {
       await expectEachFieldInItsBox(page, login, 1);
       await expectTheWindowsWidth(page, width);
 
-      // No email leaves the stack: the code field only needs the server to have said yes.
       await page.route('**/request-otp', (route) =>
         route.fulfill({
           status: 200,
@@ -143,8 +135,6 @@ for (const { name, width, use } of WINDOWS) {
       await login.otpEmailInput.fill(TEST_USER.email);
       await login.otpSubmitButton.click();
       await expect(login.otpCodeInput).toBeVisible();
-      // The code field is `CodeInput`, its own box: the email keeps to its box, and the code to the
-      // card, as `the-code-field.spec.ts` also holds.
       await expectEachFieldInItsBox(page, login, 1);
       expectWithin(
         await spanOf(login.otpCodeInput),

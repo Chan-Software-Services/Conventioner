@@ -3,28 +3,15 @@ import { test, expect } from './fixtures';
 import { eachWindow, expectLaidOut, openEntry } from './helpers/componentLibrary';
 import { inTheWindow } from './helpers/phoneWindow';
 
-/**
- * The component library's `list-frame` entry (T200): `ListFrame` on every fixture application (L2)
- * and the 150 people with access (L1), at a desk and on a phone. An application is found by a family
- * name, narrowed by a status, unfolded page by page until the count line reads all, and the words
- * outlive a reload; the first paint draws one page; each state reads as it should.
- *
- * It also holds `PagedList` (T224) on the same applications through a fake read: a box of its own
- * and a dialog's body each bring a second page as their end comes into view, and a failed page says
- * so and "Try again" brings it. How the observer and the focus work is `pagedList.test.ts`'s.
- */
-
 const rowsOf = (page: Page, testid: string) => page.getByTestId(`${testid}-row`);
 const countOf = (page: Page, testid: string) => page.getByTestId(`${testid}-count`);
 
-/** Brings a `PagedList`'s own box into the window and scrolls it to its end. */
 const scrollBoxToEnd = (box: Locator) =>
   box.evaluate((element) => {
     element.scrollIntoView({ block: 'nearest' });
     element.scrollTop = element.scrollHeight;
   });
 
-/** Settles once the line says "Loading…", so a short read cannot pass before a poll sees it. */
 const saysLoading = (line: Locator) =>
   line.evaluate(
     (element) =>
@@ -64,7 +51,6 @@ eachWindow('the list frame entry', (size) => {
 
     await expect(find).toHaveAccessibleName('Find by name or address');
 
-    // Typed key by key: each keystroke writes the address, and none may be lost to it.
     await find.pressSequentially('singh');
     await expect(count).toHaveText('9 of 359 match "singh"');
     await expect(rows).toHaveCount(9);
@@ -126,7 +112,6 @@ eachWindow('the list frame entry', (size) => {
     await picker.click();
     const options = page.getByTestId('library-l2-assigned-option');
     await options.first().waitFor();
-    // Me, Anyone and the 11 other reviewers: past a native select's short set.
     await expect(options).toHaveCount(13);
     await expect(options.first()).toHaveText('Me');
     await expect(options.nth(1)).toHaveText('Anyone');
@@ -137,7 +122,6 @@ eachWindow('the list frame entry', (size) => {
     await expect(count).toHaveText('30 of 359 applications');
     await expect(rowsOf(page, 'library-l2')).toHaveCount(30);
     await expect(page.getByTestId('library-l2-status-all')).toHaveText('Any status 30');
-    // The read-out and every row say the one address, as the real filter's label and rows do.
     await expect(page.getByTestId('read-out').filter({ hasText: 'Filters:' })).toHaveText(
       `Filters: Any status, assigned to ${address}`,
     );
@@ -159,7 +143,6 @@ eachWindow('the list frame entry', (size) => {
     for (const address of words.slice(2)) expect(address).toMatch(/^[^\s@]+@example\.com$/);
     await expectLaidOut(page, size, "today's filter, its list open");
 
-    // One line for the label, even with the longest address chosen.
     const longest = words.reduce((a, b) => (b.length > a.length ? b : a));
     await field.fill(longest);
     await expect(options).toHaveText([longest]);
@@ -307,7 +290,6 @@ eachWindow('the list frame entry', (size) => {
     await expect(page.getByTestId('library-state-past-threshold-find')).toBeVisible();
     await expect(countOf(page, 'library-state-past-threshold')).toHaveText('13 people');
 
-    // A search standing elsewhere: no field here, and a count line only while the cap cuts rows.
     await expect(page.getByTestId('library-state-pinned-find')).toHaveCount(0);
     await expect(countOf(page, 'library-state-pinned')).toHaveText('Showing 5 of 13');
     await press(page.getByTestId('library-state-pinned-more'));

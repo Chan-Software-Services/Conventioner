@@ -7,15 +7,6 @@ import { PHONE } from './helpers/screens';
 import { marketPagePath } from './helpers/marketScreens';
 import { ToolsPage } from './pages/ToolsPage';
 
-/**
- * The Public map card on the Tools tab (T422, D25, D26, D30): an Admin chooses which of the form's
- * short text questions hold each vendor's public name, website and Instagram handle, and turns the
- * public map on, and the public read, which asks no sign-in, answers from then on and stops when it
- * is turned off. Someone the "Publish the map" row refuses reads the card and changes nothing.
- *
- * The market is the seam's (`seedMarketDayMap`): on its market days, its results out, two halls
- * laid out, its map not yet on.
- */
 const VIEWER = { email: 'e2e-public-map-viewer@example.com', password: 'e2epublicmapviewer1' };
 
 interface PublicSeat {
@@ -42,7 +33,6 @@ test('an Admin chooses the three questions and turns the map on, and anyone may 
   await expect(cards.nth(0)).toHaveAttribute('data-testid', 'plan-card-discord');
   await expect(cards.nth(1)).toHaveAttribute('data-testid', 'plan-card-public-map');
 
-  // Off, with nothing chosen: the switch waits on the name, and nothing else is missing.
   await expect(tools.publicMapSwitch).not.toBeChecked();
   await expect(tools.publicMapSwitch).toBeDisabled();
   await expect(tools.publicMapSwitchReason).toHaveText('Choose the public name’s question first.');
@@ -56,13 +46,11 @@ test('an Admin chooses the three questions and turns the map on, and anyone may 
   await tools.savePublicMap(() => tools.publicMapInstagram.choose(DAY_MAP_QUESTIONS.instagram.key));
   await expect(tools.publicMapName.root).toHaveValue(DAY_MAP_QUESTIONS.name.key);
   await expect(tools.publicMapSwitchReason).toHaveCount(0);
-  // Chosen, the map is still off, so nothing is public yet.
   expect((await read()).status()).toBe(404);
 
   await tools.savePublicMap(() => tools.publicMapSwitch.check());
   await expect(tools.publicMapSwitch).toBeChecked();
   await expect(tools.publicMapSaveError).toHaveCount(0);
-  // The map's address is the market's own: the market page shows the map once it is open (T469).
   const address = new URL(marketPagePath(seed.slug), page.url()).toString();
   await expect(tools.publicMapUrl).toHaveText(address);
   await expect(tools.publicMapOpen).toHaveAttribute('href', address);
@@ -75,13 +63,11 @@ test('an Admin chooses the three questions and turns the map on, and anyone may 
   await expect(tools.publicMapCopy).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
 
-  // And it opens the map, signed in or not.
   const shopper = await page.context().browser()!.newPage();
   await shopper.goto(address);
   await expect(shopper.getByTestId('public-map-heading')).toBeVisible({ timeout: 15000 });
   await shopper.close();
 
-  // Signed out, the read answers with each vendor's public name, from the question chosen.
   const open = await read();
   expect(open.status(), await open.text()).toBe(200);
   const { seats } = (await open.json()) as { seats: PublicSeat[] };
@@ -123,7 +109,6 @@ test('someone the row refuses reads the card, every control disabled, and why', 
     }
     await expect(tools.publicMapSwitch).toBeChecked();
     await expect(tools.publicMapSwitch).toBeDisabled();
-    // The address is the market's to share, whoever reads it.
     await expect(tools.publicMapUrl).toHaveText(
       new URL(marketPagePath(seed.slug), editor.url()).href,
     );

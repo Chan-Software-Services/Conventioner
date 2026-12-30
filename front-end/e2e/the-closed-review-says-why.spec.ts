@@ -5,14 +5,6 @@ import { mongoEval } from './helpers/mongo';
 import { seedPublishedMarketWithAssignments } from './helpers/seeds';
 import type { Page } from '@playwright/test';
 
-/**
- * Wherever the review is closed, the automatic rejections say why and what to do instead (T207), in
- * the server's words: Back to review while tables are allocated, a seat on Assignments once results
- * are published or a Google Form market that went live before it could publish them. The
- * Applications tab no longer says it over its views (T466, release walk F7): the review's controls
- * are simply gone there, and its toolbar stands where it stands in every stage.
- */
-
 const ALLOCATING =
   'The automatic rejections are closed while tables are allocated. To change a rule, choose Back to review under More… on the phase rail; tables are then allocated again.';
 const PUBLISHED =
@@ -20,7 +12,6 @@ const PUBLISHED =
 const WENT_LIVE =
   'The automatic rejections closed when the market went live. To change who has a table, place or free a seat on Assignments.';
 
-/** The tab says no review-closed line over either view, and offers no reviewers. */
 async function saysNoClosedLine(page: Page, marketId: string) {
   await page.goto(marketSetupPath(marketId, 'applications'));
   await expect(page.getByTestId('applications-all-list')).toBeVisible({ timeout: 15000 });
@@ -33,7 +24,6 @@ async function saysNoClosedLine(page: Page, marketId: string) {
   await expect(page.getByTestId('reviewers')).toHaveCount(0);
 }
 
-/** The automatic rejections' own line, in their subject. */
 async function rulesLine(page: Page, marketId: string) {
   await page.goto(marketSetupPath(marketId, 'form'));
   await page.getByTestId('form-step-review').click();
@@ -76,9 +66,6 @@ test('on a Google Form market that went live before it could publish, the tab sa
     TEST_USER.email,
     TEST_USER.password,
   );
-  // Going live waits for results now (ADR 0022), so this market went before that rule reached it.
-  // No route reaches that state any more, so it is written: the flag unset, and the revision
-  // Publish results stood on with it, since neither was ever written (T316).
   mongoEval(
     `db.markets.updateOne({id: ${JSON.stringify(seed.marketId)}}, {$unset: {resultsPublished: '', 'assignmentObject.publishedRevision': ''}})`,
   );

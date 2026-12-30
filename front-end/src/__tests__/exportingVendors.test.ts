@@ -12,7 +12,6 @@ import {
   exportFiltersSummary,
   exportSummary,
   localDay,
-  movedColumn,
   NO_FILTERS,
   tickedColumn,
   vendorsPageSeed,
@@ -20,6 +19,7 @@ import {
   type ExportOffered,
   type ExportPreview,
 } from '@/utils/vendorExport';
+import { movedItem } from '@/utils/movedItem';
 import { getFormattedDate } from '@/utils/utils';
 import { filenameFrom } from '@/utils/download';
 import type { DiscordShown } from '@/utils/discordCheck';
@@ -223,7 +223,7 @@ describe('the columns', () => {
 
   it('exports the ticked ones in the order they are put', () => {
     let order = tickedColumn(defaultOrder(offered), column('answer:category'), true);
-    order = movedColumn(order, 2, -2);
+    order = movedItem(order, 2, -2);
 
     expect(chosenColumns(order)).toEqual(['answer:category', 'email', 'name']);
   });
@@ -231,8 +231,8 @@ describe('the columns', () => {
   it('moves a column no further than either end', () => {
     const order = defaultOrder(offered);
 
-    expect(movedColumn(order, 0, -1)).toBe(order);
-    expect(movedColumn(order, 1, 1)).toBe(order);
+    expect(movedItem(order, 0, -1)).toBe(order);
+    expect(movedItem(order, 1, 1)).toBe(order);
   });
 });
 

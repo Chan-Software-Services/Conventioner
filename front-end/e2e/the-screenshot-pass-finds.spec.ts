@@ -4,9 +4,6 @@ import { setApplicationAnswer } from './helpers/seedApplication';
 import { marketSetupPath } from './helpers/marketScreens';
 import { VendorsPage } from './pages/VendorsPage';
 
-/**
- * What the 2026-10-10 screenshot pass found clearly off (E28/F04/S03).
- */
 test('a locked intake choice still says which it is', async ({
   authenticatedPage: page,
   request,
@@ -35,8 +32,6 @@ test('a locked intake choice still says which it is', async ({
   const other = cards.filter((card) => !card.chosen);
   expect(chosen).toHaveLength(1);
   expect(other.length).toBeGreaterThan(0);
-  // The chosen card stands apart from the frozen ground, ringed and in bold, rather than being
-  // the same beige card with a faint disabled radio.
   expect(chosen[0].background).not.toBe(other[0].background);
   expect(chosen[0].outline).toBe('solid');
   expect(chosen[0].weight).toBe('600');
