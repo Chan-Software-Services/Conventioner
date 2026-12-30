@@ -1,10 +1,12 @@
 import json
+import os
 import shutil
 import subprocess
 import tomllib
 from pathlib import Path
 
 import pytest
+from test_ci_suite import step_of
 
 REPO = Path(__file__).resolve().parents[2]
 CONFIG = "comment-check.toml"
@@ -277,3 +279,100 @@ def test_a_new_file_of_allowlisted_forms_passes_with_no_baseline_entry(repo, pat
     git(repo, "add", "-A")
     assert run_check(repo, "check") == (0, "")
     assert path not in json.loads((repo / BASELINE).read_text())["files"]
+
+
+def run_ci_step(root, event, merge_group_base_sha=""):
+    step = step_of("knowledge-graph", "name", "No comment above the baseline")
+    github = {
+        "${{ github.event_name }}": event,
+        "${{ github.base_ref }}": "dev" if event == "pull_request" else "",
+        "${{ github.event.merge_group.base_sha }}": merge_group_base_sha,
+    }
+    result = subprocess.run(
+        ["bash", "-e", "-c", step["run"]],
+        cwd=root,
+        env={**os.environ, **{name: github[value] for name, value in step["env"].items()}},
+        capture_output=True,
+        text=True,
+    )
+    return result.returncode, result.stdout + result.stderr
+
+
+def raise_the_baseline_by_hand(root):
+    document = json.loads((root / BASELINE).read_text())
+    document["files"]["front-end/src/b.ts"] = 1
+    write(root, "front-end/src/b.ts", "// why\nexport const b = 1\n")
+    (root / BASELINE).write_text(json.dumps(document, indent=2) + "\n")
+
+
+def check_out_the_trial_merge_and_move_the_base_on(root):
+    commit(root, "feat: the pull request")
+    git(root, "checkout", "-q", "--detach", "dev")
+    git(root, "merge", "-q", "--no-ff", "-m", "Merge feature into dev", "feature")
+    trial_merge = git(root, "rev-parse", "HEAD")
+    git(root, "checkout", "-q", "dev")
+    write(root, "back-end/app.py", "value = 1\n")
+    code, output = run_check(root, "baseline", "--base", "HEAD")
+    assert code == 0, output
+    newer = commit(root, "fix: another pull request deletes a comment")
+    git(root, "update-ref", "refs/remotes/origin/dev", newer)
+    git(root, "checkout", "-q", "--detach", trial_merge)
+
+
+def test_the_ci_step_passes_a_pull_request_when_its_base_branch_has_moved_on(repo):
+    git(repo, "checkout", "-q", "-b", "feature")
+    write(repo, "front-end/src/b.ts", "export const b = 2\n")
+    check_out_the_trial_merge_and_move_the_base_on(repo)
+
+    assert run_ci_step(repo, "pull_request") == (0, "")
+
+
+def test_the_ci_step_fails_a_pull_request_that_adds_a_comment(repo):
+    git(repo, "checkout", "-q", "-b", "feature")
+    write(repo, "front-end/src/b.ts", "// why\nexport const b = 1\n")
+    check_out_the_trial_merge_and_move_the_base_on(repo)
+
+    code, output = run_ci_step(repo, "pull_request")
+
+    assert code != 0
+    assert "front-end/src/b.ts" in output
+    assert "above the 0" in output
+    assert "back-end/app.py" not in output
+
+
+def test_the_ci_step_fails_a_pull_request_that_raises_the_baseline_by_hand(repo):
+    git(repo, "checkout", "-q", "-b", "feature")
+    raise_the_baseline_by_hand(repo)
+    check_out_the_trial_merge_and_move_the_base_on(repo)
+
+    code, output = run_ci_step(repo, "pull_request")
+
+    assert code != 0
+    assert "front-end/src/b.ts" in output
+    assert "only goes down" in output
+    assert "back-end/app.py" not in output
+
+
+def test_the_ci_step_judges_a_trial_commit_against_the_merge_groups_base(repo, base):
+    raise_the_baseline_by_hand(repo)
+    commit(repo, "feat: the queued pull request ahead")
+    write(repo, "front-end/src/c.ts", "export const c = 1\n")
+    commit(repo, "feat: the queued pull request behind it")
+
+    code, output = run_ci_step(repo, "merge_group", merge_group_base_sha=base)
+
+    assert code != 0
+    assert "front-end/src/b.ts" in output
+    assert "only goes down" in output
+
+
+def test_the_ci_step_holds_a_push_to_its_baseline_alone(repo):
+    raise_the_baseline_by_hand(repo)
+    commit(repo, "chore: raise it")
+    assert run_ci_step(repo, "push") == (0, "")
+
+    write(repo, "back-end/app.py", "value = 1\n# why\n# and why\n")
+    code, output = run_ci_step(repo, "push")
+
+    assert code != 0
+    assert "back-end/app.py" in output
