@@ -626,22 +626,22 @@ There is one disabled look for every intent, in which a toggle that is on keeps 
 - **`btn`** (`.btn`): `display: inline-flex`, `align-items: center`, `justify-content: center`, `gap: var(--space-2)`, `border: 1px solid transparent`, `font-family: inherit`, `font-weight: 400`, `line-height: normal`, `white-space: nowrap`, `cursor: pointer`, `transition: background-color 0.15s ease-in-out`.
 - **`btn-compact`** (`.btn`, `.btn--compact`).
 - **`btn-primary`** (`.btn`, `.btn--primary`): `--focus-border: var(--brand-focus)`, `border-color: var(--brand-edge)`.
-- **`btn-primary-hover`** (`.btn`, `.btn--primary`, `.btn--primary:hover:not(:disabled)`).
-- **`btn-primary-pressed`** (`.btn`, `.btn--primary`, `.btn--primary:active:not(:disabled)`).
+- **`btn-primary-hover`** (`.btn`, `.btn--primary`, `.btn--primary:hover:not(:disabled, [aria-disabled='true'])`).
+- **`btn-primary-pressed`** (`.btn`, `.btn--primary`, `.btn--primary:active:not(:disabled, [aria-disabled='true'])`).
 - **`btn-secondary`** (`.btn`, `.btn--secondary`): `border-color: var(--mm-border)`.
-- **`btn-secondary-hover`** (`.btn`, `.btn--secondary`, `.btn--secondary:hover:not(:disabled)`).
-- **`btn-secondary-pressed`** (`.btn`, `.btn--secondary`, `.btn--secondary:active:not(:disabled)`).
+- **`btn-secondary-hover`** (`.btn`, `.btn--secondary`, `.btn--secondary:hover:not(:disabled, [aria-disabled='true'])`).
+- **`btn-secondary-pressed`** (`.btn`, `.btn--secondary`, `.btn--secondary:active:not(:disabled, [aria-disabled='true'])`).
 - **`btn-destructive`** (`.btn`, `.btn--destructive`): `--focus-border: var(--focus-border-on-fill)`.
-- **`btn-destructive-hover`** (`.btn`, `.btn--destructive`, `.btn--destructive:hover:not(:disabled)`).
-- **`btn-destructive-pressed`** (`.btn`, `.btn--destructive`, `.btn--destructive:active:not(:disabled)`).
+- **`btn-destructive-hover`** (`.btn`, `.btn--destructive`, `.btn--destructive:hover:not(:disabled, [aria-disabled='true'])`).
+- **`btn-destructive-pressed`** (`.btn`, `.btn--destructive`, `.btn--destructive:active:not(:disabled, [aria-disabled='true'])`).
 - **`btn-row-destructive`** (`.btn`, `.btn--secondary`, `.btn--destructive`, `.btn--secondary.btn--destructive`): `--focus-border: var(--mark)`, `border-color: var(--mm-border)`, `font-weight: 400`.
-- **`btn-row-destructive-hover`** (`.btn`, `.btn--secondary`, `.btn--destructive`, `.btn--secondary.btn--destructive`, `.btn--secondary.btn--destructive:hover:not(:disabled)`).
-- **`btn-row-destructive-pressed`** (`.btn`, `.btn--secondary`, `.btn--destructive`, `.btn--secondary.btn--destructive`, `.btn--secondary.btn--destructive:active:not(:disabled)`).
+- **`btn-row-destructive-hover`** (`.btn`, `.btn--secondary`, `.btn--destructive`, `.btn--secondary.btn--destructive`, `.btn--secondary.btn--destructive:hover:not(:disabled, [aria-disabled='true'])`).
+- **`btn-row-destructive-pressed`** (`.btn`, `.btn--secondary`, `.btn--destructive`, `.btn--secondary.btn--destructive`, `.btn--secondary.btn--destructive:active:not(:disabled, [aria-disabled='true'])`).
 - **`btn-on`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`): `--focus-border: var(--focus-border-on-fill)`, `border-color: var(--mark)`.
-- **`btn-on-hover`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`, `.btn[aria-pressed='true']:hover:not(:disabled)`).
-- **`btn-on-pressed`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`, `.btn[aria-pressed='true']:active:not(:disabled)`).
-- **`btn-disabled`** (`.btn`, `.btn:disabled`): `border-color: var(--mm-border)`, `font-weight: 400`, `cursor: not-allowed`.
-- **`btn-on-disabled`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`, `.btn:disabled`, `.btn[aria-pressed='true']:disabled`): `border-color: var(--mark)`.
+- **`btn-on-hover`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`, `.btn[aria-pressed='true']:hover:not(:disabled, [aria-disabled='true'])`).
+- **`btn-on-pressed`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`, `.btn[aria-pressed='true']:active:not(:disabled, [aria-disabled='true'])`).
+- **`btn-disabled`** (`.btn`, `.btn:disabled` with `.btn[aria-disabled='true']`): `border-color: var(--mm-border)`, `font-weight: 400`, `cursor: not-allowed`.
+- **`btn-on-disabled`** (`.btn`, `.btn--secondary`, `.btn[aria-pressed='true']`, `.btn:disabled`, `.btn[aria-pressed='true']:disabled` with `.btn[aria-pressed='true'][aria-disabled='true']`): `border-color: var(--mark)`.
 
 ### Fields
 

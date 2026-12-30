@@ -74,8 +74,9 @@ function serve(applicationForm: ApplicationForm, applicationFormLockReason: stri
   );
 }
 
-async function mountOnFormTab(alsoDrawn: Record<string, boolean> = {}) {
+async function mountOnFormTab(alsoDrawn: Record<string, boolean> = {}, attachTo?: Element) {
   const wrapper = mount(MarketSetupView, {
+    attachTo,
     shallow: true,
     global: {
       stubs: {
@@ -139,6 +140,8 @@ function heldPuts() {
     },
   };
 }
+
+type Puts = ReturnType<typeof heldPuts>;
 
 const sent = (): Sent[] => api.put.mock.calls.map(([, body]) => body as Sent);
 const formReads = () => formApi.mock.calls.filter(([url]) => url === FORM_URL).length;
@@ -241,7 +244,7 @@ describe('the form tab sends one whole-form save at a time', () => {
     await flushPromises();
     const button = wrapper.get('[data-testid="form-builder-save-button"]');
     expect(button.text()).toBe('Saving…');
-    expect(button.attributes('disabled')).toBeDefined();
+    expect(button.attributes('aria-disabled')).toBe('true');
 
     await openStep(wrapper, 'essentials');
     await tick(wrapper, 'a');
@@ -513,6 +516,74 @@ describe('the form tab sends one whole-form save at a time', () => {
 
     expect(api.put).toHaveBeenCalledTimes(2);
     expect(sent()[1]).toMatchObject({ formRevision: 5, unaskedEssentials: ['a', 'b'] });
+  });
+});
+
+describe('"Save form" pressed from the keyboard keeps the focus', () => {
+  it.each([
+    { outcome: 'the save lands', settle: (puts: Puts) => puts.answer() },
+    {
+      outcome: 'the market changed under it',
+      settle: (puts: Puts) => puts.refuse(marketChanged()),
+    },
+    { outcome: 'the save does not arrive', settle: (puts: Puts) => puts.refuse(offline()) },
+  ])(
+    'holds it, and takes no second press, while the save is out and once $outcome',
+    async ({ settle }) => {
+      serve(form([SHOP]));
+      formApi.mockResolvedValue(formRead(form([SHOP]), 4));
+      const puts = heldPuts();
+      const wrapper = await mountOnFormTab({}, document.body);
+      await openStep(wrapper, 'questions');
+      await editQuestions(wrapper, form([SHOP, WEBSITE]));
+      const button = saveButton(wrapper).element as HTMLButtonElement;
+      button.focus();
+
+      button.click();
+      await flushPromises();
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      button.click();
+      await flushPromises();
+      await settle(puts);
+
+      expect(api.put).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(button);
+      expect(button.getAttribute('aria-disabled')).toBeNull();
+      wrapper.unmount();
+    },
+  );
+
+  it('holds it while the form is read again after a refusal', async () => {
+    serve(form([SHOP]));
+    formApi.mockResolvedValue(formRead(form([SHOP]), 4));
+    const puts = heldPuts();
+    const wrapper = await mountOnFormTab({}, document.body);
+    await openStep(wrapper, 'questions');
+    await editQuestions(wrapper, form([SHOP, WEBSITE]));
+    const button = saveButton(wrapper).element as HTMLButtonElement;
+    button.focus();
+    let answerRead: () => void = () => {};
+    formApi.mockReturnValue(
+      new Promise((resolve) => (answerRead = () => resolve(formRead(form([SHOP]), 5)))),
+    );
+
+    button.click();
+    await flushPromises();
+    await puts.refuse(marketChanged());
+
+    expect(formReads()).toBe(2);
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    button.click();
+    await flushPromises();
+    expect(api.put).toHaveBeenCalledTimes(1);
+
+    answerRead();
+    await flushPromises();
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-disabled')).toBeNull();
+    wrapper.unmount();
   });
 });
 

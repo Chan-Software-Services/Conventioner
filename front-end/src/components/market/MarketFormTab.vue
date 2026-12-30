@@ -54,6 +54,7 @@ const formRevision = ref<number | null>(null);
 const formErrorMessage = ref<string | null>(null);
 const formLoadStatus = ref<'loading' | 'loaded' | 'error'>('loading');
 const formLoadError = ref<string | null>(null);
+const takingBackARefusal = ref(false);
 const formLockReason = computed(
   () =>
     market.value?.applicationFormLockReason ||
@@ -176,6 +177,13 @@ const canSaveForm = computed(
     formSaveStatus.value !== 'saving',
 );
 
+const saveButtonHeld = computed(
+  () => formSaveStatus.value === 'saving' || takingBackARefusal.value,
+);
+const saveRowStands = computed(
+  () => formEditable.value || (takingBackARefusal.value && !formLocked.value),
+);
+
 let questionsWanted = false;
 let ticks = 0;
 let lastRejection: unknown = null;
@@ -268,10 +276,15 @@ async function takeBackAfterARefusal(sentence: string) {
 
 async function rereadAfterARefusal(err: unknown) {
   if (getApiErrorStatus(err) !== 409) return;
-  await Promise.all([
-    isMarketChanged(err) ? Promise.resolve() : marketStore.refresh(),
-    loadApplicationForm(),
-  ]);
+  takingBackARefusal.value = true;
+  try {
+    await Promise.all([
+      isMarketChanged(err) ? Promise.resolve() : marketStore.refresh(),
+      loadApplicationForm(),
+    ]);
+  } finally {
+    takingBackARefusal.value = false;
+  }
 }
 
 function handleToggleUnasked(key: string, unasked: boolean) {
@@ -529,13 +542,14 @@ watch(formLocked, (locked, wasLocked) => {
           </div>
 
           <div
-            v-if="formEditable && (savesHere || formSaveStatus !== 'idle')"
+            v-if="saveRowStands && (savesHere || formSaveStatus !== 'idle')"
             class="form-save-row"
           >
             <button
               v-if="savesHere"
               class="btn btn--primary done-button"
-              :disabled="!canSaveForm"
+              :disabled="!canSaveForm && !saveButtonHeld"
+              :aria-disabled="saveButtonHeld || undefined"
               @click="saveApplicationForm()"
               data-testid="form-builder-save-button"
             >

@@ -1,4 +1,4 @@
-import type { MarketHistoryEntry } from '@/assets/types/datatypes';
+import type { MarketHistoryEntry } from '@/utils/marketHistory';
 import { getRoleDisplayName } from '@/utils/permissions';
 import {
   asDetail,
