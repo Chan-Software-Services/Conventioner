@@ -2325,6 +2325,77 @@ describe('a remembered device whose sign-in in this tab has ended (ADR 0022)', (
   });
 });
 
+describe("a move to another market's vendor page leaves the last one's messages behind", () => {
+  beforeEach(() => {
+    signIn();
+    fetchVendorPage.mockImplementation((slug) =>
+      Promise.resolve(
+        pageOf({ marketName: slug === 'spring-market' ? 'Spring Market' : 'Autumn Fair' }),
+      ),
+    );
+    fetchApplicantApplication.mockResolvedValue(application());
+  });
+
+  async function moveToAutumnFair() {
+    routing.route.params = { marketSlug: 'autumn-fair' };
+    await flushPromises();
+  }
+
+  function rememberedAtAutumnFair() {
+    resumeSignIn.mockImplementation((slug: string) =>
+      slug === 'autumn-fair'
+        ? Promise.resolve({
+            success: true,
+            marketId: 'market-2',
+            applicantEmail: 'vendor@example.com',
+            token: 'an-autumn-token',
+          })
+        : Promise.reject(unauthorized()),
+    );
+  }
+
+  it('asks for an email address without the sentence of a sign-in that ended there', async () => {
+    fetchApplicantApplication.mockRejectedValue(unauthorized());
+    const wrapper = await mountPage();
+    expect(has(wrapper, 'vendor-sign-in-error')).toBe(true);
+
+    await moveToAutumnFair();
+
+    expect(wrapper.get('[data-testid="vendor-page-market-name"]').text()).toBe('Autumn Fair');
+    expect(has(wrapper, 'vendor-sign-in-email-input')).toBe(true);
+    expect(has(wrapper, 'vendor-sign-in-error')).toBe(false);
+  });
+
+  it('says nothing of a sign-out that failed there', async () => {
+    rememberedAtAutumnFair();
+    endRememberedSignIn.mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'));
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="vendor-page-sign-out-btn"]').trigger('click');
+    await flushPromises();
+    expect(has(wrapper, 'vendor-page-sign-out-error')).toBe(true);
+
+    await moveToAutumnFair();
+
+    expect(has(wrapper, 'vendor-page-status')).toBe(true);
+    expect(has(wrapper, 'vendor-page-sign-out-error')).toBe(false);
+  });
+
+  it('says nothing of a sign-out from there that fails after the move', async () => {
+    rememberedAtAutumnFair();
+    let failTheSignOut: (error: AxiosError) => void = () => {};
+    endRememberedSignIn.mockReturnValue(new Promise((_, reject) => (failTheSignOut = reject)));
+    const wrapper = await mountPage();
+    await wrapper.get('[data-testid="vendor-page-sign-out-btn"]').trigger('click');
+
+    await moveToAutumnFair();
+    failTheSignOut(new AxiosError('Network Error', 'ERR_NETWORK'));
+    await flushPromises();
+
+    expect(has(wrapper, 'vendor-page-status')).toBe(true);
+    expect(has(wrapper, 'vendor-page-sign-out-error')).toBe(false);
+  });
+});
+
 describe("the organization's band on the vendor page", () => {
   const RED = { organizationName: 'Night Market Co', colour: '#c8102e', logoVersion: '7' };
   const worn = () => document.documentElement.style.getPropertyValue('--brand-fill');

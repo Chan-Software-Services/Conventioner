@@ -90,19 +90,23 @@ watch(signedInVendor, (vendor) => {
   if (vendor && (state.value === 'ready' || signedInReadOut)) void loadSignedIn();
 });
 
+const signingOut = ref(false);
+const signOutFailed = ref(false);
+
 watch(marketSlug, () => {
   if (route.name !== 'vendor-page') return;
+  store.error = null;
+  signOutFailed.value = false;
   vendorPageAnswered(answeredFor, false);
   void load();
 });
 
-const signingOut = ref(false);
-const signOutFailed = ref(false);
-
 async function signOut() {
+  const slug = marketSlug.value;
   signingOut.value = true;
   signOutFailed.value = false;
-  signOutFailed.value = !(await store.signOut(marketSlug.value));
+  const signedOut = await store.signOut(slug);
+  signOutFailed.value = !signedOut && slug === marketSlug.value;
   signingOut.value = false;
 }
 

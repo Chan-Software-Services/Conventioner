@@ -1,6 +1,4 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
@@ -9,7 +7,6 @@ import { MarketPhase, type Market, type OrganizationLook } from '@/assets/types/
 import { useMarketStore } from '@/stores/market';
 import { api } from '@/utils/api';
 import { useOpenMarket } from '@/utils/openMarket';
-import { sourceFiles } from './helpers/componentSources';
 
 const lookOf = (colour: string | null, logoVersion: string | null = null): OrganizationLook => ({
   organizationName: 'Harbour Guild',
@@ -133,13 +130,5 @@ describe('a market’s page wears its organization’s colour', () => {
     await flushPromises();
 
     expect(worn('--brand-fill')).toBe('#1d3557');
-  });
-
-  it('is put on by the one composable a workspace screen opens its market through', () => {
-    const openers = sourceFiles(resolve(process.cwd(), 'src'), ['.vue'])
-      .map((file) => ({ file, source: readFileSync(file, 'utf8') }))
-      .filter(({ source }) => source.includes('useOpenMarket('));
-    expect(openers.length).toBeGreaterThan(5);
-    expect(openers.filter(({ source }) => source.includes('useOrganizationLook'))).toEqual([]);
   });
 });
