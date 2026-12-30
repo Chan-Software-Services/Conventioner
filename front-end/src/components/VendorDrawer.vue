@@ -18,6 +18,8 @@ import { discordAsks, discordVendors } from '@/utils/discordCheck';
 import { useEscapeToClose } from '@/utils/useEscapeToClose';
 import { useMarketStore } from '@/stores/market';
 import { useFocusGoesBack } from '@/utils/useFocusGoesBack';
+import { useFocusStaysInside } from '@/utils/useFocusStaysInside';
+import { FOCUSABLE } from '@/utils/focusable';
 import { useInertBehind } from '@/utils/useInertBehind';
 import AnswerUpdateNote from '@/components/AnswerUpdateNote.vue';
 import AnswerValue from '@/components/AnswerValue.vue';
@@ -174,6 +176,14 @@ useInertBehind(
 
 const closeButton = ref<HTMLButtonElement | null>(null);
 useFocusGoesBack(() => open.value);
+useFocusStaysInside(
+  panel,
+  () =>
+    [...(panel.value?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter(
+      (control) => !control.matches('.btn--destructive, .detail-close, [data-scroll-stop]'),
+    ),
+  () => closeButton.value?.focus(),
+);
 watch(
   () => props.email,
   async (shown) => {

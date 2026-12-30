@@ -149,9 +149,12 @@ const ROWS = [
   'adjust-paid/*',
   'apply/edited',
   'apply/submitted',
+  'approve-organization/approved',
+  'approve-organization/revoked',
   'assign/owed_dropped',
   'assign/owed_taken_back',
   'assign/placed',
+  'change-organization/look_changed',
   'change-owed/*',
   'change-setup/floorplan',
   'change-setup/pricing',
@@ -236,8 +239,11 @@ describe('the history readers', () => {
 });
 
 describe('a change of the organization’s look', () => {
-  function said(before: Record<string, unknown>, after: Record<string, unknown>): string {
-    const entry: MarketHistoryEntry = {
+  function lookChanged(
+    before: Record<string, unknown>,
+    after: Record<string, unknown>,
+  ): MarketHistoryEntry {
+    return {
       id: 'e1',
       actor: 'dana@ember.test',
       at: '2099-05-01T10:00:00+00:00',
@@ -247,7 +253,10 @@ describe('a change of the organization’s look', () => {
       subject: {},
       detail: { before, after },
     };
-    return entryParts(entry, {})
+  }
+
+  function said(before: Record<string, unknown>, after: Record<string, unknown>): string {
+    return entryParts(lookChanged(before, after), {})
       .map((part) => (part.kind === 'text' ? part.text : ''))
       .join('');
   }
@@ -271,6 +280,69 @@ describe('a change of the organization’s look', () => {
   ])('says what changed from %o to %o', (before, after, words) => {
     expect(said(before, after)).toBe(`dana@ember.test ${words}`);
   });
+
+  it.each([
+    ['added', null, '0a1b2c3d4e5f', 'none', 'a logo'],
+    ['changed', '0a1b2c3d4e5f', 'f5e4d3c2b1a0', 'a logo', 'a new logo'],
+    ['removed', '0a1b2c3d4e5f', null, 'a logo', 'none'],
+  ])('shows a logo %s in words, never by its version', (_how, before, after, was, is) => {
+    expect(entryChanges(lookChanged({ logo: before }, { logo: after }))).toEqual({
+      changed: [{ field: 'Logo', before: was, after: is }],
+      recorded: [],
+    });
+  });
+
+  it('shows a colour as it is, with a logo change beside it or with none', () => {
+    const colour = { field: 'Colour', before: '#1d3557', after: '#c8102e' };
+
+    expect(entryChanges(lookChanged({ colour: '#1d3557' }, { colour: '#c8102e' }))).toEqual({
+      changed: [colour],
+      recorded: [],
+    });
+    expect(
+      entryChanges(
+        lookChanged({ colour: '#1d3557', logo: null }, { colour: '#c8102e', logo: '0a1b2c3d4e5f' }),
+      ),
+    ).toEqual({
+      changed: [colour, { field: 'Logo', before: 'none', after: 'a logo' }],
+      recorded: [],
+    });
+  });
+});
+
+describe('an approval of an organization', () => {
+  const approval = (kind: string, detail: Record<string, unknown>): MarketHistoryEntry => ({
+    id: 'e1',
+    actor: 'dana@ember.test',
+    at: '2099-05-01T10:00:00+00:00',
+    action: 'approve-organization',
+    kind,
+    vendors: [],
+    subject: {},
+    detail,
+  });
+
+  it.each([
+    ['approved', 'link'],
+    ['approved', 'site_admin'],
+    ['approved', 'created_by_site_admin'],
+    ['approved', 'existing'],
+    ['approved', 'operator'],
+    ['approved', 'a_way_not_known_yet'],
+    ['revoked', 'site_admin'],
+  ])('shows nothing more for an entry %s by way of %s', (kind, via) => {
+    expect(entryChanges(approval(kind, { via }))).toEqual({ changed: [], recorded: [] });
+  });
+
+  it.each(['approved', 'revoked'])(
+    'still shows what else an entry %s records beside the way',
+    (kind) => {
+      expect(entryChanges(approval(kind, { via: 'site_admin', note: 'By request' }))).toEqual({
+        changed: [],
+        recorded: [{ field: 'Note', value: 'By request' }],
+      });
+    },
+  );
 });
 
 describe('a check-out at the door', () => {

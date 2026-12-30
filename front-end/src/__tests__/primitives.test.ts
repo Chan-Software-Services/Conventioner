@@ -127,7 +127,8 @@ describe('the primitives exist and own what tokens cannot', () => {
     expect(declaration(PRIMITIVES, quiet, '--focus-border')).toBe(
       declaration(BASE, ':root', '--focus-border'),
     );
-    for (const state of [':hover:not(:disabled)', ':active:not(:disabled)']) {
+    const unheld = ":not(:disabled, [aria-disabled='true'])";
+    for (const state of [`:hover${unheld}`, `:active${unheld}`]) {
       expect(declaration(PRIMITIVES, `${quiet}${state}`, 'background'), state).toBe(
         declaration(PRIMITIVES, `.btn--secondary${state}`, 'background'),
       );
@@ -246,10 +247,11 @@ describe('the primitives exist and own what tokens cannot', () => {
       [ON, '--on-fill-hover', '--on-fill-pressed'],
     ];
     for (const [button, hover, pressed] of states) {
-      expect(declaration(PRIMITIVES, `${button}:hover:not(:disabled)`, 'background'), button).toBe(
+      const unheld = ":not(:disabled, [aria-disabled='true'])";
+      expect(declaration(PRIMITIVES, `${button}:hover${unheld}`, 'background'), button).toBe(
         `var(${hover})`,
       );
-      expect(declaration(PRIMITIVES, `${button}:active:not(:disabled)`, 'background'), button).toBe(
+      expect(declaration(PRIMITIVES, `${button}:active${unheld}`, 'background'), button).toBe(
         `var(${pressed})`,
       );
     }
@@ -261,6 +263,9 @@ describe('the primitives exist and own what tokens cannot', () => {
 
   it('has one disabled state, and it does not rely on text contrast', () => {
     expect(rulesWith(PRIMITIVES, '.btn:disabled')).toHaveLength(1);
+    expect(rulesWith(PRIMITIVES, ".btn[aria-disabled='true']")).toEqual(
+      rulesWith(PRIMITIVES, '.btn:disabled'),
+    );
     expect(declaration(PRIMITIVES, '.btn:disabled', 'color')).toBe('var(--mm-text-muted-on-beige)');
     expect(declaration(PRIMITIVES, '.btn:disabled', 'background')).toBe('var(--mm-beige)');
   });
