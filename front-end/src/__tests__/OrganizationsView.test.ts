@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
 const fetchOrganizations = vi.fn();
@@ -48,6 +48,14 @@ function deferred<T>() {
 
 const OLD = { id: 'org-1', name: 'Riverside Makers', userRole: 'owner', marketCount: 0 };
 const NEW = { id: 'org-2', name: 'Harbour Collective', userRole: 'owner', marketCount: 0 };
+
+const managed = (org: typeof OLD) => ({
+  ...org,
+  ownerEmail: 'owner@example.com',
+  adminPeople: [],
+  memberPeople: [],
+  marketsWithOwnRole: {},
+});
 
 async function create(wrapper: ReturnType<typeof mount>, name: string) {
   await wrapper.get('[data-testid="organizations-create-button"]').trigger('click');
@@ -241,14 +249,6 @@ describe('Manage organization from its address', () => {
 });
 
 describe('Manage organization, opened again from the list', () => {
-  const managed = (org: typeof OLD) => ({
-    ...org,
-    ownerEmail: 'owner@example.com',
-    adminPeople: [],
-    memberPeople: [],
-    marketsWithOwnRole: {},
-  });
-
   it('starts with both invite rows empty after Escape or the close button', async () => {
     fetchOrganizations.mockReset().mockResolvedValue([managed(OLD), managed(NEW)]);
     get.mockResolvedValue({ data: { invitations: [] } });
@@ -299,6 +299,84 @@ describe('Manage organization, opened again from the list', () => {
     expect(await openBothAndType()).toEqual(['', '']);
     wrapper.unmount();
   });
+});
+
+describe('where the keyboard goes when Manage organization closes', () => {
+  type Listed = ReturnType<typeof managed>;
+
+  async function openedOn(address: string) {
+    fetchOrganizations.mockReset().mockResolvedValue([managed(OLD), managed(NEW)]);
+    get.mockResolvedValue({ data: { invitations: [] } });
+    const router = await at(address);
+    const wrapper = mount(OrganizationsView, {
+      attachTo: document.body,
+      global: { plugins: [router] },
+    });
+    onTestFinished(() => wrapper.unmount());
+    await flushPromises();
+    return wrapper;
+  }
+
+  const manageButtonOf = (wrapper: ReturnType<typeof mount>, { name }: typeof OLD) =>
+    wrapper
+      .findAll('[data-testid="organization-card"]')
+      .find((each) => each.text().includes(name))!
+      .get<HTMLButtonElement>('[data-testid="organizations-manage-button"]');
+
+  async function closeAndReadAgain(wrapper: ReturnType<typeof mount>, listed: Listed[]) {
+    const again = deferred<Listed[]>();
+    fetchOrganizations.mockReturnValueOnce(again.promise);
+    await wrapper.get('[data-testid="manage-org-close-button"]').trigger('click');
+    await flushPromises();
+    again.resolve(listed);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="manage-org-window"]').exists()).toBe(false);
+  }
+
+  const openings = [
+    ['its address', async () => openedOn('/organizations?manage=org-2')],
+    [
+      'a button the click did not focus',
+      async () => {
+        const wrapper = await openedOn('/organizations');
+        await manageButtonOf(wrapper, NEW).trigger('click');
+        await flushPromises();
+        return wrapper;
+      },
+    ],
+    [
+      'a focused button',
+      async () => {
+        const wrapper = await openedOn('/organizations');
+        manageButtonOf(wrapper, NEW).element.focus();
+        await manageButtonOf(wrapper, NEW).trigger('click');
+        await flushPromises();
+        return wrapper;
+      },
+    ],
+  ] as const;
+
+  it.each(openings)('is that organization’s Manage button, opened by %s', async (_, open) => {
+    const wrapper = await open();
+
+    await closeAndReadAgain(wrapper, [managed(OLD), managed(NEW)]);
+
+    expect(document.activeElement).toBe(manageButtonOf(wrapper, NEW).element);
+  });
+
+  it.each(openings)(
+    'is the list, once the organization has left it, opened by %s',
+    async (_, open) => {
+      const wrapper = await open();
+
+      await closeAndReadAgain(wrapper, [managed(OLD)]);
+
+      const list = wrapper.get('[role="group"]');
+      expect(document.activeElement).toBe(list.element);
+      const heading = document.getElementById(list.attributes('aria-labelledby')!);
+      expect(heading?.textContent).toBe('Organizations');
+    },
+  );
 });
 
 describe('New organization', () => {
