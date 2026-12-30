@@ -212,7 +212,8 @@ A code that lands while the same vendor is already signed in for that market lea
 [`VendorPage.vue`](../../../front-end/src/views/VendorPage.vue) reads the vendor's own page when a vendor comes to be signed in for its market, by a watch of the address the store's sign-in holds, not on an event from the sign-in section: signing in takes that section out of the page, and an event from a section already gone is never heard.
 A renewal of the same vendor's sign-in changes no address, so the page reads nothing again and keeps what was typed.
 When another vendor's sign-in comes to stand while the page is drawn or its own read is out, the page goes back to loading before it draws again, so nothing of the earlier vendor stays on screen, and reads again; of two such reads out, the later alone settles what the page shows.
-A move to another market's vendor page takes back what the page told the app bar of the market left, goes back to loading and reads the second market afresh, dropping an answer for the first.
+A move to another market's vendor page takes back what the page told the app bar of the market left, clears the messages it showed for that market, goes back to loading and reads the second market afresh, dropping an answer for the first.
+A sign-out still under way when the page moves settles only the market it left: its draft and session go only while they are that market's, and the page the move reaches neither waits on that request nor shows its failure.
 Its "Signed in as" line puts the space before the bracketed address inside the interpolation, since the template's own whitespace there is condensed away.
 
 ## The rules it obeys
