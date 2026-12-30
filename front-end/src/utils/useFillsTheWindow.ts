@@ -1,16 +1,19 @@
-import { onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted, watch } from 'vue';
 
 const FILLS_THE_WINDOW = 'fills-the-window';
 
 let holders = 0;
 
-export function useFillsTheWindow(): void {
-  onMounted(() => {
-    holders += 1;
-    document.documentElement.classList.add(FILLS_THE_WINDOW);
-  });
-  onUnmounted(() => {
-    holders = Math.max(0, holders - 1);
-    if (holders === 0) document.documentElement.classList.remove(FILLS_THE_WINDOW);
-  });
+export function useFillsTheWindow(when: () => boolean = () => true): void {
+  let holding = false;
+
+  function hold(wanted: boolean): void {
+    if (wanted === holding) return;
+    holding = wanted;
+    holders += wanted ? 1 : -1;
+    document.documentElement.classList.toggle(FILLS_THE_WINDOW, holders > 0);
+  }
+
+  onMounted(() => watch(when, hold, { immediate: true }));
+  onUnmounted(() => hold(false));
 }

@@ -45,6 +45,7 @@ The rules it keeps for all code are [one market, from the server](../conventions
 
 Screens do not call the store directly: [`useOpenMarket`](../../../front-end/src/utils/openMarket.ts) takes the route's market id, opens the market on arrival and whenever the id changes, re-reads it when the organizer comes back to the browser tab (`visibilitychange`), and returns `{ market, status, refresh }`.
 Every view routed by market id uses it, and hands the market to [the market frame](market-frame.md).
+It also wears the organization's look (`useOrganizationLook`, on the market read's `organizationLook`), so every workspace screen has it and none asks for it ([an organization's colour](../../design-system.md#an-organizations-colour)).
 
 ## Where a screen's permission comes from
 

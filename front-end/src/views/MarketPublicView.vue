@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
+import BandedPage from '@/components/BandedPage.vue';
 import PageNotFound from '@/components/PageNotFound.vue';
 import ReadFailed from '@/components/ReadFailed.vue';
 import { useApplicationStore } from '@/stores/application';
 import { marketPageAnswered, vendorPageAnswered } from '@/utils/currentPlace';
+import { useOrganizationLook } from '@/utils/useOrganizationLook';
 import { vendorPagePath } from '@/utils/market';
 import { getFormattedDate } from '@/utils/utils';
 import {
   fetchVendorPage,
   marketPageNotice,
   marketPageShows,
+  publicLogoPath,
   type VendorPageInfo,
 } from '@/utils/vendorPage';
 import PublicMapView from '@/views/PublicMapView.vue';
@@ -64,6 +67,9 @@ void load();
 const shows = computed(() => (page.value ? marketPageShows(page.value) : null));
 const notice = computed(() => (page.value ? marketPageNotice(page.value) : ''));
 const vendorPage = computed(() => vendorPagePath(marketSlug.value));
+const logo = computed(() => publicLogoPath(marketSlug.value, page.value?.look ?? null));
+useOrganizationLook(() => (shows.value === 'map' ? null : page.value?.look));
+
 function forwardDoorCode(): boolean {
   if (gone || typeof route.query.door !== 'string' || route.name !== 'market-page') return false;
   void router.replace({
@@ -96,7 +102,25 @@ onUnmounted(() => {
     <PageNotFound />
   </div>
   <PublicMapView v-else-if="state === 'ready' && shows === 'map'" :key="marketSlug" />
-  <div v-else class="market-page" data-testid="market-page">
+  <BandedPage
+    v-else
+    data-testid="market-page"
+    :look="page?.look ?? null"
+    :market-name="page?.marketName ?? null"
+    :logo="logo"
+    name-testid="market-page-name"
+  >
+    <template #facts>
+      <ul
+        v-if="page?.marketDates.length"
+        class="market-page__dates"
+        aria-label="Market dates"
+        data-testid="market-page-dates"
+      >
+        <li v-for="date in page.marketDates" :key="date">{{ getFormattedDate(date) ?? date }}</li>
+      </ul>
+    </template>
+
     <p v-if="state === 'loading'" class="market-page__loading" data-testid="market-page-loading">
       Loading…
     </p>
@@ -109,18 +133,6 @@ onUnmounted(() => {
     />
 
     <template v-else-if="page">
-      <header class="market-page__head">
-        <h1 class="market-page__name" data-testid="market-page-name">{{ page.marketName }}</h1>
-        <ul
-          v-if="page.marketDates.length"
-          class="market-page__dates"
-          aria-label="Market dates"
-          data-testid="market-page-dates"
-        >
-          <li v-for="date in page.marketDates" :key="date">{{ getFormattedDate(date) ?? date }}</li>
-        </ul>
-      </header>
-
       <section v-if="shows === 'call'" class="market-page__body" data-testid="market-page-call">
         <p class="market-page__line">Applications are open.</p>
         <RouterLink :to="vendorPage" class="btn btn--primary" data-testid="market-page-apply">
@@ -145,41 +157,15 @@ onUnmounted(() => {
         </RouterLink>
       </section>
     </template>
-  </div>
+  </BandedPage>
 </template>
 
 <style scoped>
-.market-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  width: 100%;
-  max-width: var(--applicant-max);
-  margin: var(--space-8) auto;
-  padding: 0 var(--space-4);
-}
-
-.market-page__head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  text-align: center;
-}
-
-.market-page__name {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  color: var(--mm-black);
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
 .market-page__dates {
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: var(--text-sm);
-  color: var(--mm-black);
 }
 
 .market-page__body {
