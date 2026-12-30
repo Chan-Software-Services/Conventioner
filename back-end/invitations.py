@@ -33,6 +33,10 @@ CHANGED_BEFORE_DECLINE = (
     "That invitation was sent again meanwhile. Read the invitations again, and decline it if you "
     "still mean to.")
 
+CHANGED_BEFORE_ACCEPT = (
+    "That invitation was sent again meanwhile. Read the invitations again, and accept it if you "
+    "still mean to.")
+
 INVITATION_ENDED = (
     "This invitation has ended: it was withdrawn, it ran out, or whoever sent it can no longer "
     "give it. Ask them to invite you again.")
@@ -157,6 +161,12 @@ def end_declined(invitation: Dict[str, Any]) -> None:
     if not end(invitation):
         addressed(invitation["id"], invitation["email"])
         raise ConflictError(CHANGED_BEFORE_DECLINE)
+
+
+def end_on_accept(invitation: Dict[str, Any]) -> None:
+    if not end(invitation) and invitations_collection.find_one(
+            _waiting({"id": invitation["id"], "email": invitation["email"]}), {"_id": 1}):
+        raise ConflictError(CHANGED_BEFORE_ACCEPT)
 
 
 ACCEPT_TRIES = 3

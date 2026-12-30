@@ -43,6 +43,7 @@ async function send({ currentTarget }: Event, write: () => Promise<Outcome>) {
   await answer.submit(write, {
     done: settle,
     refused: (error) => {
+      if (getApiErrorStatus(error) === 409) emit('sentAgain');
       if (!endsIt(error)) return;
       const sentence = getApiErrorMessage(error, 'This invitation has ended.');
       void settle({ kind: 'ended', sentence });
@@ -62,12 +63,7 @@ function accept(press: Event) {
 
 function decline(press: Event) {
   void send(press, async () => {
-    try {
-      await declineInvitation(props.invitation);
-    } catch (error) {
-      if (getApiErrorStatus(error) === 409) emit('sentAgain');
-      throw error;
-    }
+    await declineInvitation(props.invitation);
     return { kind: 'declined' };
   });
 }

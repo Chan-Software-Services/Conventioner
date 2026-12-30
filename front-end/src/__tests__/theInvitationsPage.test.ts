@@ -43,6 +43,9 @@ const TO_AN_ORGANIZATION: Invitation = {
 const SENT_AGAIN =
   'That invitation was sent again meanwhile. Read the invitations again, and decline it if you ' +
   'still mean to.';
+const SENT_AGAIN_BEFORE_ACCEPT =
+  'That invitation was sent again meanwhile. Read the invitations again, and accept it if you ' +
+  'still mean to.';
 const ENDED =
   'This invitation has ended: it was withdrawn, it ran out, or whoever sent it can no longer ' +
   'give it. Ask them to invite you again.';
@@ -299,6 +302,7 @@ describe('answering an invitation', () => {
   it.each([
     ['accept', acceptInvitation, 500],
     ['decline', declineInvitation, 500],
+    ['accept', acceptInvitation, 409],
     ['decline', declineInvitation, 409],
   ] as const)(
     'gives the focus back to %s once it is refused and the browser dropped it',
@@ -341,7 +345,7 @@ describe('answering an invitation', () => {
   });
 });
 
-describe('declining from a page read before the invitation was sent again', () => {
+describe('answering a page read before the invitation was sent again', () => {
   const NEWER = { ...TO_A_MARKET, role: 'admin' as const, sentAt: '2026-11-25T12:00:00+00:00' };
 
   it('names the send in the request', async () => {
@@ -386,6 +390,34 @@ describe('declining from a page read before the invitation was sent again', () =
     );
     expect(row(wrapper).get('[data-testid="invitation-outcome"]').text()).toBe(
       'You declined the invitation to Riverside Spring Market.',
+    );
+  });
+
+  it('says an accept changed, reads the newer send in place, and accepts that one', async () => {
+    fetchInvitations.mockResolvedValueOnce([TO_A_MARKET]);
+    fetchInvitations.mockResolvedValueOnce([NEWER]);
+    acceptInvitation.mockRejectedValueOnce(refusal(409, { error: SENT_AGAIN_BEFORE_ACCEPT }));
+    acceptInvitation.mockResolvedValueOnce({
+      kind: 'market',
+      targetId: 'market-1',
+      targetName: 'Riverside Spring Market',
+      role: 'admin',
+    });
+    const wrapper = await mountPage();
+    await press(wrapper, 'accept');
+
+    expect(fetchInvitations).toHaveBeenCalledTimes(2);
+    expect(row(wrapper).get('[data-testid="invitation-sentence"]').text()).toBe(
+      'dana@ember.test invited you to Riverside Spring Market as an Admin.',
+    );
+    expect(row(wrapper).get('[data-testid="invitation-refused"]').text()).toBe(
+      SENT_AGAIN_BEFORE_ACCEPT,
+    );
+    expect(row(wrapper).find('[data-testid="invitation-outcome"]').exists()).toBe(false);
+
+    await press(wrapper, 'accept');
+    expect(row(wrapper).get('[data-testid="invitation-outcome"]').text()).toBe(
+      'You are now an Admin on Riverside Spring Market.',
     );
   });
 

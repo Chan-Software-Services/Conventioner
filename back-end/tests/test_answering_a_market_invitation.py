@@ -689,15 +689,26 @@ class TestDeclining:
         assert [doc["role"] for doc in invitations.documents] == ["admin"]
         assert kinds(history) == [History.INVITED]
 
-    def test_an_accept_that_ends_the_send_it_read_leaves_a_newer_one_waiting(
-        self, market, invitations, monkeypatch,
+    @pytest.mark.parametrize("since_it_was_sent", [
+        pytest.param(lambda market, people: market.docs[0]["roles"].pop(ADMIN.id),
+                     id="the inviter may no longer give it"),
+        pytest.param(lambda market, people: people.by_email.pop(ADMIN.email),
+                     id="the inviter's account is gone"),
+        pytest.param(lambda market, people: market.docs[0]["roles"].update({INVITEE.id: "viewer"}),
+                     id="the invitee already has a role"),
+    ])
+    def test_an_accept_of_a_send_that_is_over_says_a_newer_one_is_waiting(
+        self, market, people, invitations, monkeypatch, since_it_was_sent,
     ):
         invitation = invite(ADMIN)
-        del market.docs[0]["roles"][ADMIN.id]
+        since_it_was_sent(market, people)
         sent_again_after_the_read(
             monkeypatch, invitations, invited_by=OWNER.id, invited_by_email=OWNER.email)
 
-        assert accept(invitation).get_json() == ENDED
+        response = accept(invitation)
+
+        assert response.status_code == 409
+        assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_ACCEPT}
         assert [doc["invited_by"] for doc in invitations.documents] == [OWNER.id]
 
 

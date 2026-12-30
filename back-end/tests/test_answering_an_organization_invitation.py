@@ -338,6 +338,19 @@ def landing_before_the_claim(monkeypatch, meanwhile):
     monkeypatch.setattr(Invitations, "claim", after_meanwhile)
 
 
+def sent_again_after_the_read(monkeypatch, invitations, **newer):
+    read = Invitations.addressed
+
+    def read_then_sent_again(*args, **kwargs):
+        found = dict(read(*args, **kwargs))
+        monkeypatch.setattr(Invitations, "addressed", read)
+        invitations.documents[0] = {
+            **invitations.documents[0], **newer, "sent_at": SENT_AT + timedelta(hours=1)}
+        return found
+
+    monkeypatch.setattr(Invitations, "addressed", read_then_sent_again)
+
+
 class TestJudgedAgainAsTheInvitersAct:
     def test_an_inviter_whose_account_was_deleted_can_no_longer_give_it(
         self, organization, invitations, people,
@@ -463,6 +476,28 @@ class TestJudgedAgainAsTheInvitersAct:
         assert INVITEE.id not in organization.docs[0]["people"]
         assert invitations.documents == []
         assert kinds(history) == [History.INVITED]
+
+    @pytest.mark.parametrize("since_it_was_sent", [
+        pytest.param(lambda organization, people: organization.docs[0]["people"].update(
+            {ADMIN.id: "member"}), id="the inviter may no longer give it"),
+        pytest.param(lambda organization, people: people.by_email.pop(ADMIN.email),
+                     id="the inviter's account is gone"),
+        pytest.param(lambda organization, people: place_directly(
+            organization, INVITEE.id, "member"), id="the invitee is already in it"),
+    ])
+    def test_an_accept_of_a_send_that_is_over_says_a_newer_one_is_waiting(
+        self, organization, people, invitations, monkeypatch, since_it_was_sent,
+    ):
+        invitation = invite(ADMIN)
+        since_it_was_sent(organization, people)
+        sent_again_after_the_read(
+            monkeypatch, invitations, invited_by=OWNER.id, invited_by_email=OWNER.email)
+
+        response = accept(invitation)
+
+        assert response.status_code == 409
+        assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_ACCEPT}
+        assert [doc["invited_by"] for doc in invitations.documents] == [OWNER.id]
 
 
 def on_its_own_thread(request):
@@ -600,16 +635,7 @@ class TestDeclining:
         self, organization, invitations, history, monkeypatch,
     ):
         invitation = invite(OWNER)
-        read = Invitations.addressed
-
-        def read_then_sent_again(*args, **kwargs):
-            found = dict(read(*args, **kwargs))
-            monkeypatch.setattr(Invitations, "addressed", read)
-            invitations.documents[0] = {
-                **invitations.documents[0], "sent_at": SENT_AT + timedelta(hours=1)}
-            return found
-
-        monkeypatch.setattr(Invitations, "addressed", read_then_sent_again)
+        sent_again_after_the_read(monkeypatch, invitations)
 
         response = decline(invitation)
 

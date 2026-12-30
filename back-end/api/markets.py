@@ -1776,6 +1776,11 @@ def _ended(invitation: Dict[str, Any]) -> Invitations.InvitationEnded:
     return Invitations.InvitationEnded()
 
 
+def _ended_on_accept(invitation: Dict[str, Any]) -> Invitations.InvitationEnded:
+    Invitations.end_on_accept(invitation)
+    return Invitations.InvitationEnded()
+
+
 def _judged_for_accepting(invitation: Dict[str, Any], invitee: Any) -> Tuple[Market, Any]:
     context = load_market_context(invitation["target_id"])
     if context is None or context.market is None:
@@ -1784,15 +1789,15 @@ def _judged_for_accepting(invitation: Dict[str, Any], invitee: Any) -> Tuple[Mar
 
     inviter = UsersApi.get_user(invitation["invited_by_email"])
     if inviter is None or inviter.id != invitation["invited_by"]:
-        raise _ended(invitation)
+        raise _ended_on_accept(invitation)
 
     asked = Actions.ask(Actions.roles_row(MarketRole(invitation["role"])), inviter.email, market,
                         context.organization)
     if asked.refused:
-        raise _ended(invitation)
+        raise _ended_on_accept(invitation)
 
     if invitee.id in (context.document.get('roles') or {}):
-        Invitations.end(invitation)
+        Invitations.end_on_accept(invitation)
         raise BadRequestError(ALREADY_ON_THE_MARKET)
     return market, asked
 

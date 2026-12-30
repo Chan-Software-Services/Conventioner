@@ -280,6 +280,11 @@ def _ended(invitation: Dict[str, Any]) -> Invitations.InvitationEnded:
     return Invitations.InvitationEnded()
 
 
+def _ended_on_accept(invitation: Dict[str, Any]) -> Invitations.InvitationEnded:
+    Invitations.end_on_accept(invitation)
+    return Invitations.InvitationEnded()
+
+
 def _judged_for_placing(invitation: Dict[str, Any], invitee: Any) -> Tuple[Dict[str, Any], Any]:
     org = organizations_collection.find_one(live({"id": invitation["target_id"]}))
     if not org:
@@ -287,18 +292,18 @@ def _judged_for_placing(invitation: Dict[str, Any], invitee: Any) -> Tuple[Dict[
 
     inviter = UsersApi.get_user(invitation["invited_by_email"])
     if inviter is None or inviter.id != invitation["invited_by"]:
-        raise _ended(invitation)
+        raise _ended_on_accept(invitation)
 
     event = INVITED_TO[invitation["role"]]
     people = organization_people_of(org)
     try:
         may(people, event, inviter.id)
     except ForbiddenError:
-        raise _ended(invitation) from None
+        raise _ended_on_accept(invitation) from None
     try:
         next_people(people, event, inviter.id, invitee.id)
     except BadRequestError:
-        Invitations.end(invitation)
+        Invitations.end_on_accept(invitation)
         raise
     return org, inviter
 

@@ -93,7 +93,8 @@ def test_the_invitee_lists_it_by_name_and_accepting_takes_its_counts_back(invite
             for key in keys] == [0, 0]
 
 
-def test_a_decline_ends_the_send_it_names_and_no_other(invited, real_db, market_records):
+def test_a_decline_ends_the_send_it_names_and_no_other(
+        invited, interleave, real_db, market_records):
     market, _owner, admin, invitee, invitation = invited
     first = invitee.get("/invitations").get_json()["invitations"][0]["sentAt"]
     again = admin.post(f"/markets/{market['id']}/invitations",
@@ -107,7 +108,17 @@ def test_a_decline_ends_the_send_it_names_and_no_other(invited, real_db, market_
     assert [row["role"] for row in market_records.invitations.find({"id": invitation})] == [
         "viewer"]
 
-    declined = invitee.post(f"/invitations/{invitation}/decline", query_string={"sentAt": newest})
+    interleave("invitations.addressed", lambda: MarketsApi.invite_to_market(
+        market["id"], INVITED, MarketRole.EDITOR, admin.email))
+
+    overtaken = invitee.post(f"/invitations/{invitation}/decline", query_string={"sentAt": newest})
+
+    assert overtaken.status_code == 409, overtaken.get_json()
+    assert [row["role"] for row in market_records.invitations.find({"id": invitation})] == [
+        "editor"]
+    latest = invitee.get("/invitations").get_json()["invitations"][0]["sentAt"]
+
+    declined = invitee.post(f"/invitations/{invitation}/decline", query_string={"sentAt": latest})
 
     assert declined.status_code == 200, declined.get_json()
     assert list(market_records.invitations.find({"id": invitation})) == []
