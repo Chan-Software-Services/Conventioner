@@ -222,6 +222,30 @@ test.describe('The layout detectors', () => {
     expect(of(found, 'small-target').map((f) => f.el)).toEqual(['p > a[own]']);
   });
 
+  test('a button set as underlined words in a sentence is exempt as a link is, and any other there is a target', async ({
+    page,
+  }) => {
+    const asWords = 'display: inline; padding: 0; border: 0; background: none';
+    const found = await findingsOn(
+      page,
+      `<p style="margin: 0">Nothing matches.
+         <button data-testid="words" style="${asWords}; text-decoration: underline">Clear it</button>
+         <button data-testid="unavailable" style="${asWords}" disabled>Clear it</button></p>
+       <p style="margin: 0">Nothing matches.
+         <button data-testid="box" style="height: 24px">Clear it</button></p>
+       <p style="margin: 0">Ceramics
+         <button data-testid="cross" style="${asWords}">x</button></p>
+       <p style="margin: 0">
+         <button data-testid="alone" style="${asWords}; text-decoration: underline">Clear it</button></p>`,
+      390,
+    );
+    expect(of(found, 'small-target').map((f) => f.el)).toEqual([
+      'p > button[box]',
+      'p > button[cross]',
+      'p > button[alone]',
+    ]);
+  });
+
   test('a page that only looks broken raises nothing', async ({ page }) => {
     const found = await findingsOn(
       page,

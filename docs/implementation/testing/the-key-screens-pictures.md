@@ -41,7 +41,7 @@ Each is drawn at 1920 by 1080 and at 390 by 844, the whole page, save setup, whi
 
 | Screen             | Why it is on the list                                                                                                                                                                   |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `primitives`       | the shared buttons, standard-height fields, standard chips, note and choice cards, and so much of `base.css` and `primitives.css`, which the [token gate](../../design-system.md) skips |
+| `primitives`       | the shared buttons, signs, menu rows, tabs, fields, chips, note and choice cards , and so much of `base.css` and `primitives.css`, which the [token gate](../../design-system.md) skips |
 | `sign-in`          | the account card every account page uses, signed out                                                                                                                                    |
 | `markets`          | the list column, the finder and the cards                                                                                                                                               |
 | `setup`            | the dark card headings, the calendar and the pricing grid                                                                                                                               |

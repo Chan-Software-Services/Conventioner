@@ -344,8 +344,14 @@ export function detectLayout(opts: DetectOptions): Finding[] {
         'a[href],button,summary,input:not([type=hidden]),select,textarea,[role=button],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch]',
       )
     ) {
-      const inlineLink =
-        tag === 'a' && cs.display === 'inline' && el.parentElement && ownText(el.parentElement);
+      const isInlineLink = tag === 'a' && cs.display === 'inline';
+      const isButtonSetAsWords =
+        tag === 'button' &&
+        /^inline(-block)?$/.test(cs.display) &&
+        (cs.textDecorationLine.includes('underline') || (el as HTMLButtonElement).disabled) &&
+        parseFloat(cs.borderTopWidth) === 0;
+      const wordsInASentence =
+        (isInlineLink || isButtonSetAsWords) && el.parentElement && ownText(el.parentElement);
       const labels = (el as HTMLInputElement).labels
         ? Array.from((el as HTMLInputElement).labels!)
             .filter((label) => !inertOrHidden(label) && shown(styleOf(label), rectOf(label)))
@@ -354,7 +360,7 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       const reaches = (size: number) =>
         [r, ...labels].some((x) => x.width >= size && x.height >= size);
       const measured = `${Math.round(r.width)}x${Math.round(r.height)}px${labels.length ? ' and its label' : ''}`;
-      if (inlineLink) {
+      if (wordsInASentence) {
       } else if (!reaches(opts.minTarget)) {
         push('small-target', el, `${measured}, under ${opts.minTarget}px`);
       }

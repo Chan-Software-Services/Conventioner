@@ -63,6 +63,7 @@ describe('the primitives exist and own what tokens cannot', () => {
     expect(declaration(PRIMITIVES, '.field--compact', 'font-size')).toBeNull();
     const heights = new Set<string>();
     PRIMITIVES.walkDecls(/height$/, (decl) => {
+      if ((decl.parent as postcss.Rule).selector.endsWith('> svg')) return;
       const pixels = decl.value.match(/^(\d+)px$/);
       if (pixels) heights.add(pixels[1]);
     });
@@ -100,6 +101,13 @@ describe('the primitives exist and own what tokens cannot', () => {
       ['.add-row', 'border-radius'],
       ['.add-row', 'font-size'],
       ['.add-row', 'gap'],
+      ['.quiet-sign', 'border-radius'],
+      ['.link-button--small', 'font-size'],
+      ['.menu-row', 'padding'],
+      ['.menu-row', 'font-size'],
+      ['.menu-row', 'gap'],
+      ['.tab', 'padding'],
+      ['.tab', 'font-size'],
     ].filter(
       ([selector, property]) => !declaration(PRIMITIVES, selector, property)?.includes('var(--'),
     );
@@ -112,7 +120,7 @@ describe('the primitives exist and own what tokens cannot', () => {
       .flatMap((node) => (node.type === 'rule' ? node.selectors : []))
       .filter((selector) => /^\.btn--[a-z]+$/.test(selector))
       .map((selector) => selector.slice('.btn--'.length));
-    expect(intents.sort()).toEqual(['compact', 'destructive', 'primary', 'secondary']);
+    expect(intents.sort()).toEqual(['compact', 'destructive', 'primary', 'secondary', 'sign']);
   });
 
   it("draws a row's destructive action exactly as the secondary button", () => {
@@ -443,6 +451,196 @@ describe('the primitives exist and own what tokens cannot', () => {
 
   it("eases a link's colour alone, so its focus halo appears at once", () => {
     expect(declaration(MAIN, 'a', 'transition')).toBe('color 0.4s');
+  });
+
+  function drawsAs(selector: string, drawn: Record<string, string | null>): void {
+    for (const [property, value] of Object.entries(drawn)) {
+      expect(declaration(PRIMITIVES, selector, property), `${selector} ${property}`).toBe(value);
+    }
+  }
+
+  function comesAfter(later: string, ...earlier: string[]): void {
+    const [last] = rulesWith(PRIMITIVES, later);
+    for (const selector of earlier) {
+      for (const rule of rulesWith(PRIMITIVES, selector)) {
+        expect(PRIMITIVES.index(last!), `${later} after ${selector}`).toBeGreaterThan(
+          PRIMITIVES.index(rule),
+        );
+      }
+    }
+  }
+
+  function shade(ink: string, percent: number): string {
+    return `color-mix(in srgb, var(${ink}) ${percent}%, transparent)`;
+  }
+
+  it('makes a button that holds one sign a square of its own height, in either height', () => {
+    drawsAs('.btn--sign', { width: 'var(--control-height)', padding: '0', flex: 'none' });
+    drawsAs('.btn--compact.btn--sign', { width: 'var(--control-height-compact)' });
+    drawsAs('.btn--sign > svg', { width: 'var(--space-4)', height: 'var(--space-4)' });
+    comesAfter('.btn--sign', '.btn', '.btn--compact');
+  });
+
+  it('makes a quiet sign a square in either height, with a smaller drawing in the compact one', () => {
+    drawsAs('.quiet-sign', {
+      width: 'var(--control-height)',
+      height: 'var(--control-height)',
+      border: 'none',
+    });
+    drawsAs('.quiet-sign > svg', { width: '20px', height: '20px' });
+    drawsAs('.quiet-sign--compact', {
+      width: 'var(--control-height-compact)',
+      height: 'var(--control-height-compact)',
+    });
+    drawsAs('.quiet-sign--compact > svg', { width: 'var(--space-4)', height: 'var(--space-4)' });
+    comesAfter('.quiet-sign--compact', '.quiet-sign');
+    comesAfter('.quiet-sign--compact > svg', '.quiet-sign > svg');
+  });
+
+  it('gives a quiet sign a ground only under the pointer, held down, or while what it opens is open', () => {
+    drawsAs('.quiet-sign', { background: 'none', color: 'var(--mm-text-muted-on-beige)' });
+    for (const state of [':hover', "[aria-expanded='true']"]) {
+      drawsAs(`.quiet-sign${state}`, {
+        background: shade('--mm-black', 8),
+        color: 'var(--mm-black)',
+      });
+    }
+    drawsAs('.quiet-sign:active', {
+      background: shade('--mm-black', 16),
+      color: 'var(--mm-black)',
+    });
+    comesAfter('.quiet-sign:active', '.quiet-sign:hover', ".quiet-sign[aria-expanded='true']");
+  });
+
+  it('turns a quiet sign white on a dark ground, open and focused included', () => {
+    drawsAs('.quiet-sign--on-dark', {
+      color: 'var(--mm-white)',
+      '--focus-border': 'var(--mm-white)',
+    });
+    for (const state of [':hover', "[aria-expanded='true']"]) {
+      drawsAs(`.quiet-sign--on-dark${state}`, {
+        background: shade('--mm-white', 12),
+        color: 'var(--mm-white)',
+      });
+    }
+    drawsAs('.quiet-sign--on-dark:active', {
+      background: shade('--mm-white', 24),
+      color: 'var(--mm-white)',
+    });
+    comesAfter(
+      '.quiet-sign--on-dark:active',
+      '.quiet-sign:active',
+      '.quiet-sign--on-dark:hover',
+      ".quiet-sign--on-dark[aria-expanded='true']",
+    );
+    comesAfter('.quiet-sign--on-dark:hover', '.quiet-sign:hover', '.quiet-sign:active');
+  });
+
+  it('draws a disabled quiet sign with no ground and a faint ink, whatever the pointer does', () => {
+    const off = ".quiet-sign:is(:disabled, [aria-disabled='true'])";
+    drawsAs(off, { background: 'none', color: 'var(--mm-border)', cursor: 'not-allowed' });
+    comesAfter(off, '.quiet-sign:active', '.quiet-sign--on-dark:active');
+  });
+
+  it('makes a button that reads as a link a target in the link ink, with no box', () => {
+    drawsAs('.link-button', {
+      padding: '0',
+      border: 'none',
+      background: 'none',
+      font: 'inherit',
+      color: 'var(--mm-text-link)',
+      'min-height': 'var(--target-min)',
+      'text-decoration': 'none',
+      'text-underline-offset': '2px',
+      '--focus-border-offset': 'var(--focus-border-width)',
+    });
+    drawsAs('.link-button--small', { 'font-size': 'var(--text-xs)' });
+    comesAfter('.link-button--small', '.link-button');
+  });
+
+  it('underlines a button that reads as a link under the pointer and held down, and at rest inside a sentence', () => {
+    for (const state of [':hover', ':active']) {
+      drawsAs(`.link-button${state}`, { 'text-decoration': 'underline', background: null });
+    }
+    drawsAs('.link-button--in-text', {
+      display: 'inline',
+      'min-height': '0',
+      'text-decoration': 'underline',
+    });
+    comesAfter('.link-button--in-text', '.link-button');
+  });
+
+  it('mutes a disabled button that reads as a link and leaves its words without a line', () => {
+    drawsAs('.link-button:disabled', {
+      color: 'var(--mm-text-muted-on-beige)',
+      'text-decoration': 'none',
+      cursor: 'not-allowed',
+    });
+    comesAfter(
+      '.link-button:disabled',
+      '.link-button--in-text',
+      '.link-button:hover',
+      '.link-button:active',
+    );
+  });
+
+  it("makes a menu's row a target on one line, beige under the pointer or the keyboard", () => {
+    drawsAs('.menu-row', {
+      'min-height': 'var(--target-min)',
+      padding: 'var(--space-2) var(--space-3)',
+      'font-size': 'var(--text-sm)',
+      'white-space': 'nowrap',
+      background: 'var(--mm-white)',
+      color: 'var(--mm-black)',
+    });
+    for (const state of [':hover', ':focus-visible']) {
+      drawsAs(`.menu-row${state}`, { background: 'var(--mm-beige)' });
+    }
+    drawsAs('.menu-row:active', { background: 'var(--mm-beige-hover)' });
+    comesAfter('.menu-row:active', '.menu-row:hover', '.menu-row:focus-visible');
+  });
+
+  it("keeps a disabled menu's row white and muted, under the pointer included", () => {
+    const off = ".menu-row[aria-disabled='true']";
+    drawsAs(off, {
+      background: 'var(--mm-white)',
+      color: 'var(--mm-text-muted-on-beige)',
+      cursor: 'not-allowed',
+    });
+    comesAfter(off, '.menu-row:hover', '.menu-row:focus-visible', '.menu-row:active');
+  });
+
+  it("draws the halo of a menu's link inside it, where the list cannot clip it", () => {
+    drawsAs('a.menu-row:focus-visible', { 'box-shadow': 'var(--focus-halo-inset)' });
+    comesAfter('a.menu-row:focus-visible', 'a:not(.btn):focus-visible');
+  });
+
+  it('makes a tab a target in muted words that darken under the pointer, with no ground', () => {
+    drawsAs('.tab', {
+      'min-height': 'var(--target-min)',
+      padding: 'var(--space-3) var(--space-2)',
+      'font-size': 'var(--text-sm)',
+      background: 'none',
+      color: 'var(--mm-text-muted)',
+      'border-bottom': '2px solid transparent',
+      'margin-bottom': '-1px',
+    });
+    for (const state of [':hover', ':active']) {
+      drawsAs(`.tab${state}`, { color: 'var(--mm-black)', background: null });
+    }
+  });
+
+  it("stands the open tab's bold black words over the brand's line, told by aria-selected alone", () => {
+    drawsAs(".tab[aria-selected='true']", {
+      'border-bottom-color': 'var(--brand-line)',
+      color: 'var(--mm-black)',
+      'font-weight': '600',
+    });
+    const classes = new Set<string>();
+    PRIMITIVES.walkRules((rule) => {
+      for (const name of rule.selector.match(/\.tab[\w-]*/g) ?? []) classes.add(name);
+    });
+    expect([...classes]).toEqual(['.tab']);
   });
 
   it('is loaded by the app', () => {
