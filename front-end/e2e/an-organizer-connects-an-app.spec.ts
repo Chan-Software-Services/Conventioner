@@ -59,6 +59,18 @@ for (const size of PHONE_AND_DESK) {
       await expect(page.getByTestId('connect-redirect-host')).toHaveText('client.example.test');
       if (size.phone) await inTheWindow(size).expectFits(page, 'The consent screen');
 
+      const bodyText = [
+        page.getByTestId('connect-comes-from'),
+        page.locator('label', { has: page.getByTestId('connect-changes') }),
+        page.getByTestId('connect-acts-as-you'),
+        page.getByTestId('connect-never-reads'),
+        ...(await page.getByRole('listitem').all()),
+      ];
+      const inks = await Promise.all(
+        bodyText.map((block) => block.evaluate((drawn) => getComputedStyle(drawn).color)),
+      );
+      expect([...new Set(inks)], "the consent card's body text is one ink").toHaveLength(1);
+
       const changes = page.getByTestId('connect-changes');
       await expect(changes).toBeChecked();
       await changes.uncheck();

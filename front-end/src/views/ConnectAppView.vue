@@ -194,6 +194,7 @@ const busy = computed(() => answer.sending.value || leaving.value);
   padding: 0;
   list-style: none;
   font-size: var(--text-sm);
+  color: var(--mm-black);
   line-height: 1.5;
 }
 
