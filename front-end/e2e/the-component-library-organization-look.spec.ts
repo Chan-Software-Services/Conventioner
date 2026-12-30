@@ -20,6 +20,10 @@ eachWindow('the organization look entry', (size) => {
       await expect(page.getByTestId(`library-organization-look-${look}`)).toBeVisible();
     }
     await expect(page.getByTestId('organization-logo').first().locator('img')).toBeVisible();
+    await expect(page.getByTestId('library-organization-logo-backdrop')).toHaveCSS(
+      'background-color',
+      'rgb(200, 16, 46)',
+    );
     await expectLaidOut(page, size, 'the organization look entry');
   });
 });

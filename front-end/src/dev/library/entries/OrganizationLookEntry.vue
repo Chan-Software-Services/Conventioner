@@ -125,7 +125,13 @@ const PAGES = LOOKS.filter(({ id }) => id === 'red' || id === 'logo-alone');
     about="On its white tile, as in a band, and bare, as in the market bar; contained and never stretched"
   >
     <LibraryPanel label="On the tile">
-      <OrganizationLogo :source="WORDMARK" :alt="ORGANIZATION" tile />
+      <div
+        class="organization-look__backdrop"
+        :style="RED.tokens"
+        data-testid="library-organization-logo-backdrop"
+      >
+        <OrganizationLogo :source="WORDMARK" :alt="ORGANIZATION" tile />
+      </div>
     </LibraryPanel>
     <LibraryPanel label="Bare">
       <OrganizationLogo :source="WORDMARK" :alt="ORGANIZATION" />
@@ -140,6 +146,14 @@ const PAGES = LOOKS.filter(({ id }) => id === 'red' || id === 'logo-alone');
   gap: var(--space-3);
   width: 100%;
   min-width: 0;
+}
+
+.organization-look__backdrop {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--brand-fill);
 }
 
 .organization-look__dates {
