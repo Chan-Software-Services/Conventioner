@@ -46,7 +46,7 @@ The results download carries both too: the name they chose, then their full name
 
 **A search finds a vendor by name or address**: the Vendors page reads "Filter by name or email…", and the search on the results also matches their business name and their short text answers.
 The Vendors and Payments pages and the export find them by the name on their identification as well as the one they chose, so someone going by another name can be found by either, and Applications All, the search on the results and the door's search, on its list and its map, do too.
-Applications All finds an application by its business name as well.
+Applications All finds an application by its business name as well, and so does the export opened from it, whose search field then reads "Name, business name or email"; the export opened from the Vendors page does not.
 The door's search finds a vendor by their business name too, since a name tag at the door may carry the name a vendor trades under (T502).
 
 ## Where it is kept
