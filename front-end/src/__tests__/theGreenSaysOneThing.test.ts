@@ -10,6 +10,10 @@ const GREEN = /--mm-green(?:-hover|-pressed)?(?![\w-])/;
 const RED = /--mm-red(?![\w-])/;
 
 const SAYS_GOOD: Record<string, { why: string; rules: string[] }> = {
+  'components/AppBar.vue': {
+    why: 'its own green outside a market’s workspace, where an organization’s colour is not the bar’s',
+    rules: ['.app-bar-outside-market'],
+  },
   'components/BarLedger.vue': { why: 'a chart', rules: ['.bar-ledger-bar > span'] },
   'components/DiscordRoleReport.vue': {
     why: 'a green text button',

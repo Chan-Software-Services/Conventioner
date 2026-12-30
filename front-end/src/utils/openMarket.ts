@@ -1,10 +1,12 @@
 import { onMounted, onUnmounted, watch, type Ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useMarketStore } from '@/stores/market';
+import { useOrganizationLook } from '@/utils/useOrganizationLook';
 
 export function useOpenMarket(marketId: Ref<string>) {
   const store = useMarketStore();
   const { market, status } = storeToRefs(store);
+  useOrganizationLook(() => market.value?.organizationLook);
 
   watch(
     marketId,
