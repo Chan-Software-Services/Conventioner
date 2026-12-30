@@ -88,6 +88,7 @@ The id is kept across sends because a withdrawal of a replaced id would answer t
 `decline` in [`back-end/api/invitees.py`](../../../back-end/api/invitees.py) refuses one that stands at another send, or one naming none, with 409 `CHANGED_BEFORE_DECLINE`, "That invitation was sent again meanwhile. Read the invitations again, and decline it if you still mean to.", writing and recording nothing.
 `end_declined` then deletes the send as read; when that deletes nothing it reads the invitation again, so one sent again between the read and the delete answers that 409, and one gone meanwhile answers that it has ended.
 On that 409 the Invitations page says the sentence under the row's buttons and reads its list again, each row it shows keeping its place (`readAgainInPlace`).
+An accept names no send: it gives the role or place the invitation holds when the server reads it, which a page loaded before the invitation was sent again may not show.
 
 **A market's invitations go with it**: `delete_for_market`, in `market_deletion.delete_records` ([market deletion](market-deletion.md#sharp-edges)).
 **An organization's go with it**: `delete_for_organization`, in `api/organizations.delete_organization` beside its own history, and each of its markets' with the market ([when an organization may be deleted](../../business/rules/when-an-organization-may-be-deleted.md)).
