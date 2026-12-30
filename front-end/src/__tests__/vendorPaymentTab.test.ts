@@ -1,12 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { defineComponent, h, ref } from 'vue';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import postcss from 'postcss';
 import { parse as parseSfc } from 'vue/compiler-sfc';
 import ChangeOwedDialog from '@/components/ChangeOwedDialog.vue';
+import VendorDrawer from '@/components/VendorDrawer.vue';
 import VendorPaymentTab from '@/components/VendorPaymentTab.vue';
+import type { Market } from '@/assets/types/datatypes';
+import { MarketAction } from '@/utils/marketActions';
 import type { VendorAccount } from '@/utils/payments';
+import { useVendorDetails } from '@/utils/vendorDetails';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), delete: vi.fn() }));
 vi.mock('@/utils/api', async (importOriginal) => {
@@ -550,5 +556,109 @@ describe('the Payment tab’s cards and boxes', () => {
     expect(styleOf('.payment-date')).toMatchObject({ display: 'inline-block' });
     expect(styleOf('.payment-day')).toMatchObject({ 'white-space': 'nowrap' });
     wrapper.unmount();
+  });
+});
+
+describe('removing a payment in the vendor drawer by keyboard', () => {
+  const MARKET = {
+    id: 'market-1',
+    actionRefusals: {
+      [MarketAction.RecordPayment]: null,
+      [MarketAction.ChangeOwed]: null,
+      [MarketAction.AdjustPaid]: null,
+    },
+  } as unknown as Market;
+
+  const REMOVED: VendorAccount = {
+    ...ACCOUNT,
+    payments: [
+      {
+        ...ACCOUNT.payments[0],
+        removedBy: 'editor@example.com',
+        removedAt: '2099-04-02T18:00:00+00:00',
+      },
+    ],
+    paidCents: 0,
+  };
+
+  const Host = defineComponent({
+    setup() {
+      const details = useVendorDetails(ref(''), ref(null));
+      return () =>
+        h(VendorDrawer, {
+          market: MARKET,
+          details,
+          email: 'ana@example.com',
+          tab: 'payment',
+        });
+    },
+  });
+
+  let wrapper: VueWrapper | null = null;
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    api.get.mockReset();
+    api.delete.mockReset();
+    api.get.mockImplementation((url: string) =>
+      Promise.resolve({ data: url.includes('/payments/') ? ACCOUNT : {} }),
+    );
+  });
+
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = null;
+  });
+
+  const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+  const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
+
+  async function press(id: string) {
+    const control = byTestId(id)!;
+    control.focus();
+    control.click();
+    await flushPromises();
+  }
+
+  async function removeTheEntry() {
+    const router = createRouter({ history: createMemoryHistory(), routes: [] });
+    wrapper = mount(Host, { attachTo: document.body, global: { plugins: [router] } });
+    await flushPromises();
+    await press('payment-entry-menu-button');
+    await press('payment-entry-menu-remove');
+    byTestId('payment-confirm-window')!.querySelector('form')!.requestSubmit();
+    await flushPromises();
+    await nextFrame();
+    await flushPromises();
+  }
+
+  it('keeps focus inside the drawer when the entry’s menu goes', async () => {
+    api.delete.mockResolvedValueOnce({ data: REMOVED });
+
+    await removeTheEntry();
+
+    expect(byTestId('payment-confirm-window')).toBeNull();
+    expect(byTestId('payment-entry-menu-button')).toBeNull();
+    const panel = byTestId('vendors-detail-panel')!;
+    expect(panel.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).toBe(byTestId('payment-record'));
+  });
+
+  it('leaves focus on the entry’s menu when the removal is refused and the question left', async () => {
+    api.delete.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed with status code 409'), {
+        isAxiosError: true,
+        response: { status: 409, data: { error: 'Not now.', account: ACCOUNT } },
+      }),
+    );
+
+    await removeTheEntry();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await flushPromises();
+    await nextFrame();
+
+    expect(byTestId('payment-confirm-window')).toBeNull();
+    expect(document.activeElement).toBe(byTestId('payment-entry-menu-button'));
   });
 });

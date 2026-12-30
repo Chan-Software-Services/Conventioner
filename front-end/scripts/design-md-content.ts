@@ -157,56 +157,86 @@ export const COMPONENTS: readonly Component[] = [
   {
     key: 'btn-primary-hover',
     group: 'Buttons',
-    selectors: ['.btn', '.btn--primary', '.btn--primary:hover:not(:disabled)'],
+    selectors: [
+      '.btn',
+      '.btn--primary',
+      ".btn--primary:hover:not(:disabled, [aria-disabled='true'])",
+    ],
   },
   {
     key: 'btn-primary-pressed',
     group: 'Buttons',
-    selectors: ['.btn', '.btn--primary', '.btn--primary:active:not(:disabled)'],
+    selectors: [
+      '.btn',
+      '.btn--primary',
+      ".btn--primary:active:not(:disabled, [aria-disabled='true'])",
+    ],
   },
   { key: 'btn-secondary', group: 'Buttons', selectors: ['.btn', '.btn--secondary'] },
   {
     key: 'btn-secondary-hover',
     group: 'Buttons',
-    selectors: ['.btn', '.btn--secondary', '.btn--secondary:hover:not(:disabled)'],
+    selectors: [
+      '.btn',
+      '.btn--secondary',
+      ".btn--secondary:hover:not(:disabled, [aria-disabled='true'])",
+    ],
   },
   {
     key: 'btn-secondary-pressed',
     group: 'Buttons',
-    selectors: ['.btn', '.btn--secondary', '.btn--secondary:active:not(:disabled)'],
+    selectors: [
+      '.btn',
+      '.btn--secondary',
+      ".btn--secondary:active:not(:disabled, [aria-disabled='true'])",
+    ],
   },
   { key: 'btn-destructive', group: 'Buttons', selectors: ['.btn', '.btn--destructive'] },
   {
     key: 'btn-destructive-hover',
     group: 'Buttons',
-    selectors: ['.btn', '.btn--destructive', '.btn--destructive:hover:not(:disabled)'],
+    selectors: [
+      '.btn',
+      '.btn--destructive',
+      ".btn--destructive:hover:not(:disabled, [aria-disabled='true'])",
+    ],
   },
   {
     key: 'btn-destructive-pressed',
     group: 'Buttons',
-    selectors: ['.btn', '.btn--destructive', '.btn--destructive:active:not(:disabled)'],
+    selectors: [
+      '.btn',
+      '.btn--destructive',
+      ".btn--destructive:active:not(:disabled, [aria-disabled='true'])",
+    ],
   },
   { key: 'btn-row-destructive', group: 'Buttons', selectors: ROW_DESTRUCTIVE },
   {
     key: 'btn-row-destructive-hover',
     group: 'Buttons',
-    selectors: [...ROW_DESTRUCTIVE, '.btn--secondary.btn--destructive:hover:not(:disabled)'],
+    selectors: [
+      ...ROW_DESTRUCTIVE,
+      ".btn--secondary.btn--destructive:hover:not(:disabled, [aria-disabled='true'])",
+    ],
   },
   {
     key: 'btn-row-destructive-pressed',
     group: 'Buttons',
-    selectors: [...ROW_DESTRUCTIVE, '.btn--secondary.btn--destructive:active:not(:disabled)'],
+    selectors: [
+      ...ROW_DESTRUCTIVE,
+      ".btn--secondary.btn--destructive:active:not(:disabled, [aria-disabled='true'])",
+    ],
   },
   { key: 'btn-on', group: 'Buttons', selectors: ON },
   {
     key: 'btn-on-hover',
     group: 'Buttons',
-    selectors: [...ON, ".btn[aria-pressed='true']:hover:not(:disabled)"],
+    selectors: [...ON, ".btn[aria-pressed='true']:hover:not(:disabled, [aria-disabled='true'])"],
   },
   {
     key: 'btn-on-pressed',
     group: 'Buttons',
-    selectors: [...ON, ".btn[aria-pressed='true']:active:not(:disabled)"],
+    selectors: [...ON, ".btn[aria-pressed='true']:active:not(:disabled, [aria-disabled='true'])"],
   },
   { key: 'btn-disabled', group: 'Buttons', selectors: ['.btn', '.btn:disabled'] },
   {
