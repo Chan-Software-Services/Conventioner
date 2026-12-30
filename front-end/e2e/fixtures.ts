@@ -15,8 +15,10 @@ import {
 import {
   attachWhatThePagesThrew,
   failForWhatThePagesThrew,
+  failureForWhatThePagesThrew,
   watchTheBrowsersPages,
   type MayThrow,
+  type Thrown,
   type ThrownRecord,
 } from './helpers/pagesThrew';
 
@@ -70,6 +72,7 @@ export const test = base.extend<
     expectAccessible: (state: string, options?: { soft?: boolean }) => Promise<void>;
     whatThePagesThrew: () => ThrownRecord;
     mayThrow: MayThrow;
+    errorsAlreadyNamed: Set<Thrown>;
   },
   { mongoSession: void }
 >({
@@ -80,15 +83,17 @@ export const test = base.extend<
     },
     { scope: 'worker', auto: true, timeout: 90_000 },
   ],
-  page: async ({ page }, use, testInfo) => {
+  page: async ({ page, whatThePagesThrew, mayThrow, errorsAlreadyNamed }, use, testInfo) => {
     await hideDevToolsPanel(page.context());
     const said = watchTheBrowser(page);
     await use(page);
-    if (testInfo.status !== testInfo.expectedStatus) {
+    const thrown = failureForWhatThePagesThrew(whatThePagesThrew(), mayThrow, errorsAlreadyNamed);
+    if (thrown || testInfo.status !== testInfo.expectedStatus) {
       const lines = said();
       await attachWhatTheBrowserSaid(testInfo, lines);
       annotateANetworkChange(testInfo, lines);
     }
+    if (thrown) throw thrown;
   },
   authenticatedPage: async ({ page }, use) => {
     await signInFromSaved(page, TEST_USER);
@@ -102,13 +107,16 @@ export const test = base.extend<
     await use((state, options) => expectAccessible(page, state, options));
   },
   mayThrow: [{}, { option: true }],
+  errorsAlreadyNamed: async ({}, use) => {
+    await use(new Set());
+  },
   whatThePagesThrew: [
-    async ({ browser, mayThrow }, use, testInfo) => {
+    async ({ browser, mayThrow, errorsAlreadyNamed }, use, testInfo) => {
       const pages = watchTheBrowsersPages(browser, mayThrow);
       await use(pages.heard);
       pages.stop();
       await attachWhatThePagesThrew(testInfo, pages.heard());
-      failForWhatThePagesThrew(pages.heard(), mayThrow);
+      failForWhatThePagesThrew(pages.heard(), mayThrow, errorsAlreadyNamed);
     },
     { auto: true },
   ],

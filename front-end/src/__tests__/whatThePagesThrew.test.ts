@@ -7,6 +7,7 @@ import {
   failForWhatThePagesThrew,
   watchTheBrowsersPages,
   type MayThrow,
+  type Thrown,
   type ThrownRecord,
 } from '../../e2e/helpers/pagesThrew';
 
@@ -504,6 +505,24 @@ describe('what fails the test', () => {
 
     expect(pages.heard().threw).toHaveLength(21);
     failing(pages.heard(), MAY_THROW).toThrow('fixture: first behind');
+  });
+
+  it('names each error once over the two times a test is failed', () => {
+    const { context, page, pages } = watched();
+    const alreadyNamed = new Set<Thrown>();
+    const fail = () => failForWhatThePagesThrew(pages.heard(), {}, alreadyNamed);
+
+    context.throws(page, 'Error', 'fixture: in the body');
+    expect(fail).toThrow('fixture: in the body');
+    context.throws(page, 'Error', 'fixture: in the body');
+    expect(fail).not.toThrow();
+    context.throws(page, 'Error', 'fixture: at the close');
+
+    expect(fail).toThrow(
+      new Error(
+        'the pages threw, and no mayThrow allows it:\nuncaught on /login: Error: fixture: at the close',
+      ),
+    );
   });
 });
 

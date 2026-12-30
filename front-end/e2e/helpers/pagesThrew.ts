@@ -175,11 +175,27 @@ const named = ({ kind, error, page, frames }: Thrown) =>
     ...frames.slice(0, 1).map((frame) => `    ${frame}`),
   ].join('\n');
 
-export function failForWhatThePagesThrew(record: ThrownRecord, mayThrow: MayThrow): void {
+export function failureForWhatThePagesThrew(
+  record: ThrownRecord,
+  mayThrow: MayThrow,
+  alreadyNamed: Set<Thrown>,
+): Error | undefined {
   if (saidTheNetworkChanged(record.network)) return;
-  const failing = record.threw.filter((one) => failsTheTest(one, mayThrow));
+  const failing = record.threw.filter(
+    (one) => !alreadyNamed.has(one) && failsTheTest(one, mayThrow),
+  );
   if (failing.length === 0) return;
-  throw new Error(
+  failing.forEach((one) => alreadyNamed.add(one));
+  return new Error(
     ['the pages threw, and no mayThrow allows it:', ...failing.map(named)].join('\n'),
   );
+}
+
+export function failForWhatThePagesThrew(
+  record: ThrownRecord,
+  mayThrow: MayThrow,
+  alreadyNamed = new Set<Thrown>(),
+): void {
+  const failure = failureForWhatThePagesThrew(record, mayThrow, alreadyNamed);
+  if (failure) throw failure;
 }
