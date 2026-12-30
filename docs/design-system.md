@@ -713,14 +713,14 @@ A menu's removing item, such as Remove, is written in the menu's own black like 
 An organization may pick one colour, and its markets' pages wear it in place of Conventioner's green.
 
 - **One function computes it**: `lookTokens(colour)` in [`organizationLook.ts`](../front-end/src/utils/organizationLook.ts) answers every brand, bar and look token from the colour, and nothing else in the front end computes one.
-  The fill is the colour as picked; the ink on it, hover, pressed, the page's ground and its line, the strip, the edge, the words and the signs are worked out from its contrast, and `theColourRule.test.ts` holds the result for twelve colours.
+  The fill is the colour as picked; the ink on it, hover, pressed, the edge, the words and the signs are worked out from contrast, the page's ground and its line and the strip from luminance, and `theColourRule.test.ts` holds the result for twelve colours.
 - **A colour too faint for 3 to 1 against the ground** takes the thin dark edge `--mm-border` on its fill and draws its signs in `--mm-black`.
 - **The tokens are set on the document's root**, since dialogs are drawn outside the page's own element, by [`useOrganizationLook`](../front-end/src/utils/useOrganizationLook.ts).
   It takes them off only for the caller that set them, because Vue sets the next screen up before it tears the last one down.
 - **The workspace wears it**: `useOpenMarket`, through which every workspace screen opens its market, calls it, so no screen calls it itself.
   Markets, Organizations, Invitations, Approvals and sign-in never call it and stay green, and Conventioner's top bar wears the colour only in a market's workspace ([the app bar](implementation/modules/app-bar.md)).
 - **With no colour, a logo alone included, no token is set.**
-- **A logo** is drawn by [`OrganizationLogo`](../front-end/src/components/OrganizationLogo.vue), in a market's workspace before the market's name in [the top bar](implementation/modules/app-bar.md#the-markets-name), and at the head of a page that wears a look by [`OrganizationBand`](../front-end/src/components/OrganizationBand.vue), with its strip of `--brand-strip` along the foot.
+- **A logo** is drawn by [`OrganizationLogo`](../front-end/src/components/OrganizationLogo.vue), in a market's workspace before the market's name in [the top bar](implementation/modules/app-bar.md#the-markets-name), and at the head of a page that wears a look by [`OrganizationBand`](../front-end/src/components/OrganizationBand.vue), with a strip of `--brand-strip` along the foot when there is a colour and a thin `--mm-border` line when there is a logo alone.
 - **The vendor's pages**, the market page and the vendor page, call `useOrganizationLook` and draw their head through [`BandedPage`](../front-end/src/components/BandedPage.vue): the band spans the window, with a colour the page under it takes `--look-ground` down to the window's end and its content stands on one white card, and with a logo alone the band and the page are white.
   The market page sets no token while it draws the public map, so the map stays green.
 

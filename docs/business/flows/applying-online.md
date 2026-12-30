@@ -49,9 +49,10 @@ Both pages draw their head through [`BandedPage`](../../../front-end/src/compone
 With a colour or a logo, a band holds the logo where there is one, the market's name, the organization's name and, on the market page, the dates.
 The vendor page's band is lower, and its dates, its link to the map and who is signed in stand under it.
 With a colour the page under the band takes the pale ground and its content stands on one white card; a logo alone brings neither.
-With neither colour nor logo both pages name no organization, and a page that is loading, failed or not found has no band.
+With neither colour nor logo both pages name no organization.
+A page that is first loading, failed or not found has no band, and the vendor page keeps its band while it reads the vendor's answers after they sign in on it.
 The market page draws the public map with no band and no colour.
-The main buttons take the colour, and ticks, chosen edges and focus stay grey.
+The main buttons take the colour, with a white or black focus line, and ticks, chosen edges and focus anywhere else stay grey.
 
 ## H3. Vendors apply online
 
