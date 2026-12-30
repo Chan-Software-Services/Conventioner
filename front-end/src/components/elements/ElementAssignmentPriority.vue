@@ -337,7 +337,6 @@ const dragOptions = computed(() => ({
 .column-titles h3 {
   margin: 0;
   padding: 0 var(--space-3);
-  text-align: left;
 }
 
 .rows {
@@ -356,7 +355,6 @@ const dragOptions = computed(() => ({
 .priority-row {
   display: grid;
   grid-template-columns: var(--priority-columns);
-  text-align: left;
 }
 
 .cell {

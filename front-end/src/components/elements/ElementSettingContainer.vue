@@ -53,7 +53,7 @@
 ::v-deep(.row-container) {
   width: 100%;
 
-  text-align: center;
+  text-align: left;
   font-size: var(--text-xs);
 
   border-radius: var(--radius-card);

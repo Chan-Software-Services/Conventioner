@@ -74,7 +74,11 @@ const countTables = () => {
 
 <template>
   <div class="container" :class="{ 'container--from-a-layout': anyFromALayout }" ref="container">
-    <div class="column-titles row-container" ref="columnTitles">
+    <div
+      class="column-titles row-container"
+      ref="columnTitles"
+      data-testid="setup-section-headings"
+    >
       <h3>Section name</h3>
       <h3>Location</h3>
       <h3>Tier</h3>
@@ -90,7 +94,7 @@ const countTables = () => {
         @mouseleave="hoverIndex = null"
         :data-testid="'setup-section-row-' + index"
       >
-        <div class="row-item">
+        <div class="row-item" data-testid="setup-section-cell">
           <div class="input-container">
             <input
               type="text"
@@ -101,7 +105,7 @@ const countTables = () => {
             />
           </div>
         </div>
-        <div class="row-item">
+        <div class="row-item" data-testid="setup-section-cell">
           <select
             class="field field--select"
             v-model="sections[index].location"
@@ -119,7 +123,7 @@ const countTables = () => {
             </option>
           </select>
         </div>
-        <div class="row-item">
+        <div class="row-item" data-testid="setup-section-cell">
           <select
             class="field field--select"
             v-model="sections[index].tier"
@@ -137,7 +141,7 @@ const countTables = () => {
             </option>
           </select>
         </div>
-        <div v-if="layoutCount(item) !== null" class="row-item">
+        <div v-if="layoutCount(item) !== null" class="row-item" data-testid="setup-section-cell">
           <p class="count-from-layout">
             <span :data-testid="'setup-section-count-' + index">{{ layoutCount(item) }}</span>
             <span class="count-source" :data-testid="'setup-section-count-source-' + index">
@@ -145,7 +149,7 @@ const countTables = () => {
             </span>
           </p>
         </div>
-        <div v-else class="row-item">
+        <div v-else class="row-item" data-testid="setup-section-cell">
           <div class="input-container">
             <input
               type="number"
@@ -231,6 +235,10 @@ const countTables = () => {
   width: 100%;
 }
 
+.column-titles h3 {
+  padding-left: var(--space-2);
+}
+
 .rows {
   display: flex;
   flex-direction: column;
@@ -252,9 +260,8 @@ const countTables = () => {
   flex-direction: row;
   position: relative;
 
-  padding-left: var(--space-1);
+  padding-left: var(--space-2);
   padding-right: var(--space-1);
-  justify-content: center;
   align-items: center;
 
   border-right: 1px solid var(--mm-border);

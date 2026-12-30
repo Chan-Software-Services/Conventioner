@@ -135,7 +135,6 @@ const handleProportionInput = (value: number) => {
   font-size: var(--text-xs);
   color: var(--mm-text-muted);
   margin: var(--space-1) 0 0;
-  text-align: left;
 }
 
 .option-note {
@@ -166,29 +165,6 @@ const handleProportionInput = (value: number) => {
   gap: var(--space-2);
 }
 
-.mapping-heading {
-  width: 100%;
-  padding: 0 var(--space-2) var(--space-1);
-  text-align: left;
-}
-
-.mapping-title {
-  margin: 0;
-  font-size: var(--text-md);
-  color: var(--mm-black);
-}
-
-.optional-label {
-  font-weight: 400;
-  font-size: var(--text-xs);
-  opacity: 0.85;
-}
-
-.additional-options-heading {
-  margin-top: var(--space-3);
-  padding-top: var(--space-2);
-}
-
 .row {
   display: grid;
   grid-template-columns: 60% 40%;
@@ -212,15 +188,10 @@ const handleProportionInput = (value: number) => {
 
 .row-item h3 {
   margin: 0;
-  text-align: left;
 }
 
 .row-item:last-of-type {
   border: none;
-}
-
-.enum-item {
-  cursor: pointer;
 }
 
 .input-container {
@@ -236,12 +207,5 @@ input::-webkit-inner-spin-button {
 
 input[type='number'] {
   -moz-appearance: textfield;
-}
-
-.icon-close-round {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 auto;
-  cursor: pointer;
 }
 </style>

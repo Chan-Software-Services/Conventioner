@@ -113,27 +113,20 @@ const dragOptions = computed(() => ({
             @mouseover="hoverParentIndex = parentIndex"
             @mouseleave="hoverParentIndex = null"
           >
-            <div class="row-item drag-item">
-              <span class="drag-handle click-drag"
+            <div class="row-item drag-item" data-testid="setup-tier-cell">
+              <span class="drag-handle click-drag" data-testid="setup-tier-drag-handle"
                 ><IconClickDrag class="drag-handle__icon"
               /></span>
               <h3>{{ parentIndex + 1 }}</h3>
             </div>
-            <div class="row-item">
+            <div class="row-item" data-testid="setup-tier-cell">
               <div class="input-container text-item">
                 <input
                   type="text"
                   v-model="tierObjects[parentIndex].name"
                   :aria-label="`Tier ${parentIndex + 1} name`"
                   :data-testid="'setup-tier-name-input-' + parentIndex"
-                  style="
-                    all: unset;
-                    font-size: var(--text-sm);
-                    width: 100%;
-                    height: 100%;
-                    text-align: center;
-                    text-justify: center;
-                  "
+                  style="all: unset; font-size: var(--text-sm); width: 100%"
                 />
               </div>
               <span
@@ -179,13 +172,8 @@ const dragOptions = computed(() => ({
 </template>
 
 <style scoped>
-h3 {
-  padding-left: var(--space-1);
-  padding-right: var(--space-1);
-}
-
 .container {
-  --tier-columns: 3.5rem minmax(0, 1fr) 2rem;
+  --tier-columns: 4.5rem minmax(0, 1fr) 2rem;
 
   width: 100%;
   height: 100%;
@@ -196,7 +184,7 @@ h3 {
 }
 
 .input-container {
-  width: 80%;
+  width: 100%;
   height: 100%;
   border-radius: var(--radius-card);
 }
@@ -204,6 +192,14 @@ h3 {
 .column-titles {
   display: grid;
   grid-template-columns: var(--tier-columns);
+}
+
+.column-titles h3 {
+  padding-left: var(--space-2);
+}
+
+.column-titles h3:first-child {
+  padding-left: var(--space-6);
 }
 
 .priority-row {
@@ -238,7 +234,6 @@ h3 {
 
   padding-left: var(--space-2);
   padding-right: var(--space-1);
-  justify-content: center;
   align-items: center;
 
   border-right: 1px solid var(--mm-border);
@@ -272,16 +267,11 @@ h3 {
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
 }
 
 .drag-item {
   cursor: grab;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  padding-left: var(--space-6);
 }
 
 .drag-item:active {

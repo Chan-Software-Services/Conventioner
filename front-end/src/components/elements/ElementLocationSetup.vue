@@ -92,7 +92,7 @@ async function removeAsked() {
         @mouseover="hoverIndex = index"
         @mouseleave="hoverIndex = null"
       >
-        <div class="row-item">
+        <div class="row-item" data-testid="setup-location-cell">
           <div class="input-container">
             <input
               type="text"
@@ -158,6 +158,10 @@ async function removeAsked() {
   grid-template-columns: minmax(0, 1fr) 2rem;
 }
 
+.column-titles h3 {
+  padding-left: var(--space-2);
+}
+
 .rows {
   display: flex;
   flex-direction: column;
@@ -180,7 +184,6 @@ async function removeAsked() {
 
   padding-left: var(--space-2);
   padding-right: var(--space-1);
-  justify-content: center;
   align-items: center;
 
   border-right: 1px solid var(--mm-border);
@@ -191,7 +194,7 @@ async function removeAsked() {
 }
 
 .input-container {
-  width: 80%;
+  width: 100%;
   height: 100%;
   border-radius: var(--radius-card);
 }
