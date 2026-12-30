@@ -266,15 +266,15 @@ jobs:
         run: python scripts/knowledge_graph.py check
       # No file's comment lines may rise above comment-check-baseline.json, and a pull request's or
       # a trial commit's base may not hold a file the head's baseline allows more. A push that
-      # runs the whole suite has no base, so it checks the baseline alone.
+      # runs the whole suite has no base, so it checks the baseline alone. A pull request's base is
+      # the first parent of the merge checked out here: the base branch may have moved past it.
       - name: No comment above the baseline
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
           MERGE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: |
           if [ "$EVENT_NAME" = pull_request ]; then
-            comment-check check --base "origin/$BASE_REF"
+            comment-check check --base HEAD^1
           elif [ "$EVENT_NAME" = merge_group ]; then
             comment-check check --base "$MERGE_BASE_SHA"
           else

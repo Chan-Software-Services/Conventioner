@@ -61,6 +61,7 @@ A Python function, method or class whose body was only its docstring keeps a val
 - CI's required `knowledge-graph` job installs the pinned release of `comment-check` by its SHA-256 and runs `comment-check check`, with `--base <base>` on a pull request or a trial commit, as [CI and the gate](../testing/ci-and-the-gate.md) says.
 - The gate's lint step, `scripts/nm-lint.sh`, runs the machine's copy of `comment-check check --base origin/dev` on every run, as [the no-mistakes gate](../testing/ci-and-the-gate.md#the-no-mistakes-gate) says.
 - `scripts/tests/test_comment_check.py` runs the binary on a temporary repository holding this config, and fails, never skips, when `comment-check` is not on `PATH`.
+  It also runs the `knowledge-graph` job's baseline step, read from the workflow, on a pull request's trial merge, a trial commit and a push.
 
 ## What the baseline still holds
 
