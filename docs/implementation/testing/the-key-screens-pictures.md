@@ -39,18 +39,18 @@ The [test map](the-test-map.md) selects it, a changed picture file selects it to
 
 Each is drawn at 1920 by 1080 and at 390 by 844, the whole page, save setup, which has no phone layout: 19 pictures, about 2 MB.
 
-| Screen             | Why it is on the list                                                                                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `primitives`       | the shared buttons, signs, menu rows, tabs, fields, chips, note and choice cards, and so much of `base.css` and `primitives.css`, which the [token gate](../../design-system.md) skips |
-| `sign-in`          | the account card every account page uses, signed out                                                                                                                                   |
-| `markets`          | the list column, the finder and the cards                                                                                                                                              |
-| `setup`            | the dark card headings, the calendar and the pricing grid                                                                                                                              |
-| `applications`     | the market frame: its bar, phase line, next step, filters and rows in five statuses                                                                                                    |
-| `assignments`      | the second row of tabs, the result strip, the day headings and the table cards                                                                                                         |
-| `payments`         | a sortable table that restacks on a phone, with owed and paid amounts                                                                                                                  |
-| `attendance`       | the door's toolbar, the count and the check-in cards                                                                                                                                   |
-| `market-page`      | what a vendor sees first, signed out                                                                                                                                                   |
-| `application-form` | the form's own questions in the narrow vendor column                                                                                                                                   |
+| Screen             | Why it is on the list                                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `primitives`       | the shared buttons, signs, menu rows, tabs, standard-height fields, standard chips, note and choice cards, and so much of `base.css` and `primitives.css`, which the [token gate](../../design-system.md) skips |
+| `sign-in`          | the account card every account page uses, signed out                                                                                                                                                            |
+| `markets`          | the list column, the finder and the cards                                                                                                                                                                       |
+| `setup`            | the dark card headings, the calendar and the pricing grid                                                                                                                                                       |
+| `applications`     | the market frame: its bar, phase line, next step, filters and rows in five statuses                                                                                                                             |
+| `assignments`      | the second row of tabs, the result strip, the day headings and the table cards                                                                                                                                  |
+| `payments`         | a sortable table that restacks on a phone, with owed and paid amounts                                                                                                                                           |
+| `attendance`       | the door's toolbar, the count and the check-in cards                                                                                                                                                            |
+| `market-page`      | what a vendor sees first, signed out                                                                                                                                                                            |
+| `application-form` | the form's own questions in the narrow vendor column                                                                                                                                                            |
 
 Vendors is left out: it repeats what Applications and Assignments draw.
 Stats is left out: its chart runs to the server's current week, which the browser's fixed clock does not hold, so its picture would fail within a week.
