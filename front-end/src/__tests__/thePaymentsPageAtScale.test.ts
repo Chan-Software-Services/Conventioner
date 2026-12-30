@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { computed, reactive, ref } from 'vue';
@@ -242,6 +242,67 @@ describe('the Payments page at 120 vendors', () => {
     expect(words(wrapper, 'payments-none-shown')).toBe('No vendor matches "nobody".');
     expect(words(wrapper, 'payments-summary')).toBe('0 of 120 vendors shown');
     expect(byTestid(wrapper, 'payments-list').exists()).toBe(false);
+    wrapper.unmount();
+  });
+});
+
+describe('the vendors’ sort', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function windowIsNarrow(narrow: boolean): void {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: narrow,
+      media,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  }
+
+  it('is the table’s own heading buttons on a wide window', async () => {
+    windowIsNarrow(false);
+    const wrapper = await mounted();
+    expect(wrapper.findAll('[data-testid^="payments-sort-"]')).toHaveLength(4);
+    expect(byTestid(wrapper, 'payments-sorting-by').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('is a list and a button that says the order on a narrow one, the headings still read', async () => {
+    windowIsNarrow(true);
+    const wrapper = await mounted();
+    const by = () => byTestid(wrapper, 'payments-sorting-by');
+    const order = () => byTestid(wrapper, 'payments-sorting-order');
+    const headings = () => wrapper.findAll('.payments-table--vendors thead th');
+
+    expect(wrapper.findAll('.payments-table--vendors thead button')).toHaveLength(0);
+    expect(headings().map((heading) => heading.text())).toEqual([
+      'Vendor',
+      'Owed',
+      'Paid',
+      'Difference',
+    ]);
+    expect(
+      by()
+        .findAll('option')
+        .map((option) => option.text()),
+    ).toEqual(['Vendor', 'Owed', 'Paid', 'Difference']);
+    expect((by().element as HTMLSelectElement).value).toBe('vendor');
+    expect(order().text()).toContain('Ascending');
+
+    await showMore(wrapper);
+    await by().setValue('paid');
+    await flushPromises();
+    expect(rows(wrapper)).toHaveLength(50);
+    expect(firstEmail(wrapper)).toBe('vendor-119@market.test');
+    expect(order().text()).toContain('Descending');
+    expect(wrapper.find('th[aria-sort="descending"]').text()).toBe('Paid');
+
+    await order().trigger('click');
+    await flushPromises();
+    expect(firstEmail(wrapper)).toBe('vendor-003@market.test');
+    expect(order().text()).toContain('Ascending');
+    expect(wrapper.find('th[aria-sort="ascending"]').text()).toBe('Paid');
     wrapper.unmount();
   });
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, ref, watch } from 'vue';
 import { useRoute, useRouter, type LocationQuery } from 'vue-router';
+import { useMediaQuery } from '@vueuse/core';
 import { marketPath } from '@/utils/market';
 import { hasAssignment } from '@/utils/marketPage';
 import { useOpenMarket } from '@/utils/openMarket';
@@ -107,6 +108,7 @@ const filters = computed(() => paymentsFilters(found.value));
 const shown = computed(() => paymentsShownFrom(route.query.show, found.value));
 const search = computed(() => String(route.query.search ?? ''));
 const sort = computed(() => paymentsSortFrom(route.query));
+const onPhone = useMediaQuery('(width <= 640px)');
 
 function replaceQuery(query: LocationQuery): void {
   void router.replace({ query });
@@ -358,6 +360,32 @@ const nobodyShown = computed(() => {
               testid="payments-list"
             >
               <template #rows="{ rows }">
+                <div v-if="onPhone" class="payments-sorting">
+                  <label class="payments-sorting-choice">
+                    <span class="field-label">Sort by</span>
+                    <select
+                      class="field field--select"
+                      data-testid="payments-sorting-by"
+                      :value="sort.key"
+                      @change="
+                        sortBy(($event.target as HTMLSelectElement).value as PaymentsSortKey)
+                      "
+                    >
+                      <option v-for="column in COLUMNS" :key="column.key" :value="column.key">
+                        {{ column.label }}
+                      </option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    class="btn btn--secondary"
+                    data-testid="payments-sorting-order"
+                    @click="sortBy(sort.key)"
+                  >
+                    {{ sort.descending ? 'Descending' : 'Ascending' }}
+                    <span aria-hidden="true">{{ sort.descending ? '▼' : '▲' }}</span>
+                  </button>
+                </div>
                 <table role="table" class="payments-table payments-table--vendors">
                   <thead role="rowgroup">
                     <tr role="row">
@@ -369,7 +397,9 @@ const nobodyShown = computed(() => {
                         :aria-sort="ariaSort(column.key)"
                         :class="{ 'payments-amount': column.amount }"
                       >
+                        <template v-if="onPhone">{{ column.label }}</template>
                         <button
+                          v-else
                           type="button"
                           class="payments-sort"
                           :data-testid="`payments-sort-${column.key}`"
@@ -765,7 +795,7 @@ const nobodyShown = computed(() => {
     font-weight: 600;
   }
 
-  .payments-table--figures thead {
+  .payments-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -778,24 +808,21 @@ const nobodyShown = computed(() => {
     border: 0;
   }
 
-  .payments-table--vendors thead tr {
+  .payments-sorting {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
+    align-items: flex-end;
+    gap: var(--space-2);
+    padding: 0 var(--space-2) var(--space-2);
     border-bottom: 1px solid var(--mm-border);
   }
 
-  .payments-table--vendors th:first-child {
-    width: auto;
+  .payments-sorting-choice {
+    flex: 1;
+    min-width: 0;
   }
 
   .payments-table--vendors .payments-amount {
     padding-left: var(--space-2);
-  }
-
-  .payments-sort {
-    min-width: var(--target-min);
-    min-height: var(--target-min);
   }
 
   .payments-row--open .payments-cell-label {

@@ -453,12 +453,11 @@ describe('its title', () => {
       '@example.com',
     ]);
     expect([...title.querySelectorAll('.email-address-break')].map((p) => p.textContent)).toEqual([
-      '@example',
-      '.com',
+      '@example.com',
     ]);
     expect(
       [...title.querySelectorAll('.email-address-held')].map((run) => run.textContent),
-    ).toEqual(['-r', '-h', '-n']);
+    ).toEqual(['-r', '-h', '-n', 'e.com']);
     expect(byTestId('people-window')?.getAttribute('aria-label')).toBe(words);
   });
 });

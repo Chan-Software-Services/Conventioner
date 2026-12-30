@@ -674,7 +674,7 @@ async function decideSelection() {
             :key="app.id"
             data-list-row
             tabindex="-1"
-            class="all-row"
+            :class="['all-row', { 'all-row-picked': selected.has(app.id) }]"
             data-testid="applications-all-row"
           >
             <label v-if="decides" class="all-tick">
@@ -981,39 +981,83 @@ async function decideSelection() {
 }
 
 .all-row {
+  --first-line: max(var(--target-min), 2 * var(--space-2) + 1lh);
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  border: 1px solid var(--mm-border);
+  border-radius: var(--radius-control);
+  background: var(--mm-white);
+  font-size: var(--text-sm);
+  line-height: normal;
+}
+
+.all-row:hover {
+  border-color: var(--mark);
+}
+
+.all-row-picked {
+  border-color: var(--mark);
+  background: var(--on-fill);
+}
+
+.all-row-picked .all-email,
+.all-row-picked .all-meta {
+  color: var(--mm-text-muted-on-beige);
+}
+
+.all-row-picked .chip--neutral {
+  background: var(--mm-white);
+}
+
+.all-row:has(.all-row-button:focus-visible) {
+  outline: var(--focus-border-width) solid var(--focus-border);
+  outline-offset: var(--focus-border-offset);
 }
 
 .all-tick {
   flex: 0 0 auto;
-  display: flex;
+  display: grid;
+  grid-template-rows: var(--first-line) 1fr;
   align-items: center;
-  justify-content: center;
-  min-height: var(--target-min);
+  justify-items: center;
+  min-width: var(--target-min);
+  padding: 0 var(--space-3);
+  cursor: pointer;
+}
+
+.all-tick:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.all-tick input:focus-visible {
+  outline: var(--focus-border-width) solid var(--focus-border);
+  outline-offset: var(--focus-border-width);
 }
 
 .all-row-button {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, max(14rem, 33%)) minmax(8rem, 1fr) minmax(min(22rem, 40%), 1fr);
-  align-items: center;
+  align-items: start;
   gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--mm-border);
+  padding: calc((var(--first-line) - 1lh) / 2) var(--space-3);
+  border: 0;
   border-radius: var(--radius-control);
-  background: var(--mm-white);
+  background: none;
   text-align: left;
   cursor: pointer;
 }
 
-.all-list-no-leading .all-row-button {
-  grid-template-columns: minmax(0, max(14rem, 33%)) minmax(min(22rem, 40%), 1fr);
+.all-row-button:not(:first-child) {
+  padding-left: 0;
 }
 
-.all-row-button:hover {
-  border-color: var(--mark);
+.all-row-button:focus-visible {
+  outline: none;
+}
+
+.all-list-no-leading .all-row-button {
+  grid-template-columns: minmax(0, max(14rem, 33%)) minmax(min(22rem, 40%), 1fr);
 }
 
 .all-who {
@@ -1055,10 +1099,6 @@ async function decideSelection() {
   .all-list-no-leading .all-row-button {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
-  }
-
-  .all-tick {
-    min-width: var(--target-min);
   }
 }
 

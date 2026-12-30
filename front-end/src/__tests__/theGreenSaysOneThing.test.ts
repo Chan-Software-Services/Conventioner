@@ -372,8 +372,14 @@ describe('a mark', () => {
     [
       'a hovered application',
       'components/application/ApplicationsAll.vue',
-      '.all-row-button:hover',
+      '.all-row:hover',
       MARKED_EDGE,
+    ],
+    [
+      'a ticked application',
+      'components/application/ApplicationsAll.vue',
+      '.all-row-picked',
+      { ...MARKED_EDGE, background: 'var(--on-fill)' },
     ],
     [
       'the bar of selected applications',

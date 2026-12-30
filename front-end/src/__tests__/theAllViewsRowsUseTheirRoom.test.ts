@@ -114,4 +114,14 @@ describe('the All view’s rows', () => {
     expect(parts('.all-email')).toEqual(['door-comes-1794628088744', '@vendor.test']);
     expect(parts('.all-name')).toEqual(['door-here-1794628088744', '@vendor.test']);
   });
+
+  it('mark a ticked row as a whole, and no other', async () => {
+    const wrapper = await allView({ market: market([]) });
+    const rows = () => wrapper.findAll('[data-testid="applications-all-row"]');
+    const picked = () => rows().map((row) => row.classes().includes('all-row-picked'));
+
+    expect(picked()).toEqual([false, false]);
+    await rows()[0]!.get('[data-testid="applications-all-tick"]').setValue(true);
+    expect(picked()).toEqual([true, false]);
+  });
 });

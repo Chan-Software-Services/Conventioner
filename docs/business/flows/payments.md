@@ -45,6 +45,7 @@ The server counts all of it in one answer (`GET /markets/<id>/payments`, `market
    The page lists whoever holds a line or a payment and the file lists applications, so only a vendor who applied can be in both.
    "Search vendors" finds a vendor by name or address within it, a name being the one they chose or the one on their identification, and "N of M vendors shown" counts what is left.
 5. Each column's heading sorts the list by it, pressed again the other way: the vendor A to Z to begin with, an amount largest first; the Difference sorts who owes most first, and paid more than owed last.
+   On a phone the headings give way to a "Sort by" list of the same four columns, with a button beside it that says "Ascending" or "Descending" and turns the order.
 6. The filter, the search and the sort are in the address (`show`, `search`, `sort` and `order`), so a reload or a shared link shows the same list.
 7. A row opens the vendor's drawer on its Payment tab, the filter kept under it; a payment recorded or an amount changed there is read on the page again at once, also when its answer comes after the drawer moved to another vendor or was closed (T421).
    The vendor's name or address is the row's one keyboard stop, a button as wide as its words, so its focus border hugs them in the wide Vendor column; a click anywhere on the row opens the drawer too.

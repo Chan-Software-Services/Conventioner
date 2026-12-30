@@ -12,6 +12,8 @@ export class PaymentsPage {
   readonly listCount: Locator;
   readonly showMore: Locator;
   readonly sortButtons: Locator;
+  readonly sortList: Locator;
+  readonly sortOrder: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -24,6 +26,8 @@ export class PaymentsPage {
     this.listCount = page.getByTestId('payments-list-count');
     this.showMore = page.getByTestId('payments-list-more');
     this.sortButtons = page.locator('[data-testid^="payments-sort-"]');
+    this.sortList = page.getByTestId('payments-sorting-by');
+    this.sortOrder = page.getByTestId('payments-sorting-order');
   }
 
   async goto(marketId: string, query = ''): Promise<void> {

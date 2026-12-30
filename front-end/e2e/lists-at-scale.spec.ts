@@ -618,7 +618,13 @@ test.describe('Payments', () => {
         await expect(payments.rows).toHaveCount(50);
         await expect(payments.showMore).toHaveText('Show 50 more');
 
-        await expect(payments.sortButtons).toHaveText(['Vendor▲', 'Owed', 'Paid', 'Difference']);
+        if (width === 390) {
+          await expect(payments.sortButtons).toHaveCount(0);
+          await expect(payments.sortList).toHaveValue('vendor');
+          await expect(payments.sortOrder).toHaveText('Ascending ▲');
+        } else {
+          await expect(payments.sortButtons).toHaveText(['Vendor▲', 'Owed', 'Paid', 'Difference']);
+        }
         await expect(payments.columnSortedBy('ascending')).toContainText('Vendor');
         await expect(payments.rows.first()).toContainText(seed.applicants[0]!.email);
 
@@ -710,9 +716,11 @@ test.describe('Payments', () => {
         await expect(payments.rows.nth(70)).toHaveAttribute('data-email', email!);
         await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(scrolled);
 
-        const paidSort = payments.sort('paid');
+        const phone = width === 390;
+        const paidSort = phone ? payments.sortList : payments.sort('paid');
         await paidSort.focus();
-        await page.keyboard.press('Enter');
+        if (phone) await paidSort.selectOption('paid');
+        else await page.keyboard.press('Enter');
         await expect(payments.rows).toHaveCount(50);
         await expect(paidSort).toBeFocused();
         await expect(payments.columnSortedBy('descending')).toContainText('Paid');
@@ -724,7 +732,7 @@ test.describe('Payments', () => {
 
         await payments.showMore.click();
         await expect(payments.rows).toHaveCount(100);
-        await paidSort.click();
+        await (phone ? payments.sortOrder : paidSort).click();
         await expect(payments.rows).toHaveCount(50);
         await expect(payments.columnSortedBy('ascending')).toContainText('Paid');
         await expect(payments.rows.first()).toHaveAttribute(

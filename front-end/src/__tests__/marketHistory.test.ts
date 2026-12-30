@@ -12,7 +12,7 @@ import {
   type MarketHistoryEntry,
   type MarketHistoryPart,
 } from '@/utils/marketHistory';
-import { addressParts, dotPieces, hyphenRuns, partsText } from '@/utils/addressParts';
+import { addressParts, domainPieces, dotPieces, hyphenRuns, partsText } from '@/utils/addressParts';
 
 const NAMES = { 'ana@ember.test': 'Ana Rivera', 'ben@ember.test': 'Ben Okafor' };
 
@@ -940,6 +940,22 @@ describe('how a before and after is drawn', () => {
     expect(soleColumn(entry({ action: 'apply', kind: 'dealt' }), rows('none'))).toBe('After');
     expect(soleColumn(entry({ action: 'apply', kind: 'edited' }), rows('none', 'Gold'))).toBeNull();
     expect(soleColumn(entry({}), [])).toBeNull();
+  });
+
+  it('keeps an address’s ending with the label before it, held to its last character', () => {
+    const drawn = (domain: string) =>
+      domainPieces(domain).map((runs) =>
+        runs.map((run) => (run.held ? `[${run.text}]` : run.text)),
+      );
+    expect(drawn('@riverside-makers.example.com')).toEqual([
+      ['@riverside', '[-m]', 'akers'],
+      ['.exampl', '[e.com]'],
+    ]);
+    expect(drawn('riverside.example.co.uk')).toEqual([['riverside'], ['.exampl', '[e.co.uk]']]);
+    expect(drawn('@x.test')).toEqual([['@', '[x.test]']]);
+    expect(drawn('@a.b.test')).toEqual([['@a'], ['.', '[b.test]']]);
+    expect(drawn('@market-a-.test')).toEqual([['@market', '[-a]', '[-.test]']]);
+    expect(drawn('co.uk')).toEqual([['c', '[o.uk]']]);
   });
 
   it('marks each address in a value, so it breaks, if at all, only before its @ or a dot', () => {

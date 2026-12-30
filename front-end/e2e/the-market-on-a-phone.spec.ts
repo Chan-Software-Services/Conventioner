@@ -259,6 +259,26 @@ for (const size of PHONE_AND_DESK) {
       await expectAcross(row.getByTestId('applications-all-status'), 'the status');
     }
 
+    async function expectTickOnTheCard(row: Locator): Promise<void> {
+      const card = await row.evaluate((el) => ({
+        frame: getComputedStyle(el).borderLeftStyle,
+        left: el.getBoundingClientRect().left,
+      }));
+      const tick = (await row.getByTestId('applications-all-tick').boundingBox())!;
+      const nameLine = await row.getByTestId('applications-all-name').evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const line = range.getClientRects()[0]!;
+        return line.top + line.height / 2;
+      });
+      expect(card.frame, 'the row is framed as one card').toBe('solid');
+      expect(tick.x, 'the tick box stands inside the card').toBeGreaterThan(card.left);
+      expect(
+        Math.abs(tick.y + tick.height / 2 - nameLine),
+        'the tick box lines up with the name',
+      ).toBeLessThanOrEqual(2);
+    }
+
     async function expectCard(card: Locator): Promise<void> {
       const box = (await card.boundingBox())!;
       if (size.phone) {
@@ -523,6 +543,7 @@ for (const size of PHONE_AND_DESK) {
           await expectAcross(editor.getByTestId('applications-all-list-count'), 'the count');
           await expectLabelTarget(editor.getByTestId('applications-all-mine'), 'Mine');
           await expectLabelTarget(row.getByTestId('applications-all-tick'), "the row's tick");
+          await expectTickOnTheCard(row);
           await tap(row.getByTestId('applications-all-tick'));
           await expect(row.getByTestId('applications-all-tick')).toBeChecked();
           await expect(editor.getByTestId('applications-all-selection')).toBeVisible();

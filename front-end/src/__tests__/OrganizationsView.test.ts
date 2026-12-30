@@ -61,6 +61,21 @@ async function create(wrapper: ReturnType<typeof mount>, name: string) {
 }
 
 describe('the organizations list', () => {
+  it('breaks an owner’s address before its "@" or a dot, never before its ending', async () => {
+    fetchOrganizations.mockResolvedValueOnce([
+      { ...OLD, ownerEmail: 'e2e-owner@riverside.example.com' },
+    ]);
+    const { wrapper } = await mountAt();
+    await flushPromises();
+
+    const owner = wrapper.findAll('dd')[1]!;
+    expect(owner.text()).toBe('e2e-owner@riverside.example.com');
+    expect(owner.findAll('.email-address-break').map((piece) => piece.text())).toEqual([
+      '@riverside',
+      '.example.com',
+    ]);
+  });
+
   it('keeps the newest read when an older one answers after it', async () => {
     const opening = deferred<unknown[]>();
     const afterCreate = deferred<unknown[]>();

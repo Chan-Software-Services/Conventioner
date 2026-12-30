@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SummaryFact } from '@/utils/summary';
+import EmailAddress from './EmailAddress.vue';
 
 defineProps<{
   facts: SummaryFact[];
@@ -24,7 +25,9 @@ defineEmits<{ select: [] }>();
       <dl class="summary-card-facts">
         <template v-for="fact in facts" :key="fact.label">
           <dt>{{ fact.label }}</dt>
-          <dd :class="{ 'fact-missing': fact.missing }">{{ fact.value }}</dd>
+          <dd :class="{ 'fact-missing': fact.missing }">
+            <EmailAddress :words="fact.value" />
+          </dd>
         </template>
       </dl>
 

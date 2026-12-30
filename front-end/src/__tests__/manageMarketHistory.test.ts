@@ -557,8 +557,7 @@ describe('the History section', () => {
     ]);
     expect(field.findAll('.email-address-break').map((piece) => piece.text())).toEqual([
       '@riverside-makers',
-      '.example',
-      '.com',
+      '.example.com',
     ]);
     expect(field.findAll('.email-address-held').map((run) => run.text())).toEqual([
       '-d',
@@ -566,6 +565,7 @@ describe('the History section', () => {
       '-l',
       '-a',
       '-m',
+      'e.com',
     ]);
     expect(field.find('wbr').exists()).toBe(false);
   });
@@ -600,7 +600,12 @@ describe('the History section', () => {
       'rv-sam-lee',
       '@ember.test',
     ]);
-    expect(value.findAll('.email-address-held').map((run) => run.text())).toEqual(['-s', '-l']);
+    expect(value.findAll('.email-address-held').map((run) => run.text())).toEqual([
+      'r.test',
+      '-s',
+      '-l',
+      'r.test',
+    ]);
   });
 
   it('breaks an address in an entry’s sentence only before its "@" or a dot, as the table does', async () => {

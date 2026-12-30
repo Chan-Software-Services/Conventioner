@@ -109,7 +109,7 @@ The queue is triage: one application at a time, carrying every answer it holds, 
    With the follow-ups taken in, the count takes its word from what it counts: "1 of N open or needing a follow-up" (with no card up, "N open or needing a follow-up"), or "1 of N needing a follow-up" once only follow-ups are left.
    A chosen reviewer is handed their own share first, counted as "1 of N in your share" ([dividing the review](#dividing-the-review)).
 2. A card's top line names the applicant (the name they chose, else the one on their identification) then their email, its status and submitted date; under it the highlighted answers first, then "N more answers" (or "This application carries no answers."); a web address in an answer is a link that opens in a new tab.
-   The card's address breaks, on a narrow screen, before its "@" or a dot ([`EmailAddress.vue`](../../../front-end/src/components/EmailAddress.vue)), and inside a piece only where that piece alone outruns the line.
+   The card's address breaks, on a narrow screen, before its "@" or a dot, never before the dot of its ending ([`EmailAddress.vue`](../../../front-end/src/components/EmailAddress.vue)), and inside a piece only where that piece alone outruns the line.
    A table-share request that needs attention shows above the answers, so it is never inside the "N more answers" disclosure, and the vendor's notes below them.
    The name, else the email, is the card's heading, so a screen reader's outline files the notes under the applicant, as it does in the vendor drawer.
    The heading keeps its line's type: no heading margin, and an address at its regular weight.
