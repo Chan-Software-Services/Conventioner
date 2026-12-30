@@ -124,10 +124,10 @@ def accept(invitation_id, person=INVITEE):
     return signed_in_as(person).post(f"/invitations/{invitation_id}/accept")
 
 
-def decline(invitation_id, person=INVITEE):
+def decline(invitation_id, person=INVITEE, query=None):
     return signed_in_as(person).post(
         f"/invitations/{invitation_id}/decline",
-        query_string={"sentAt": SENT_AT.isoformat()})
+        query_string={"sentAt": SENT_AT.isoformat()} if query is None else query)
 
 
 def withdraw(person, invitation_id):
@@ -630,6 +630,17 @@ class TestDeclining:
         assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_DECLINE}
         assert [doc["role"] for doc in invitations.documents] == ["admin"]
         assert kinds(history) == [History.INVITED] * 2
+
+    @pytest.mark.parametrize("query", [{}, {"sentAt": ""}, {"sentAt": "yesterday"}])
+    def test_a_decline_naming_no_send_it_stands_at_is_refused_the_same_way(
+        self, organization, invitations, history, query,
+    ):
+        response = decline(invite(OWNER), query=query)
+
+        assert response.status_code == 409
+        assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_DECLINE}
+        assert len(invitations.documents) == 1
+        assert kinds(history) == [History.INVITED]
 
     def test_one_sent_again_between_the_read_and_the_delete_is_left(
         self, organization, invitations, history, monkeypatch,
