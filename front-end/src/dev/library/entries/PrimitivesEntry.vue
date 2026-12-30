@@ -2,6 +2,10 @@
 import { ref } from 'vue';
 import IconAddRound from '@/components/icons/IconAddRound.vue';
 import IconClickDrag from '@/components/icons/IconClickDrag.vue';
+import IconCloseRound from '@/components/icons/IconCloseRound.vue';
+import IconExpandDown from '@/components/icons/IconExpandDown.vue';
+import IconExpandUp from '@/components/icons/IconExpandUp.vue';
+import IconMenu from '@/components/icons/IconMenu.vue';
 import LibrarySection from '../parts/LibrarySection.vue';
 import LibraryPanel from '../parts/LibraryPanel.vue';
 import ChoicesForYou from '../parts/ChoicesForYou.vue';
@@ -22,6 +26,18 @@ const HELD = [
   { label: 'Focus', holds: 'is-focus' },
 ] as const;
 
+const CROSSES = [
+  { label: 'Quiet sign', name: 'Clear the search', classes: '' },
+  { label: 'Quiet sign: compact', name: 'Close the note', classes: 'quiet-sign--compact' },
+] as const;
+
+const LINK_BUTTONS = [
+  { label: 'Link button', name: 'Clear the filters', classes: '' },
+  { label: 'Link button: small', name: 'Show the history', classes: 'link-button--small' },
+] as const;
+
+const TABS = ['Answers', 'Payments', 'History'] as const;
+
 const TONES = ['neutral', 'positive', 'attention', 'informational', 'destructive'] as const;
 
 const CHOICES = [
@@ -37,6 +53,18 @@ const section = ref('North Wing');
 const toggled = ref(['Open']);
 const pressedCount = ref(0);
 const chosenCard = ref('form');
+const signPressed = ref('');
+const openSigns = ref(['Row menu', 'Site menu']);
+const linkPressed = ref('');
+const rowPressed = ref('');
+const openTab = ref<(typeof TABS)[number]>('Answers');
+
+function pressOpener(name: string) {
+  signPressed.value = name;
+  openSigns.value = openSigns.value.includes(name)
+    ? openSigns.value.filter((value) => value !== name)
+    : [...openSigns.value, name];
+}
 
 function toggle(label: string) {
   toggled.value = toggled.value.includes(label)
@@ -94,6 +122,272 @@ function toggle(label: string) {
     </LibraryPanel>
     <LibraryPanel label="Pressed by you">
       <ReadOut label="Buttons pressed" :value="String(pressedCount)" />
+    </LibraryPanel>
+  </LibrarySection>
+
+  <LibrarySection
+    title="Signs"
+    about="A button that holds one drawing: .btn--sign outlined, .quiet-sign with no outline"
+  >
+    <LibraryPanel label="Outlined arrow">
+      <span class="library-sign-row">
+        <button
+          type="button"
+          class="btn btn--secondary btn--compact btn--sign"
+          aria-label="Move up"
+          @click="signPressed = 'Move up'"
+        >
+          <IconExpandUp aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="btn btn--secondary btn--compact btn--sign"
+          aria-label="Move down"
+          @click="signPressed = 'Move down'"
+        >
+          <IconExpandDown aria-hidden="true" />
+        </button>
+        Rest
+      </span>
+      <span v-for="held in HELD" :key="held.label" class="library-sign-row">
+        <button
+          type="button"
+          class="btn btn--secondary btn--compact btn--sign"
+          :class="held.holds"
+          :aria-label="`Move up, ${held.label.toLowerCase()}`"
+          tabindex="-1"
+        >
+          <IconExpandUp aria-hidden="true" />
+        </button>
+        {{ held.label }}
+      </span>
+      <span class="library-sign-row">
+        <button
+          type="button"
+          class="btn btn--secondary btn--compact btn--sign"
+          aria-label="Move up, disabled"
+          disabled
+        >
+          <IconExpandUp aria-hidden="true" />
+        </button>
+        Disabled
+      </span>
+    </LibraryPanel>
+    <LibraryPanel v-for="cross in CROSSES" :key="cross.label" :label="cross.label">
+      <span class="library-sign-row">
+        <button
+          type="button"
+          class="quiet-sign"
+          :class="cross.classes"
+          :aria-label="cross.name"
+          @click="signPressed = cross.name"
+        >
+          <IconCloseRound aria-hidden="true" />
+        </button>
+        Rest
+      </span>
+      <span v-for="held in HELD" :key="held.label" class="library-sign-row">
+        <button
+          type="button"
+          class="quiet-sign"
+          :class="[cross.classes, held.holds]"
+          :aria-label="`${cross.name}, ${held.label.toLowerCase()}`"
+          tabindex="-1"
+        >
+          <IconCloseRound aria-hidden="true" />
+        </button>
+        {{ held.label }}
+      </span>
+      <span class="library-sign-row">
+        <button
+          type="button"
+          class="quiet-sign"
+          :class="cross.classes"
+          :aria-label="`${cross.name}, disabled`"
+          disabled
+        >
+          <IconCloseRound aria-hidden="true" />
+        </button>
+        Disabled
+      </span>
+    </LibraryPanel>
+    <LibraryPanel label="Quiet sign: open (aria-expanded)">
+      <span class="library-sign-row">
+        <button
+          type="button"
+          class="quiet-sign"
+          aria-label="Row menu"
+          :aria-expanded="openSigns.includes('Row menu')"
+          @click="pressOpener('Row menu')"
+        >
+          <IconMenu aria-hidden="true" />
+        </button>
+        {{ openSigns.includes('Row menu') ? 'Open' : 'Closed' }}
+      </span>
+    </LibraryPanel>
+    <LibraryPanel label="Quiet sign: on dark">
+      <div class="library-dark">
+        <span class="library-sign-row">
+          <button
+            type="button"
+            class="quiet-sign quiet-sign--on-dark"
+            aria-label="Close the bar"
+            @click="signPressed = 'Close the bar'"
+          >
+            <IconCloseRound aria-hidden="true" />
+          </button>
+          Rest
+        </span>
+        <span v-for="held in HELD" :key="held.label" class="library-sign-row">
+          <button
+            type="button"
+            class="quiet-sign quiet-sign--on-dark"
+            :class="held.holds"
+            :aria-label="`Close the bar, ${held.label.toLowerCase()}`"
+            tabindex="-1"
+          >
+            <IconCloseRound aria-hidden="true" />
+          </button>
+          {{ held.label }}
+        </span>
+        <span class="library-sign-row">
+          <button
+            type="button"
+            class="quiet-sign quiet-sign--on-dark"
+            aria-label="Site menu"
+            :aria-expanded="openSigns.includes('Site menu')"
+            @click="pressOpener('Site menu')"
+          >
+            <IconMenu aria-hidden="true" />
+          </button>
+          {{ openSigns.includes('Site menu') ? 'Open' : 'Closed' }}
+        </span>
+      </div>
+    </LibraryPanel>
+    <LibraryPanel label="Pressed by you: signs">
+      <ReadOut label="Last pressed" :value="signPressed" />
+    </LibraryPanel>
+  </LibrarySection>
+
+  <LibrarySection
+    title="Buttons that read as links"
+    about=".link-button, for a button that acts in place; a link that goes somewhere is .link-alone"
+  >
+    <LibraryPanel v-for="link in LINK_BUTTONS" :key="link.label" :label="link.label">
+      <button
+        type="button"
+        class="link-button"
+        :class="link.classes"
+        @click="linkPressed = link.name"
+      >
+        {{ link.name }}
+      </button>
+      <button
+        v-for="held in HELD"
+        :key="held.label"
+        type="button"
+        class="link-button"
+        :class="[link.classes, held.holds]"
+        tabindex="-1"
+      >
+        {{ held.label }} look
+      </button>
+      <button type="button" class="link-button" :class="link.classes" disabled>Disabled</button>
+    </LibraryPanel>
+    <LibraryPanel label="Link button: in a sentence">
+      <p class="library-sentence">
+        No vendor matches these filters. Change them or
+        <button
+          type="button"
+          class="link-button link-button--in-text"
+          @click="linkPressed = 'see every vendor'"
+        >
+          see every vendor
+        </button>
+        instead. Here are the
+        <button type="button" class="link-button link-button--in-text is-focus" tabindex="-1">
+          focus
+        </button>
+        and
+        <button type="button" class="link-button link-button--in-text" disabled>disabled</button>
+        looks.
+      </p>
+    </LibraryPanel>
+    <LibraryPanel label="Pressed by you: links">
+      <ReadOut label="Last pressed" :value="linkPressed" />
+    </LibraryPanel>
+  </LibrarySection>
+
+  <LibrarySection title="Menu rows" about=".menu-row, a button or a link in a menu's list">
+    <LibraryPanel label="Menu row">
+      <div class="library-menu" role="menu" aria-label="A menu">
+        <button type="button" role="menuitem" class="menu-row" @click="rowPressed = 'Rename'">
+          Rename
+        </button>
+        <button type="button" role="menuitem" class="menu-row" @click="rowPressed = 'Archive'">
+          Archive
+        </button>
+        <RouterLink role="menuitem" class="menu-row" :to="LIBRARY_PATH">All components</RouterLink>
+        <button type="button" role="menuitem" class="menu-row" aria-disabled="true">
+          Delete, disabled
+        </button>
+      </div>
+    </LibraryPanel>
+    <LibraryPanel label="Menu row: held">
+      <div class="library-menu" role="menu" aria-label="A menu, held">
+        <button
+          v-for="held in HELD"
+          :key="held.label"
+          type="button"
+          role="menuitem"
+          class="menu-row"
+          :class="held.holds"
+          tabindex="-1"
+        >
+          {{ held.label }}
+        </button>
+        <RouterLink role="menuitem" class="menu-row is-focus" :to="LIBRARY_PATH" tabindex="-1"
+          >Focus, on a link</RouterLink
+        >
+      </div>
+    </LibraryPanel>
+    <LibraryPanel label="Pressed by you: menu rows">
+      <ReadOut label="Last pressed" :value="rowPressed" />
+    </LibraryPanel>
+  </LibrarySection>
+
+  <LibrarySection title="Tabs" about=".tab, the open one told by aria-selected">
+    <LibraryPanel label="Tab">
+      <div class="library-tabs" role="tablist" aria-label="Vendor details">
+        <button
+          v-for="tab in TABS"
+          :key="tab"
+          type="button"
+          role="tab"
+          class="tab"
+          :aria-selected="tab === openTab"
+          @click="openTab = tab"
+        >
+          {{ tab }}
+        </button>
+      </div>
+      <ReadOut label="Open" :value="openTab" />
+    </LibraryPanel>
+    <LibraryPanel label="Tab: held">
+      <div class="library-tabs" role="tablist" aria-label="Vendor details, held">
+        <button
+          v-for="held in HELD"
+          :key="held.label"
+          type="button"
+          role="tab"
+          class="tab"
+          :class="held.holds"
+          aria-selected="false"
+          tabindex="-1"
+        >
+          {{ held.label }}
+        </button>
+      </div>
     </LibraryPanel>
   </LibrarySection>
 
@@ -368,9 +662,59 @@ function toggle(label: string) {
   background: var(--mm-white-pressed);
 }
 
+.quiet-sign.is-hover {
+  background: color-mix(in srgb, var(--mm-black) 8%, transparent);
+  color: var(--mm-black);
+}
+
+.quiet-sign.is-pressed {
+  background: color-mix(in srgb, var(--mm-black) 16%, transparent);
+  color: var(--mm-black);
+}
+
+.quiet-sign--on-dark.is-hover {
+  background: color-mix(in srgb, var(--mm-white) 12%, transparent);
+  color: var(--mm-white);
+}
+
+.quiet-sign--on-dark.is-pressed {
+  background: color-mix(in srgb, var(--mm-white) 24%, transparent);
+  color: var(--mm-white);
+}
+
+.link-button.is-hover,
+.link-button.is-pressed {
+  text-decoration: underline;
+}
+
+.menu-row.is-hover,
+.menu-row.is-focus {
+  background: var(--mm-beige);
+}
+
+.menu-row.is-pressed {
+  background: var(--mm-beige-hover);
+}
+
+.tab.is-hover,
+.tab.is-pressed {
+  color: var(--mm-black);
+}
+
 .is-focus {
   outline: var(--focus-border-width) solid var(--focus-border);
   outline-offset: var(--focus-border-offset);
+}
+
+.link-button.is-focus,
+.menu-row.is-focus,
+.tab.is-focus {
+  border-radius: var(--radius-control);
+}
+
+a.menu-row.is-focus {
+  outline: none;
+  box-shadow: var(--focus-halo-inset);
 }
 
 .is-hover-ink {
@@ -415,6 +759,45 @@ function toggle(label: string) {
   gap: var(--space-2);
   min-height: var(--control-height);
   font-size: var(--text-sm);
+}
+
+.library-sign-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.library-dark {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--mm-black);
+  color: var(--mm-white);
+}
+
+.library-sentence {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.library-menu {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--mm-border);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-card);
+}
+
+.library-tabs {
+  display: flex;
+  gap: var(--space-1);
+  width: 100%;
+  border-bottom: 1px solid var(--mm-border);
 }
 
 .library-wide {

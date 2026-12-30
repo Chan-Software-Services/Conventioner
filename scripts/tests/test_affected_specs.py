@@ -655,6 +655,7 @@ class TestAFileNoRulePlaces:
             "front-end/vitest.config.ts",
             "front-end/tsconfig.vitest.json",
             "front-end/eslint.config.ts",
+            "front-end/eslint-suppressions.json",
             "front-end/eslint/copyTells.ts",
             "front-end/eslint/LICENSE-taste-skill.txt",
             "front-end/stylelint.config.js",

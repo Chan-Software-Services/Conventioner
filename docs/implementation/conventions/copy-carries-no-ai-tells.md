@@ -2,7 +2,9 @@
 layer: implementation
 kind: convention
 describes:
-  - front-end/eslint/
+  - front-end/eslint/copyTells.ts
+  - front-end/eslint/properNames.ts
+  - front-end/eslint/smells.ts
   - front-end/src/__tests__/theLintRefusesAiSmells.test.ts
 ---
 
@@ -10,7 +12,7 @@ describes:
 
 **The words a screen says carry none of the tells that read as machine-written, and `lint:check` fails a front-end change that adds one it reads.**
 The tells are a short list of marks (an em dash, an exclamation mark, an emoji, an arrow after a link's words) and of words and phrases that fit any product, so a vendor market's copy says what the screen does in plain words.
-They are refused by the local ESLint plugin in [`front-end/eslint/`](../../../front-end/eslint/), wired in [`front-end/eslint.config.ts`](../../../front-end/eslint.config.ts) as the object `app/copy-carries-no-ai-tells`, and proved by [`theLintRefusesAiSmells.test.ts`](../../../front-end/src/__tests__/theLintRefusesAiSmells.test.ts), which lints a seeded hit of each tell, and a clean twin of it, with the config itself.
+They are refused by a local ESLint plugin, `smells`, in [`front-end/eslint/smells.ts`](../../../front-end/eslint/smells.ts), wired in [`front-end/eslint.config.ts`](../../../front-end/eslint.config.ts) as the object `app/copy-carries-no-ai-tells`, and proved by [`theLintRefusesAiSmells.test.ts`](../../../front-end/src/__tests__/theLintRefusesAiSmells.test.ts), which lints a seeded hit of each tell, and a clean twin of it, with the config itself.
 The rules hold Conventioner's own style and never judge who wrote a line: a person's em dash is refused as a model's is.
 
 ## The tells

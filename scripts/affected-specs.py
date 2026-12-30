@@ -49,6 +49,7 @@ DRIVES_NO_SPEC = re.compile(
     r"|\.md$|\.test\.ts$"
     r"|^front-end/src/.*\.(?:test|spec)\.tsx?$"
     r"|^front-end/(?:vitest\.config\.ts|tsconfig\.vitest\.json|eslint\.config\.ts|eslint/.+"
+    r"|eslint-suppressions\.json"
     r"|stylelint\.config\.js|\.prettierrc\.json|\.prettierignore|\.editorconfig"
     r"|scripts/(?:bundle-budget\.ts|no-eval\.ts|brand-icons\.ts"
     r"|design-md\.ts|design-md-content\.ts))$"

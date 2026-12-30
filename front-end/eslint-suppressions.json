@@ -1,0 +1,172 @@
+{
+  "src/components/AppBar.vue": {
+    "buttons/shared-style": {
+      "count": 3
+    }
+  },
+  "src/components/AppDialog.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/DiscordRoleReport.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/ExportVendorsForm.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/HistoryEntries.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/MoveButtons.vue": {
+    "buttons/shared-style": {
+      "count": 2
+    }
+  },
+  "src/components/NameList.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/PhaseRail.vue": {
+    "buttons/shared-style": {
+      "count": 4
+    }
+  },
+  "src/components/ResultSeat.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/RowMenu.vue": {
+    "buttons/shared-style": {
+      "count": 2
+    }
+  },
+  "src/components/SearchPicker.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/SidePanel.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/VendorDrawer.vue": {
+    "buttons/shared-style": {
+      "count": 2
+    }
+  },
+  "src/components/application/ApplicationMonitor.vue": {
+    "buttons/shared-style": {
+      "count": 2
+    }
+  },
+  "src/components/application/FormBuilder.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/application/FormFieldEditor.vue": {
+    "buttons/shared-style": {
+      "count": 2
+    }
+  },
+  "src/components/application/PublishResults.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/application/RankedChoiceInput.vue": {
+    "buttons/shared-style": {
+      "count": 2
+    }
+  },
+  "src/components/elements/ElementAssignmentPriority.vue": {
+    "buttons/shared-style": {
+      "count": 2
+    }
+  },
+  "src/components/elements/ElementLocationSetup.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/elements/ElementMarketDates.vue": {
+    "buttons/shared-style": {
+      "count": 3
+    }
+  },
+  "src/components/elements/ElementSectionSetup.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/elements/ElementTierSetup.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/layout/LayoutEditor.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/market/MarketPlanTab.vue": {
+    "buttons/shared-style": {
+      "count": 3
+    }
+  },
+  "src/components/publicmap/PublicMapTableCard.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/components/vendorPage/VendorSignIn.vue": {
+    "buttons/shared-style": {
+      "count": 2
+    }
+  },
+  "src/views/AttendanceStatusView.vue": {
+    "buttons/shared-style": {
+      "count": 2
+    }
+  },
+  "src/views/CsvImportView.vue": {
+    "buttons/shared-style": {
+      "count": 7
+    }
+  },
+  "src/views/LoginView.vue": {
+    "buttons/shared-style": {
+      "count": 4
+    }
+  },
+  "src/views/MarketsView.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/views/OrganizationsView.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/views/PasswordResetView.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  },
+  "src/views/StartFromCsvView.vue": {
+    "buttons/shared-style": {
+      "count": 1
+    }
+  }
+}

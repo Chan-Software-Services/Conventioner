@@ -79,6 +79,15 @@ export const COMPONENT_GROUPS: readonly ComponentGroup[] = [
     ],
   },
   {
+    name: 'Signs',
+    words: [
+      'A new button that shows a sign and no word has an accessible name, and is one of two kinds.',
+      '`.btn--sign` is the square form of a `.btn`, not a fourth intent: a new pair of arrows takes `.btn--secondary.btn--compact.btn--sign`.',
+      "`.quiet-sign` draws no outline, for a cross, a row's three dots or the phone's menu button: `.quiet-sign--compact` stands beside a `.btn--compact`, and `.quiet-sign--on-dark` stands on a dark ground.",
+      'A quiet sign keeps its hover ground while what it opens is open, by `aria-expanded`; disabled it draws no box, only a faint sign, a look for a light ground alone.',
+    ],
+  },
+  {
     name: 'Fields',
     words: [
       '`.field` for every text field, select and textarea, left-aligned, with a `.field-label` above it.',
@@ -109,7 +118,21 @@ export const COMPONENT_GROUPS: readonly ComponentGroup[] = [
     name: 'Links and notes',
     words: [
       '`.link-alone` is a link on a line of its own, at least `--target-min` tall; a link inside a sentence is not one.',
+      '`.link-button` is a button that reads as a link and acts on the page: `.link-button--small` beside small type, and `.link-button--in-text` inside a sentence, underlined at rest.',
       '`.note` is a fact the page states about itself, quietly, on a faint green ground.',
+    ],
+  },
+  {
+    name: 'Menu rows',
+    words: [
+      '`.menu-row` is one row of a menu that opens, a button or a link, beige under the pointer and the keyboard alike.',
+      'A row that cannot be chosen is `aria-disabled`, so the keyboard still reaches it and its reason can be read.',
+    ],
+  },
+  {
+    name: 'Tabs',
+    words: [
+      '`.tab` is a `role="tab"` button in a strip whose layout is the screen\'s own, and is open by `aria-selected` alone: black bold words over a `--brand-line`.',
     ],
   },
   {
@@ -130,6 +153,7 @@ export const COMPONENT_GROUPS: readonly ComponentGroup[] = [
     words: [
       'A button shows a grey outline inside its edge on `:focus-visible`, `--focus-border`, or the deep `--focus-border-on-fill` on a fill of its own colour or while it is on.',
       "`.add-row`, `.drag-handle` and the step header's `.step-button` wear the same outline.",
+      'A `.link-button` wears it outside its words, a `.quiet-sign--on-dark` wears it in white, and a link that is a `.menu-row` shows `--focus-halo-inset`, inside its edge.',
       'A link or any other stop shows the soft `--focus-halo`, and a tab of the dark bar `--bar-halo-inset`, inside its edge.',
       'A field shows no focus at all, only its caret: that was decided knowing a keyboard user loses the ring too, so do not add one.',
     ],
@@ -244,6 +268,39 @@ export const COMPONENTS: readonly Component[] = [
     group: 'Buttons',
     selectors: [...ON, '.btn:disabled', ".btn[aria-pressed='true']:disabled"],
   },
+  { key: 'btn-sign', group: 'Signs', selectors: ['.btn', '.btn--sign'] },
+  {
+    key: 'btn-sign-compact',
+    group: 'Signs',
+    selectors: ['.btn', '.btn--compact', '.btn--sign', '.btn--compact.btn--sign'],
+  },
+  { key: 'btn-sign-icon', group: 'Signs', selectors: ['.btn--sign > svg'] },
+  { key: 'quiet-sign', group: 'Signs', selectors: ['.quiet-sign'] },
+  { key: 'quiet-sign-hover', group: 'Signs', selectors: ['.quiet-sign', '.quiet-sign:hover'] },
+  { key: 'quiet-sign-pressed', group: 'Signs', selectors: ['.quiet-sign', '.quiet-sign:active'] },
+  {
+    key: 'quiet-sign-disabled',
+    group: 'Signs',
+    selectors: ['.quiet-sign', ".quiet-sign:is(:disabled, [aria-disabled='true'])"],
+  },
+  { key: 'quiet-sign-icon', group: 'Signs', selectors: ['.quiet-sign > svg'] },
+  { key: 'quiet-sign-compact', group: 'Signs', selectors: ['.quiet-sign', '.quiet-sign--compact'] },
+  {
+    key: 'quiet-sign-compact-icon',
+    group: 'Signs',
+    selectors: ['.quiet-sign > svg', '.quiet-sign--compact > svg'],
+  },
+  { key: 'quiet-sign-on-dark', group: 'Signs', selectors: ['.quiet-sign', '.quiet-sign--on-dark'] },
+  {
+    key: 'quiet-sign-on-dark-hover',
+    group: 'Signs',
+    selectors: ['.quiet-sign', '.quiet-sign--on-dark', '.quiet-sign--on-dark:hover'],
+  },
+  {
+    key: 'quiet-sign-on-dark-pressed',
+    group: 'Signs',
+    selectors: ['.quiet-sign', '.quiet-sign--on-dark', '.quiet-sign--on-dark:active'],
+  },
   { key: 'field', group: 'Fields', selectors: ['.field'] },
   { key: 'field-placeholder', group: 'Fields', selectors: ['.field', '.field::placeholder'] },
   { key: 'field-compact', group: 'Fields', selectors: ['.field', '.field--compact'] },
@@ -297,8 +354,40 @@ export const COMPONENTS: readonly Component[] = [
     group: 'Links and notes',
     selectors: ['.link-alone', '.link-alone:hover'],
   },
+  { key: 'link-button', group: 'Links and notes', selectors: ['.link-button'] },
+  {
+    key: 'link-button-hover',
+    group: 'Links and notes',
+    selectors: ['.link-button', '.link-button:hover'],
+  },
+  {
+    key: 'link-button-disabled',
+    group: 'Links and notes',
+    selectors: ['.link-button', ".link-button:is(:disabled, [aria-disabled='true'])"],
+  },
+  {
+    key: 'link-button-small',
+    group: 'Links and notes',
+    selectors: ['.link-button', '.link-button--small'],
+  },
+  {
+    key: 'link-button-in-text',
+    group: 'Links and notes',
+    selectors: ['.link-button', '.link-button--in-text'],
+  },
   { key: 'note', group: 'Links and notes', selectors: ['.note'] },
   { key: 'note-link', group: 'Links and notes', selectors: ['.note', '.note a'] },
+  { key: 'menu-row', group: 'Menu rows', selectors: ['.menu-row'] },
+  { key: 'menu-row-hover', group: 'Menu rows', selectors: ['.menu-row', '.menu-row:hover'] },
+  { key: 'menu-row-pressed', group: 'Menu rows', selectors: ['.menu-row', '.menu-row:active'] },
+  {
+    key: 'menu-row-disabled',
+    group: 'Menu rows',
+    selectors: ['.menu-row', ".menu-row[aria-disabled='true']"],
+  },
+  { key: 'tab', group: 'Tabs', selectors: ['.tab'] },
+  { key: 'tab-hover', group: 'Tabs', selectors: ['.tab', '.tab:hover'] },
+  { key: 'tab-open', group: 'Tabs', selectors: ['.tab', ".tab[aria-selected='true']"] },
   { key: 'card-grid', group: 'Card grid', selectors: ['.card-grid'] },
   { key: 'card-grid-wide', group: 'Card grid', selectors: ['.card-grid > .card-grid__wide'] },
   { key: 'choice-card', group: 'Choice cards', selectors: ['.choice-card'] },
@@ -338,6 +427,11 @@ export const COMPONENTS: readonly Component[] = [
   { key: 'choice-card-help', group: 'Choice cards', selectors: ['.choice-card-help'] },
   { key: 'btn-focus', group: 'Focus', selectors: ['.btn', '.btn:focus-visible'] },
   { key: 'link-focus', group: 'Focus', selectors: ['a:not(.btn):focus-visible'] },
+  {
+    key: 'menu-row-link-focus',
+    group: 'Focus',
+    selectors: ['a:not(.btn):focus-visible', 'a.menu-row:focus-visible'],
+  },
   { key: 'field-focus', group: 'Focus', selectors: ['input:focus'] },
 ];
 

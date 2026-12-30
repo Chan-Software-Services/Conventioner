@@ -14,7 +14,7 @@ export const ENTRIES: readonly LibraryEntry[] = [
     id: 'primitives',
     title: 'Primitives',
     summary:
-      'Buttons, fields, chips, the add-row, the drag handle, the link, the card grid, the note',
+      'Buttons, signs, buttons that read as links, menu rows, tabs, fields, chips, the add-row, the drag handle, the link, the card grid, the note',
     serves: 'Every screen',
   },
   {

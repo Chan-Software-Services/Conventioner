@@ -129,18 +129,22 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       )
       .filter((x) => x.width > 0 && x.height > 0);
   };
-  const descendantTextRects = (el: Element): DOMRect[] => {
-    const rects: DOMRect[] = [];
+  const descendantTexts = (el: Element): { text: string; rects: DOMRect[] }[] => {
+    const texts: { text: string; rects: DOMRect[] }[] = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!(n.textContent || '').trim()) continue;
       if (n.parentElement && inertOrHidden(n.parentElement)) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
-      rects.push(...Array.from(range.getClientRects()).filter((x) => x.width > 0 && x.height > 0));
+      const rects = Array.from(range.getClientRects()).filter((x) => x.width > 0 && x.height > 0);
+      texts.push({ text: n.textContent || '', rects });
     }
-    return rects;
+    return texts;
   };
+  const descendantTextRects = (el: Element) => descendantTexts(el).flatMap(({ rects }) => rects);
+  const showsWords = (el: Element) =>
+    descendantTexts(el).some(({ text, rects }) => rects.length > 0 && /\p{L}{2}/u.test(text));
   const layers = new Map<Element, Element | null>();
   const layer = (el: Element | null): Element | null => {
     if (!el || el === document.body) return null;
@@ -344,8 +348,15 @@ export function detectLayout(opts: DetectOptions): Finding[] {
         'a[href],button,summary,input:not([type=hidden]),select,textarea,[role=button],[role=tab],[role=menuitem],[role=checkbox],[role=radio],[role=switch]',
       )
     ) {
-      const inlineLink =
-        tag === 'a' && cs.display === 'inline' && el.parentElement && ownText(el.parentElement);
+      const isInlineLink = tag === 'a' && cs.display === 'inline';
+      const isButtonSetAsWords =
+        tag === 'button' &&
+        /^inline(-block)?$/.test(cs.display) &&
+        (cs.textDecorationLine.includes('underline') ||
+          (el.matches(":disabled, [aria-disabled='true']") && showsWords(el))) &&
+        parseFloat(cs.borderTopWidth) === 0;
+      const wordsInASentence =
+        (isInlineLink || isButtonSetAsWords) && el.parentElement && ownText(el.parentElement);
       const labels = (el as HTMLInputElement).labels
         ? Array.from((el as HTMLInputElement).labels!)
             .filter((label) => !inertOrHidden(label) && shown(styleOf(label), rectOf(label)))
@@ -354,7 +365,7 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       const reaches = (size: number) =>
         [r, ...labels].some((x) => x.width >= size && x.height >= size);
       const measured = `${Math.round(r.width)}x${Math.round(r.height)}px${labels.length ? ' and its label' : ''}`;
-      if (inlineLink) {
+      if (wordsInASentence) {
       } else if (!reaches(opts.minTarget)) {
         push('small-target', el, `${measured}, under ${opts.minTarget}px`);
       }

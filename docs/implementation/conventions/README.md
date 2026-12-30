@@ -16,6 +16,7 @@ One line per node, sorted by file name.
 - [Code holds no comments](code-holds-no-comments.md) - `comment-check` and its baseline in CI and the gate: what counts, the allowlist, how to lower it, where each kind of comment's knowledge goes
 - [Copy carries no AI tells](copy-carries-no-ai-tells.md) - `smells/no-copy-tell`, `smells/sentence-case`, `smells/no-decorative-icon` and the eyebrow-class ban in `lint:check`: each tell and its message, where the rules apply, how an exception is written, where the word lists come from
 - [Dialogs](dialogs.md) - `AppDialog`: a native form in a modal, Enter, focus, closing, and a dialog opened from a dialog
+- [Every button wears a shared style](every-button-wears-a-shared-style.md) - `buttons/shared-style` in `lint:check`: which style is for what, how a kind of its own is named, the list that only shortens, what the rule cannot see
 - [Every control is named](every-control-is-named.md) - a name for every control, the named-controls walk, no ring on a field, answers as links
 - [Every market page has an address](every-market-page-has-an-address.md) - `/markets/:marketId/...`, `marketPath()`, the landing, the redirects
 - [One market, from the server](one-market-from-the-server.md) - one store, a re-read after every write, nothing in the browser, facts served on the market

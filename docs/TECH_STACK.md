@@ -220,7 +220,8 @@ How each part of the code works is in the implementation layer of the [knowledge
   - Code quality enforcement
   - `npm run lint` fixes what it can; `npm run lint:check` verifies without fixing and refuses a warning as it does an error, and CI's `frontend-lint-and-types` and `scripts/nm-test.sh` run it
   - Its config also refuses [four constructs reviews kept finding](implementation/testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding): `axios` imported outside `utils/api.ts`, `isAxiosError`, `localStorage` outside its utilities and a class selector in an E2E spec
-  - Its local plugin in [`front-end/eslint/`](../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class` hold the copy rules, and [copy carries no AI tells](implementation/conventions/copy-carries-no-ai-tells.md) lists what they refuse
+  - Its local plugin `smells` in [`front-end/eslint/`](../front-end/eslint/) and eslint-plugin-vue's `vue/no-restricted-class` hold the copy rules, and [copy carries no AI tells](implementation/conventions/copy-carries-no-ai-tells.md) lists what they refuse
+  - Its local plugin `buttons`, in the same folder, holds that [every button wears a shared style](implementation/conventions/every-button-wears-a-shared-style.md)
   - Vue-specific linting rules from `eslint-plugin-vue` 10 (its `flat/essential` set, plus `vue/no-v-html` as an error, so no template renders raw HTML)
 - **minimatch 11, held by `overrides` in `front-end/package.json`** - the glob matcher under ESLint, typescript-eslint and `@vue/test-utils`'s js-beautify, all development-only
   - ESLint and `@eslint/config-array` ask for minimatch 11 themselves, but typescript-eslint's `@typescript-eslint/typescript-estree` and js-beautify's `editorconfig` and `glob` still ask for 10, so the override holds every copy at `^11.0.10`, the line that has upstream's hardening

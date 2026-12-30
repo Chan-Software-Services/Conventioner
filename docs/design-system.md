@@ -801,6 +801,7 @@ Without the layer a component rule in a shared chunk that tied a global one on s
 A global sheet names no layer of its own, and `primitives.test.ts` fails on a rule of `main.css` outside `global`.
 Every primitive and reusable component is drawn in its variants and states on the [component library](implementation/modules/component-library.md)'s page, `/dev/components` in a development build, which is where one is looked at and critiqued; the test, not the page, holds the contract, since a test fails when the contract drifts.
 Reach for a primitive rather than deciding again.
+For a button, lint holds this: [every button wears a shared style](implementation/conventions/every-button-wears-a-shared-style.md), is a kind named with its reason, or is on the list of places that stood when the rule came.
 They and `AppDialog` are the app's components: it installs no component library, and a widget too hard to own starts from a headless one styled with these tokens ([ADR 0015](adr/0015-the-app-owns-its-components.md)).
 The searchable picker is the app's own, and the ADR records why that combobox did not take a headless one.
 Two smaller controls had no owner either, each re-decided per file, and are primitives of their own: `.add-row`, the button that adds a row to a plan card (it was an icon with a click handler, unreachable from a keyboard), and `.drag-handle`, the control that reorders a row (E17/F01).
@@ -808,6 +809,14 @@ Two smaller controls had no owner either, each re-decided per file, and are prim
 `.drag-handle` draws its icon in `currentColor`, so the handle's own colour and hover reach it, and sets no height, which is each consumer's to decide.
 A consumer keeps the handle inside its row, as the tier card's 24px grip in a row at least 32px tall does (`.click-drag` in [`ElementTierSetup.vue`](../front-end/src/components/elements/ElementTierSetup.vue)): taller than the row, its grip is painted outside it and reads as a rendering error rather than a handle.
 Its grip, `IconClickDrag.vue`, is a grid of six dots rather than two strokes, since two parallel lines read as a rule and a grid of dots as something to grip (E17/F01/S02), and it sets no colour or opacity of its own.
+A new button that shows a sign and no word is one of two kinds, and always has an accessible name; the app's older ones have not moved to them yet (T1194).
+`.btn--sign` is the square form of a `.btn`, for a sign that stands as a control of its own: a new pair of arrows that moves a thing up or down takes `btn btn--secondary btn--compact btn--sign`.
+It is a form and not a fourth intent, so it takes its intent's hover, held-down, focus and disabled looks.
+`.quiet-sign` draws no outline, for a sign that belongs to the thing it sits on: a cross that closes or clears, a row's three dots, the phone's menu button.
+It is `--control-height` square, or `--control-height-compact` with `.quiet-sign--compact`; a shade of black comes behind it under the pointer, stays while what it opens is open (`aria-expanded`), and deepens while it is held down.
+`.quiet-sign--on-dark` draws the sign, its shades and its focus border in white, for a dark ground.
+A disabled `.quiet-sign` does not take the shared disabled state: it draws no box, so it has no ground to turn beige, and only its sign goes faint, in `--mm-border`.
+That is its look on a light ground alone: on a dark one that ink cannot be seen, and `.quiet-sign--on-dark` has no disabled look of its own, so one that can be disabled needs one first.
 A row's remove control in the plan's Tier, Location and Section setup cards is quiet rather than hidden: `.hidden-icon` in `main.css` draws it at 35% opacity until the pointer is over its row, where `visibility: hidden` had each of those screens read as though only the row under the pointer could be removed.
 A row's remove control, in those cards and in the priority rules, is a `<button>` with an accessible name, at least 24px each way (WCAG 2.5.8), never an icon with a click handler, which a keyboard cannot reach and nothing names (bug 44).
 Its icon in those cards is a fixed square (`.icon-close-round`), never a percentage of its cell, which draws it 8px by 20px in a narrow column.
@@ -822,6 +831,16 @@ A link on a line of its own is `.link-alone`, a target `--target-min` tall in th
 A control that changes the form and goes nowhere is a button, even in that look: "Use a different email" under the code sign-in is a `.link-alone` button with its own ground, border and padding taken off (T263).
 A link inside a sentence is not one, since it sits on the sentence's line.
 "Forgot password?" goes somewhere, so it is a link, which can be opened in a new tab and whose address is read out (T181).
+A button that reads as a link is a `.link-button`: no box, the link ink, `--target-min` tall, underlined under the pointer and while held down (T1194).
+`.link-button--small` stands beside small type, and `.link-button--in-text` sits inside a sentence, on the sentence's line and underlined at rest, since only its colour would tell it from the words around it.
+A word follows it there, never a comma or a full stop, which can wrap to the next line alone, since a button is one box to the line.
+Disabled, by `disabled` or, when it must keep the focus, by `aria-disabled`, it is muted and never underlined.
+Its focus border stands just outside its words, since it has no edge to draw one inside.
+A row of a menu that opens is a `.menu-row`, a button or a link, `--target-min` tall: beige under the pointer or the keyboard's focus alike, and darker while held down.
+A row that cannot be chosen is `aria-disabled` and not `disabled`, so the keyboard still reaches it; it stays white, in muted words.
+A link that is one draws its halo inside its edge, since the menu's list clips a halo outside it.
+The style for a tab of a screen is `.tab`, for a `role="tab"` button whose look follows `aria-selected` alone: muted words that go black under the pointer, and when open, bold black words over a `--brand-line`, the token kept for an organization's colour to replace, while the words stay black.
+It has no disabled look, and the strip it sits in, its line and its scrolling, is each screen's own.
 A choice among many, found by typing, is [`SearchPicker.vue`](../front-end/src/components/SearchPicker.vue) (E38/F08/S03): a field over a grouped list that it narrows as it is typed in, worked by the arrow keys, Enter and Escape, its list opening in the flow under the field so a dialog's scroller cannot clip it; it narrows a group and never hides one, a named group with nothing matching saying so and one with no name drawing nothing, unless the caller gives `hidesEmptiedGroups`, as `ChoiceField` does, and then a group the words emptied is not drawn and words that find nothing say so once, in a line under the listbox and outside it, since a listbox holds options and groups only; the caller says what the words find.
 In a short scroller that list can lie past the foot, so opening it and typing bring the list and the field into view, the field first where both do not fit, unless the caller gives `listOver`.
 Chips above them may then lie past the top.
@@ -1328,7 +1347,7 @@ Only a 600 weight is carried by a level (`text-*-strong`), so any other `font-we
 ## What keeps this true
 
 A convention nothing enforces is how the product got here.
-Eight checks, the first three in `E16/F01` and `E16/F02`:
+Nine checks, the first three in `E16/F01` and `E16/F02`:
 
 1. **Stylelint** holds colour, border radius, box shadow, font size and spacing to the tokens and refuses a `var(--x)` that names no custom property, in every file but `base.css` and `primitives.css`.
    It ignores those two whole, so no rule below reaches them, and review reads them.
@@ -1383,7 +1402,7 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
    It landed with what it found fixed (T75): an empty `<html lang>`, no `main` landmark, a market row that was a `role="button"` around its own Manage button, a calendar marked as an ARIA grid with no rows, an unnamed close button on the navigation drawer, and buttons whose `aria-label` replaced the words on them ([every control is named](implementation/conventions/every-control-is-named.md#the-rules)).
    An automated check finds some WCAG failures, not all of them: a pass is a floor, not a verdict.
 5. **A layout sweep**, the screen sweeps' layout check, measures every state at each size it ships at (1920x1080 and 1440x900 for an organizer's screen; 1920x1080 and 390x844 for a public page; all three for a screen that fits a phone, the `FITS_A_PHONE` list in [`e2e/helpers/screens.ts`](../front-end/e2e/helpers/screens.ts)) with the detectors in [`e2e/helpers/layoutDetectors.ts`](../front-end/e2e/helpers/layoutDetectors.ts) (T79, from T67's trial).
-   It fails on the kinds that raised nothing false over the whole app: the page or an element past the window, a child outside its parent, unless its own negative margin pulls it there and it stays inside the nearest box padded on that side (a row bled across a gutter, T466), text clipped by its box, text or controls drawn over each other in one layer, text squeezed into a column (three or more lines of ten characters or fewer), type off the type scale, a scroller without a shade, and a tap target under 44px on a phone, a disclosure's `summary` among them, a control's visible label counting toward its target and a link inside a run of text exempt, unless it is drawn as a block of its own (T142).
+   It fails on the kinds that raised nothing false over the whole app: the page or an element past the window, a child outside its parent, unless its own negative margin pulls it there and it stays inside the nearest box padded on that side (a row bled across a gutter, T466), text clipped by its box, text or controls drawn over each other in one layer, text squeezed into a column (three or more lines of ten characters or fewer), type off the type scale, a scroller without a shade, and a tap target under 44px on a phone, a disclosure's `summary` among them, a control's visible label counting toward its target and a link or a button set as words, underlined or disabled, inside a run of text exempt, unless it is drawn as a block of its own (T142), is a button with a border of its own or is a disabled button with no underline that shows a sign and no words.
    Each failure names the state, the size, the element and the measurement.
    It also fails when the market bar stands at a different x or width on one market screen than on the others of its size, which no screen can see alone (bug 12), and when it found the bar on fewer than two market screens of one size, so a renamed test id cannot leave that check passing on nothing.
    On a phone it fails when a market screen pins more than its window's top 150px, naming the screen and the measurement: `pinnedBottom` scrolls the page by a window's height, or to its end, and takes the lowest bottom of the app bar and whatever is `sticky` or `fixed` at its `top`, a dialog, a drawer, a scrim or the app bar's open sheet aside, and the door pinned 409px of 844 until only [the market frame](implementation/modules/market-frame.md#sharp-edges)'s bar pinned there (T142).
@@ -1395,7 +1414,7 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
    A state's failure lists at most 25 lines, since one overflow drags its whole subtree along.
    The market bar and pinned-area tests first measure any of the organizer's screens the walk never reached, the pinned-area test at phone widths alone, since a failure moves the run to a new worker, whose record starts empty.
    [`e2e/layout-detectors.spec.ts`](../front-end/e2e/layout-detectors.spec.ts) proves each gating detector fires on a fixture of its defect, and that none fires on a page that only looks broken: a stuck bar over scrolled content, screen-reader-only text, an ellipsis with its title, a closed `<details>`, a menu over the page.
-   It proves a link in a sentence is exempt as a target and one drawn on a line of its own is not.
+   It proves a link, or a button set as words with no border (`.link-button--in-text`), underlined or disabled (`disabled` or `aria-disabled="true"`), in a sentence is exempt as a target, and one drawn on a line of its own, a button with a border, or a disabled one with no underline that shows only a sign, is not.
    It proves an overlap is measured on the part of each box that shows past its clipping ancestors, so a control scrolled half out of a dialog's body overlaps nothing past that body's edge.
    It proves a text scrolled past its box keeps its own edge for the edge check, so it slips against nothing once it is scrolled.
    It proves `scroller-without-a-shade` fires on each defect, a bar, a scroller outside a `ScrollBox` and a `ScrollBox` down that scrolls sideways, and on a bare scroller nested inside one, that it is quiet on a `ScrollBox`, the page and a text field, and that it gates.
@@ -1449,6 +1468,8 @@ Eight checks, the first three in `E16/F01` and `E16/F02`:
    - a sheet that is no component's.
 8. **The key screens' pictures**, [`e2e/key-screens.spec.ts`](../front-end/e2e/key-screens.spec.ts), which compares the key screens, pixel for pixel, with [pictures kept in git](implementation/testing/the-key-screens-pictures.md).
    It is what fails on a changed space, corner, shadow or colour that no rule above measures.
+9. **ESLint's `buttons/shared-style`** refuses a button that wears none of the shared styles, so a new button takes a look that exists or says why it has its own ([every button wears a shared style](implementation/conventions/every-button-wears-a-shared-style.md)).
+   It reads the classes in the template and not what the CSS draws, so a component's own rule that restyles a shared button is for the pictures and for review.
 
 The sweeps are only worth the states they walk. The invisible archive button was missed by a twenty-screen pass because nobody opened that dialog, and T67's layout trial missed a market row's squeezed dates until it opened a market first; **dialogs, menus, drawers, hover states, disabled controls, empty states and remembered state have to be walked deliberately.**
 All four are checks of one walk, the screen sweeps ([`e2e/helpers/screenSweeps.ts`](../front-end/e2e/helpers/screenSweeps.ts)), over one list, `SCREENS` in [`e2e/helpers/screens.ts`](../front-end/e2e/helpers/screens.ts), so a state added for one is walked by all.
