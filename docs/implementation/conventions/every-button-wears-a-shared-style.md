@@ -39,7 +39,7 @@ It is right when the button is a thing no shared style draws, such as a whole ro
    The class is excused in that file only.
 2. Add how many buttons of the file wear it to `WEARERS`, and raise the count of named classes, in [`everyButtonWearsASharedStyle.test.ts`](../../../front-end/src/__tests__/everyButtonWearsASharedStyle.test.ts).
 
-Never turn the rule off with an `eslint-disable` comment: the same test fails on one in a Vue file under `src/`.
+Never turn the rule off with a comment, an `eslint-disable` one or an `eslint` one that sets it to `off` or `0`: the same test fails on either in a Vue file under `src/`.
 
 ## The list of places that stand
 
@@ -63,7 +63,8 @@ So a review of a file on the list looks for a new button in it.
 `buttons/shared-style` ([`sharedButton.ts`](../../../front-end/eslint/sharedButton.ts)) is an error in the object `app/buttons-wear-a-shared-style` of [`eslint.config.ts`](../../../front-end/eslint.config.ts), for every Vue file under `src/` but those of `src/__tests__/` and `src/dev/`, whose entries draw proposals.
 It runs with `npm run lint:check`, in CI and in the gate ([CI and the gate](../testing/ci-and-the-gate.md#the-constructs-reviews-kept-finding)).
 
-To the rule, a button is a `button` element, an element whose `role` is or may be `button`, an `input` whose type is or may be `button`, `submit`, `reset` or `image`, and a `<component :is>` that is or may be `'button'`.
+To the rule, a button is a `button` element, an element whose `role` is `button`, an `input` whose type is `button`, `submit`, `reset` or `image`, and a `<component :is>` that is `'button'`.
+The value counts when the template writes it out, on any branch of an expression.
 
 ESLint fails a file with more places than the list counts, and one with fewer, naming `--prune-suppressions`.
 It passes an entry for a file that is gone, so the unit test holds that each listed file exists, that the list is no longer than its number, and that each named class is on as many buttons of its file as are counted.
@@ -72,6 +73,7 @@ It passes an entry for a file that is gone, so the unit test holds that each lis
 
 - **A button drawn by a render function**: it reads templates only.
   The app has none.
+- **A `role`, a `type` or an `is` the template does not write out**, one from a variable or a `v-bind` object: the element is taken for no button and passes, where a `button` whose classes cannot be read is refused.
 - **A second button in a named class**: a named kind excuses its class for every button of its file, so the count in `WEARERS` is what fails when a new one borrows it.
 - **What the CSS draws**: the shared styles sit in the `global` layer, so a component's own rule left on the button wins over them, and the button passes while it looks as it did.
 - **Whether the style is the right one**, a `.link-button` on an action that should be a `.btn`: review reads it.
