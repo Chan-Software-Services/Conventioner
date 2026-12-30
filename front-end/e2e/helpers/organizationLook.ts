@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type APIRequestContext } from '@playwright/test';
 import { BACKEND_URL } from '../fixtures';
@@ -19,7 +20,7 @@ export interface OrganizationLookSeed extends OrganizationOwner {
   marketName: string;
 }
 
-const unique = () => `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
+const unique = () => `${Date.now()}-${randomInt(1_000_000)}`;
 
 export async function seedOrganizationMarket(
   request: APIRequestContext,

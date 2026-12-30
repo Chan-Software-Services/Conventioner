@@ -76,7 +76,7 @@ const branded = computed(() => kind.value !== 'plain');
 
 .organization-band--coloured .organization-band__name,
 .organization-band--white .organization-band__name {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .organization-band--coloured.organization-band--lower .organization-band__name,

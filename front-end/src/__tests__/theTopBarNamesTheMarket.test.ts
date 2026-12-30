@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { config as mountDefaults, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { computed, defineComponent, h, ref } from 'vue';
@@ -282,7 +282,10 @@ const LOGO_COMPONENT = '@/components/OrganizationLogo.vue';
 const logoPlace = () => part('app-bar').find('.app-bar-logo-place');
 
 describe("the code that draws its organization's logo", () => {
-  afterEach(() => vi.doUnmock(LOGO_COMPONENT));
+  afterEach(() => {
+    vi.doUnmock(LOGO_COMPONENT);
+    delete mountDefaults.global.config.errorHandler;
+  });
 
   it('is not loaded for a market with no logo', async () => {
     const load = vi.fn(() => ({ __esModule: true, default: { render: () => null } }));
@@ -307,8 +310,8 @@ describe("the code that draws its organization's logo", () => {
   });
 
   it('gives the place up when it cannot be loaded', async () => {
-    const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const reported = vi.fn();
+    mountDefaults.global.config.errorHandler = reported;
     vi.doMock(LOGO_COMPONENT, () => {
       throw new Error('the chunk is gone');
     });

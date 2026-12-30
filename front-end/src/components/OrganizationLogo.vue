@@ -19,18 +19,16 @@ const { url, unreadable, refuse } = useOrganizationLogo(() => props.source);
 
 <style scoped>
 .organization-logo {
-  --logo-side: var(--space-8);
-
   display: inline-block;
   flex: none;
   box-sizing: content-box;
-  width: var(--logo-side);
-  height: var(--logo-side);
+  width: var(--space-8);
+  height: var(--space-8);
 }
 
 .organization-logo--tile {
-  --logo-side: 44px;
-
+  width: 44px;
+  height: 44px;
   padding: var(--space-1);
   border-radius: var(--radius-control);
   background: var(--mm-white);

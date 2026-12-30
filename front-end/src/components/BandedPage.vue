@@ -50,10 +50,11 @@ useFillsTheWindow(() => kind.value !== 'plain');
 }
 
 .banded-page--plain {
+  display: grid;
+  grid-template-columns: minmax(0, calc(var(--applicant-max) - 2 * var(--space-4)));
+  justify-content: center;
+  align-content: start;
   gap: var(--space-6);
-  width: 100%;
-  max-width: var(--applicant-max);
-  margin: 0 auto;
   padding: var(--space-8) var(--space-4);
 }
 

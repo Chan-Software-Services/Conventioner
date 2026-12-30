@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import {
   computed,
-  defineAsyncComponent,
   h,
   inject,
   nextTick,
   onUnmounted,
   ref,
+  shallowRef,
   useId,
   watch,
+  type Component,
   type Ref,
 } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
@@ -71,12 +72,19 @@ const marketLogo = computed(() => {
     alt: shown.logo.organizationName,
   };
 });
-const OrganizationLogo = defineAsyncComponent({
-  loader: () => import('@/components/OrganizationLogo.vue'),
-  loadingComponent: () => h('span', { class: 'app-bar-logo-place' }),
-  errorComponent: () => null,
-  delay: 0,
-});
+const OrganizationLogo = shallowRef<Component>(() => h('span', { class: 'app-bar-logo-place' }));
+watch(
+  marketLogo,
+  async (logo) => {
+    if (!logo) return;
+    const loaded = await import('@/components/OrganizationLogo.vue').catch((error) => {
+      OrganizationLogo.value = () => null;
+      throw error;
+    });
+    OrganizationLogo.value = loaded.default;
+  },
+  { immediate: true },
+);
 
 const vendorLink = computed(() => {
   const link = vendorLinkFor(route);
