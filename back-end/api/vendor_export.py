@@ -312,6 +312,7 @@ class Filters:
     tier: str = ""
     size: str = ""
     search: str = ""
+    search_business_name: bool = False
     answers: Dict[str, Tuple[str, ...]] = field(default_factory=dict)
     follow_ups_of: str = ""
     discord: Tuple[str, ...] = ()
@@ -331,6 +332,13 @@ def _strings(value: Any, key: str) -> Tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
         raise ExportInvalid(f"The filter {key!r} is not one the export reads.")
     return tuple(value)
+
+
+def _flag(body: Dict[str, Any], key: str) -> bool:
+    value = body.get(key, False)
+    if not isinstance(value, bool):
+        raise ExportInvalid(f"The filter {key!r} is not one the export reads.")
+    return value
 
 
 def read_filters(body: Any, questions: List[Dict[str, Any]], requesting_user: str) -> Filters:
@@ -357,10 +365,6 @@ def read_filters(body: Any, questions: List[Dict[str, Any]], requesting_user: st
     if any(state not in DiscordApi.SHOWN for state in discord):
         raise ExportInvalid("The filter 'discord' is not one the export reads.")
 
-    mine = body.get("mine", False)
-    if not isinstance(mine, bool):
-        raise ExportInvalid("The filter 'mine' is not one the export reads.")
-
     return Filters(
         statuses=statuses,
         placed=_text(body, "placed", PLACED),
@@ -369,8 +373,9 @@ def read_filters(body: Any, questions: List[Dict[str, Any]], requesting_user: st
         tier=_text(body, "tier"),
         size=_text(body, "size", SIZES),
         search=_text(body, "search"),
+        search_business_name=_flag(body, "searchBusinessName"),
         answers=answers,
-        follow_ups_of=normalized_email(requesting_user) if mine else "",
+        follow_ups_of=normalized_email(requesting_user) if _flag(body, "mine") else "",
         discord=discord,
         payment=_text(body, "payment", PAYMENT_STATES),
     )
@@ -397,13 +402,15 @@ def _placed_matches(vendor: Vendor, filters: Filters) -> bool:
     return True
 
 
-def _search_matches(vendor: Vendor, needle: str) -> bool:
+def _search_matches(vendor: Vendor, needle: str, search_business_name: bool) -> bool:
     if not needle:
         return True
     names = [
         EssentialFields.display_name(vendor.answers),
         str(vendor.answers.get(EssentialFields.FULL_NAME_KEY) or ""),
     ]
+    if search_business_name:
+        names.append(EssentialFields.business_name(vendor.answers))
     return needle in vendor.email or any(needle in name.lower() for name in names)
 
 
@@ -430,7 +437,7 @@ def vendor_shown(vendor: Vendor, filters: Filters) -> bool:
     for key, options in filters.answers.items():
         if options and not set(_answer_values(vendor.answers.get(key))) & set(options):
             return False
-    return _search_matches(vendor, filters.search.strip().lower())
+    return _search_matches(vendor, filters.search.strip().lower(), filters.search_business_name)
 
 
 def _vendors(market: Market, with_accounts: bool = False) -> List[Vendor]:
