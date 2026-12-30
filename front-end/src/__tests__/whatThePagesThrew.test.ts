@@ -4,7 +4,9 @@ import type { Browser } from '@playwright/test';
 import { describe, expect, it } from 'vitest';
 import {
   attachWhatThePagesThrew,
+  failForWhatThePagesThrew,
   watchTheBrowsersPages,
+  type MayThrow,
   type ThrownRecord,
 } from '../../e2e/helpers/pagesThrew';
 
@@ -64,9 +66,9 @@ class StandInBrowser extends EventEmitter {
   }
 }
 
-function watched(address?: string) {
+function watched(address?: string, mayThrow?: MayThrow) {
   const browser = new StandInBrowser();
-  const pages = watchTheBrowsersPages(browser as unknown as Browser);
+  const pages = watchTheBrowsersPages(browser as unknown as Browser, mayThrow);
   const context = browser.newContext();
   const page = context.newPage(address);
   return { browser, context, page, pages };
@@ -392,6 +394,116 @@ describe('the attachment', () => {
 
   it('is left off an empty record', async () => {
     expect(await attachedFor(QUIET)).toEqual([]);
+  });
+});
+
+describe('what fails the test', () => {
+  const failing = (record: ThrownRecord, mayThrow: MayThrow = {}) =>
+    expect(() => failForWhatThePagesThrew(record, mayThrow));
+
+  it('is an uncaught error, named with its page and first frame', () => {
+    const { context, page, pages } = watched();
+
+    context.throws(page, 'TypeError', 'fixture: no name', `TypeError: fixture: no name\n${STACK}`);
+
+    failing(pages.heard()).toThrow(
+      new Error(
+        `the pages threw, and no mayThrow allows it:\nuncaught on /login: TypeError: fixture: no name\n    ${FRAMES[0]}`,
+      ),
+    );
+  });
+
+  it('is an error printed bare and a crash', () => {
+    const { context, page, pages } = watched();
+
+    context.prints(page, `TypeError: fixture: bare\n${STACK}`);
+    page.emit('crash');
+
+    failing(pages.heard()).toThrow(
+      /logged on \/login: TypeError: fixture: bare[\s\S]*crash on \/login/,
+    );
+  });
+
+  it('is not an error printed after words', () => {
+    const { context, page, pages } = watched();
+
+    context.prints(page, `Could not save: TypeError: fixture: caught\n${STACK}`);
+
+    failing(pages.heard()).not.toThrow();
+  });
+
+  it('names an error that has no page and no frame', () => {
+    const { context, pages } = watched();
+
+    context.throws(null, 'Error', 'fixture: a worker');
+
+    failing(pages.heard()).toThrow(/uncaught: Error: fixture: a worker$/);
+  });
+
+  it('is nothing on an attempt whose network changed', async () => {
+    const { context, page, pages } = watched();
+
+    context.throws(page, 'Error', 'fixture: cut off');
+    context.fails('/src/views/LoginView.vue', 'net::ERR_NETWORK_CHANGED');
+
+    failing(pages.heard()).not.toThrow();
+    expect(await attachedFor(pages.heard())).toHaveLength(1);
+  });
+
+  it.each(['net::ERR_INSUFFICIENT_RESOURCES', 'net::ERR_CONNECTION_REFUSED', 'net::ERR_ABORTED'])(
+    'is still the error beside a request that failed with %s',
+    (reason) => {
+      const { context, page, pages } = watched();
+
+      context.throws(page, 'Error', 'fixture: not excused');
+      context.fails('/src/views/LoginView.vue', reason);
+
+      failing(pages.heard()).toThrow('fixture: not excused');
+    },
+  );
+
+  const MAY_THROW = {
+    'the spec aborts the read': /fixture: read/,
+    'the spec breaks the save': /fixture: save/g,
+  };
+
+  it('is not an error that any entry of mayThrow matches, however often', () => {
+    const { context, page, pages } = watched(undefined, MAY_THROW);
+    const otherPage = context.newPage('http://127.0.0.1:5173/markets');
+
+    context.throws(page, 'Error', 'fixture: read');
+    context.throws(page, 'Error', 'fixture: save');
+    context.throws(otherPage, 'Error', 'fixture: save');
+
+    failing(pages.heard(), MAY_THROW).not.toThrow();
+    failing(pages.heard(), MAY_THROW).not.toThrow();
+  });
+
+  it('is an error that mayThrow does not match, and that one alone', () => {
+    const { context, page, pages } = watched(undefined, MAY_THROW);
+
+    context.throws(page, 'Error', 'fixture: read');
+    context.throws(page, 'Error', 'fixture: another');
+
+    failing(pages.heard(), MAY_THROW).toThrow(
+      new Error(
+        'the pages threw, and no mayThrow allows it:\nuncaught on /login: Error: fixture: another',
+      ),
+    );
+  });
+
+  it('is found behind 20 distinct errors that fail nothing', () => {
+    const { context, page, pages } = watched(undefined, MAY_THROW);
+
+    for (let n = 0; n < 10; n += 1) {
+      context.prints(page, `Could not save: Error: fixture: ${n}`);
+      context.throws(page, 'Error', `fixture: read ${n}`);
+    }
+    context.throws(page, 'Error', 'fixture: first behind');
+    context.throws(page, 'Error', 'fixture: second behind');
+
+    expect(pages.heard().threw).toHaveLength(21);
+    failing(pages.heard(), MAY_THROW).toThrow('fixture: first behind');
   });
 });
 

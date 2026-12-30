@@ -14,7 +14,9 @@ import {
 } from './helpers/browserSaid';
 import {
   attachWhatThePagesThrew,
+  failForWhatThePagesThrew,
   watchTheBrowsersPages,
+  type MayThrow,
   type ThrownRecord,
 } from './helpers/pagesThrew';
 
@@ -67,6 +69,7 @@ export const test = base.extend<
     pageSignedInByTheForm: Page;
     expectAccessible: (state: string, options?: { soft?: boolean }) => Promise<void>;
     whatThePagesThrew: () => ThrownRecord;
+    mayThrow: MayThrow;
   },
   { mongoSession: void }
 >({
@@ -98,12 +101,14 @@ export const test = base.extend<
   expectAccessible: async ({ page }, use) => {
     await use((state, options) => expectAccessible(page, state, options));
   },
+  mayThrow: [{}, { option: true }],
   whatThePagesThrew: [
-    async ({ browser }, use, testInfo) => {
-      const pages = watchTheBrowsersPages(browser);
+    async ({ browser, mayThrow }, use, testInfo) => {
+      const pages = watchTheBrowsersPages(browser, mayThrow);
       await use(pages.heard);
       pages.stop();
       await attachWhatThePagesThrew(testInfo, pages.heard());
+      failForWhatThePagesThrew(pages.heard(), mayThrow);
     },
     { auto: true },
   ],
