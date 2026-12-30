@@ -1311,12 +1311,16 @@ function submittedOn(app: Application): string {
 
 .include-follow-ups {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-2);
-  min-height: var(--target-min);
+  line-height: var(--target-min);
   margin-left: auto;
   font-size: var(--text-xs);
   color: var(--mm-black);
+}
+
+.include-follow-ups input {
+  align-self: center;
 }
 
 .follow-up-owner {

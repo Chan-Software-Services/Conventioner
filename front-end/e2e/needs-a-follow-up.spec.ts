@@ -78,6 +78,20 @@ test('a follow-up is marked, waits out of the queue, holds the market, and is ha
 
   await expect(monitor.email).toHaveText('theo@thistle.test');
   await expect(page.getByTestId('app-monitor-include-follow-ups')).toBeVisible();
+  const textTop = (words: Element) => {
+    const text = [...words.childNodes].find(
+      (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+    )!;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return range.getBoundingClientRect().top;
+  };
+  const tickTextTop = await page.locator('label.include-follow-ups').evaluate(textTop);
+  const tallyTextTop = await page.getByTestId('app-monitor-tally').evaluate(textTop);
+  expect(
+    Math.abs(tickTextTop - tallyTextTop),
+    'the follow-up tick reads on one line with the counts beside it',
+  ).toBeLessThan(1);
   const stored = JSON.parse(
     mongoEval(
       `JSON.stringify(db.applications.findOne({ id: ${JSON.stringify(nadia)} }, ` +
