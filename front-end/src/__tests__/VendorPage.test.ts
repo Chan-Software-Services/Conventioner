@@ -345,6 +345,19 @@ describe('what the page tells the app bar', () => {
 
     expect(vendorPage('spring-market')).toBe(true);
   });
+
+  it("takes it back on a move to another market's vendor page", async () => {
+    fetchVendorPage.mockImplementation((slug) =>
+      Promise.resolve(slug === 'spring-market' ? NOT_FOUND : pageOf({ marketName: 'Autumn Fair' })),
+    );
+    const wrapper = await mountPage();
+
+    routing.route.params = { marketSlug: 'autumn-fair' };
+    await flushPromises();
+
+    expect(vendorPage('spring-market')).toBe(true);
+    wrapper.unmount();
+  });
 });
 
 describe("the market's dates and the way to its map (T469)", () => {

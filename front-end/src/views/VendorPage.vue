@@ -91,7 +91,9 @@ watch(signedInVendor, (vendor) => {
 });
 
 watch(marketSlug, () => {
-  if (route.name === 'vendor-page') void load();
+  if (route.name !== 'vendor-page') return;
+  vendorPageAnswered(answeredFor, false);
+  void load();
 });
 
 const signingOut = ref(false);

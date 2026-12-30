@@ -20,7 +20,7 @@ See [the organization document](docs/implementation/data/organization-document.m
 The block at the top of a vendor's page under a look, naming the market and its organization: in the organization's colour with the strip along its foot, or white when the look is a logo alone.
 
 **Shade**:
-A colour computed from the organization's one colour: the pale **ground** of a vendor's page, and the **strip** along the band's foot, deeper than the colour or, on a nearly black one, paler.
+A colour computed from the organization's one colour: the pale **ground** of a vendor's page, and the **strip** along the band's foot, deeper than the colour or, on a dark one such as navy, paler.
 
 **Logo tile**:
 The small white square the logo stands on in the band.

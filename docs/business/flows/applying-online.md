@@ -50,7 +50,8 @@ With a colour or a logo, a band holds the logo where there is one, the market's 
 The vendor page's band is lower, and its dates, its link to the map and who is signed in stand under it.
 With a colour the page under the band takes the pale ground and its content stands on one white card; a logo alone brings neither.
 With neither colour nor logo both pages name no organization.
-A page that is first loading, failed or not found has no band, and the vendor page keeps its band while it reads the vendor's answers after they sign in on it.
+A page that is first loading, failed or not found has no band.
+The vendor page keeps its head, the market's name and dates, in the band where the look draws one, while it reads the vendor's answers after they sign in on it.
 The market page draws the public map with no band and no colour.
 The main buttons take the colour, with a white or black focus line, and ticks, chosen edges and focus anywhere else stay grey.
 
@@ -211,6 +212,7 @@ A code that lands while the same vendor is already signed in for that market lea
 [`VendorPage.vue`](../../../front-end/src/views/VendorPage.vue) reads the vendor's own page when a vendor comes to be signed in for its market, by a watch of the address the store's sign-in holds, not on an event from the sign-in section: signing in takes that section out of the page, and an event from a section already gone is never heard.
 A renewal of the same vendor's sign-in changes no address, so the page reads nothing again and keeps what was typed.
 When another vendor's sign-in comes to stand while the page is drawn or its own read is out, the page goes back to loading before it draws again, so nothing of the earlier vendor stays on screen, and reads again; of two such reads out, the later alone settles what the page shows.
+A move to another market's vendor page takes back what the page told the app bar of the market left, goes back to loading and reads the second market afresh, dropping an answer for the first.
 Its "Signed in as" line puts the space before the bracketed address inside the interpolation, since the template's own whitespace there is condensed away.
 
 ## The rules it obeys
