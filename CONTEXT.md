@@ -17,13 +17,13 @@ _Avoid_: Theme, branding
 See [the organization document](docs/implementation/data/organization-document.md#the-look).
 
 **Band**:
-The block in the organization's colour meant for the top of a vendor's page, with the deeper strip along its foot; no screen draws it yet.
+The block at the top of a vendor's page under a look, naming the market and its organization: in the organization's colour with the strip along its foot, or white when the look is a logo alone.
 
 **Shade**:
-A paler or deeper colour to be computed from the organization's one colour, the pale one the **ground** and the deeper one the **strip**; no code computes one yet.
+A colour computed from the organization's one colour: the pale **ground** of a vendor's page, and the **strip** along the band's foot, deeper than the colour or, on a nearly black one, paler.
 
 **Logo tile**:
-The small white square the logo is to stand on in the band; no screen draws it yet.
+The small white square the logo stands on in the band.
 
 **Invitation**:
 An offer, sent to an address, of a role on one market or a place in one organization.
