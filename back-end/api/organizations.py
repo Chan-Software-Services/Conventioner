@@ -656,8 +656,7 @@ def decline_organization_invitation(invitation: Dict[str, Any], invitee_address:
     if organizations_collection.find_one(live({"id": org_id}), {"_id": 1}) is None:
         Invitations.end(invitation)
         raise Invitations.InvitationEnded()
-    if not Invitations.end(invitation):
-        raise Invitations.InvitationEnded()
+    Invitations.end_declined(invitation)
     place = invitation["role"]
     History.record_for_organization(
         org_id, invitee_address, _PLACE_ACTION[place], kind=History.INVITATION_DECLINED,

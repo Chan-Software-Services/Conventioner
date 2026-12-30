@@ -13,9 +13,11 @@ import {
   invitationSentence,
   type Accepted,
 } from '@/utils/invitations';
+import { focusIsLost } from '@/utils/useFocusStaysInside';
 import { useSubmit } from '@/utils/useSubmit';
 
 const props = defineProps<{ invitation: Invitation }>();
+const emit = defineEmits<{ sentAgain: [] }>();
 
 type Outcome =
   | { kind: 'accepted'; accepted: Accepted }
@@ -37,8 +39,8 @@ async function settle(next: Outcome) {
   outcomeLine.value?.focus();
 }
 
-function send(write: () => Promise<Outcome>) {
-  void answer.submit(write, {
+async function send({ currentTarget }: Event, write: () => Promise<Outcome>) {
+  await answer.submit(write, {
     done: settle,
     refused: (error) => {
       if (!endsIt(error)) return;
@@ -47,15 +49,25 @@ function send(write: () => Promise<Outcome>) {
       return sentence;
     },
   });
+  await nextTick();
+  if (answer.sentence.value && focusIsLost()) (currentTarget as HTMLElement).focus();
 }
 
-function accept() {
-  send(async () => ({ kind: 'accepted', accepted: await acceptInvitation(props.invitation.id) }));
+function accept(press: Event) {
+  void send(press, async () => ({
+    kind: 'accepted',
+    accepted: await acceptInvitation(props.invitation.id),
+  }));
 }
 
-function decline() {
-  send(async () => {
-    await declineInvitation(props.invitation.id);
+function decline(press: Event) {
+  void send(press, async () => {
+    try {
+      await declineInvitation(props.invitation);
+    } catch (error) {
+      if (getApiErrorStatus(error) === 409) emit('sentAgain');
+      throw error;
+    }
     return { kind: 'declined' };
   });
 }

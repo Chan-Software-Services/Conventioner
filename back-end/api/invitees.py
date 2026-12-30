@@ -1,10 +1,11 @@
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import api.markets as MarketsApi
 import api.organizations as OrgsApi
 import api.users as UsersApi
 import invitations as Invitations
 import organization_people as OrganizationPeople
+from client_errors import ConflictError
 from utils.email_address import normalized_email
 
 
@@ -37,9 +38,11 @@ def accept(invitation_id: str, requesting_user: str) -> Dict[str, Any]:
     raise Invitations.InvitationEnded()
 
 
-def decline(invitation_id: str, requesting_user: str) -> None:
+def decline(invitation_id: str, sent_at: Optional[str], requesting_user: str) -> None:
     address = normalized_email(requesting_user)
     invitation = Invitations.addressed(invitation_id, address)
+    if not Invitations.stands_at(invitation, sent_at):
+        raise ConflictError(Invitations.CHANGED_BEFORE_DECLINE)
     if invitation["target_kind"] == Invitations.MARKET:
         MarketsApi.decline_market_invitation(invitation, address)
         return

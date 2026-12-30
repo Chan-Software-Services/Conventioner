@@ -125,7 +125,9 @@ def accept(invitation_id, person=INVITEE):
 
 
 def decline(invitation_id, person=INVITEE):
-    return signed_in_as(person).post(f"/invitations/{invitation_id}/decline")
+    return signed_in_as(person).post(
+        f"/invitations/{invitation_id}/decline",
+        query_string={"sentAt": SENT_AT.isoformat()})
 
 
 def withdraw(person, invitation_id):
@@ -579,6 +581,42 @@ class TestDeclining:
                 declined["detail"]) == (
             INVITEE.email, action, History.INVITATION_DECLINED, {"email": INVITEE.email},
             {"role": place})
+
+    def test_a_decline_of_an_earlier_send_leaves_the_newer_one_waiting(
+        self, organization, invitations, history, clock,
+    ):
+        invitation = invite(OWNER, place="member")
+        clock.now = SENT_AT + timedelta(hours=1)
+        invite(OWNER, place="admin")
+
+        response = decline(invitation)
+
+        assert response.status_code == 409
+        assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_DECLINE}
+        assert [doc["role"] for doc in invitations.documents] == ["admin"]
+        assert kinds(history) == [History.INVITED] * 2
+
+    def test_one_sent_again_between_the_read_and_the_delete_is_left(
+        self, organization, invitations, history, monkeypatch,
+    ):
+        invitation = invite(OWNER)
+        read = Invitations.addressed
+
+        def read_then_sent_again(*args, **kwargs):
+            found = dict(read(*args, **kwargs))
+            monkeypatch.setattr(Invitations, "addressed", read)
+            invitations.documents[0] = {
+                **invitations.documents[0], "sent_at": SENT_AT + timedelta(hours=1)}
+            return found
+
+        monkeypatch.setattr(Invitations, "addressed", read_then_sent_again)
+
+        response = decline(invitation)
+
+        assert response.status_code == 409
+        assert response.get_json() == {"error": Invitations.CHANGED_BEFORE_DECLINE}
+        assert len(invitations.documents) == 1
+        assert kinds(history) == [History.INVITED]
 
     def test_declining_again_has_ended(self, organization, history):
         invitation = invite(OWNER)

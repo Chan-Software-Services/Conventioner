@@ -6,7 +6,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 import sign_in_limits
-from client_errors import NotFoundError
+from client_errors import ConflictError, NotFoundError
 from db_config import get_database
 from unique_indexes import ensure_unique_index
 
@@ -27,6 +27,10 @@ ALREADY_ENDED = "That invitation has already ended."
 
 CHANGED_MEANWHILE = (
     "That invitation was sent again meanwhile. Read the invitations again, and withdraw it if you "
+    "still mean to.")
+
+CHANGED_BEFORE_DECLINE = (
+    "That invitation was sent again meanwhile. Read the invitations again, and decline it if you "
     "still mean to.")
 
 INVITATION_ENDED = (
@@ -144,8 +148,15 @@ def addressed(invitation_id: str, email: str) -> Dict[str, Any]:
 
 
 def end(invitation: Dict[str, Any]) -> bool:
-    return invitations_collection.delete_one(
-        {"id": invitation["id"], "email": invitation["email"]}).deleted_count == 1
+    return invitations_collection.delete_one({
+        "id": invitation["id"], "email": invitation["email"], "sent_at": invitation["sent_at"],
+    }).deleted_count == 1
+
+
+def end_declined(invitation: Dict[str, Any]) -> None:
+    if not end(invitation):
+        addressed(invitation["id"], invitation["email"])
+        raise ConflictError(CHANGED_BEFORE_DECLINE)
 
 
 ACCEPT_TRIES = 3

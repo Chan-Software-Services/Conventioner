@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils';
 import { AxiosError } from 'axios';
 
@@ -10,12 +10,12 @@ vi.mock('@/utils/invitations', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/utils/invitations')>()),
   fetchInvitations: () => fetchInvitations(),
   acceptInvitation: (id: string) => acceptInvitation(id),
-  declineInvitation: (id: string) => declineInvitation(id),
+  declineInvitation: (send: unknown) => declineInvitation(send),
 }));
 
 import router, { requireSignIn } from '@/router';
 import { loginAddress } from '@/utils/signInNext';
-import { SERVER_FAULT_MESSAGE } from '@/utils/api';
+import { api, SERVER_FAULT_MESSAGE } from '@/utils/api';
 import InvitationsView from '@/views/InvitationsView.vue';
 import type { Invitation } from '@/assets/types/datatypes';
 
@@ -40,6 +40,9 @@ const TO_AN_ORGANIZATION: Invitation = {
   endsAt: '2026-12-07T12:00:00+00:00',
 };
 
+const SENT_AGAIN =
+  'That invitation was sent again meanwhile. Read the invitations again, and decline it if you ' +
+  'still mean to.';
 const ENDED =
   'This invitation has ended: it was withdrawn, it ran out, or whoever sent it can no longer ' +
   'give it. Ask them to invite you again.';
@@ -209,7 +212,9 @@ describe('answering an invitation', () => {
     declineInvitation.mockResolvedValue(undefined);
     const wrapper = await mountPage();
     await press(wrapper, 'decline');
-    expect(declineInvitation).toHaveBeenCalledWith('inv-2');
+    expect(declineInvitation).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'inv-2', sentAt: TO_AN_ORGANIZATION.sentAt }),
+    );
     const outcome = row(wrapper).get('[data-testid="invitation-outcome"]');
     expect(outcome.text()).toBe('You declined the invitation to Ember Makers.');
     expect(document.activeElement).toBe(outcome.element);
@@ -291,6 +296,39 @@ describe('answering an invitation', () => {
     );
   });
 
+  it.each([
+    ['accept', acceptInvitation, 500],
+    ['decline', declineInvitation, 500],
+    ['decline', declineInvitation, 409],
+  ] as const)(
+    'gives the focus back to %s once it is refused and the browser dropped it',
+    async (which, send, status) => {
+      fetchInvitations.mockResolvedValue([TO_A_MARKET]);
+      send.mockImplementation(() => {
+        (document.activeElement as HTMLElement).blur();
+        return Promise.reject(refusal(status, { error: SENT_AGAIN }));
+      });
+      const wrapper = await mountPage();
+      const button = row(wrapper).get<HTMLButtonElement>(`[data-testid="invitation-${which}"]`);
+      button.element.focus();
+      await press(wrapper, which);
+      expect(document.activeElement).toBe(button.element);
+    },
+  );
+
+  it('leaves the focus where the person moved it while the answer was out', async () => {
+    fetchInvitations.mockResolvedValue([TO_A_MARKET, TO_AN_ORGANIZATION]);
+    const answer = deferred<unknown>();
+    declineInvitation.mockReturnValue(answer.promise);
+    const wrapper = await mountPage();
+    await press(wrapper, 'decline');
+    const elsewhere = row(wrapper, 1).get<HTMLButtonElement>('[data-testid="invitation-accept"]');
+    elsewhere.element.focus();
+    answer.reject(refusal(500, {}));
+    await flushPromises();
+    expect(document.activeElement).toBe(elsewhere.element);
+  });
+
   it('says a failed connection in its row, the buttons kept', async () => {
     fetchInvitations.mockResolvedValue([TO_A_MARKET]);
     declineInvitation.mockRejectedValue(Object.assign(new AxiosError('Network Error'), {}));
@@ -300,6 +338,78 @@ describe('answering an invitation', () => {
       'You seem to be offline. Check the connection and try again.',
     );
     expect(row(wrapper).find('[data-testid="invitation-decline"]').exists()).toBe(true);
+  });
+});
+
+describe('declining from a page read before the invitation was sent again', () => {
+  const NEWER = { ...TO_A_MARKET, role: 'admin' as const, sentAt: '2026-11-25T12:00:00+00:00' };
+
+  it('names the send in the request', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} });
+    onTestFinished(() => post.mockRestore());
+    const actual =
+      await vi.importActual<typeof import('@/utils/invitations')>('@/utils/invitations');
+    await actual.declineInvitation({ id: 'inv-1', sentAt: TO_A_MARKET.sentAt });
+    expect(post).toHaveBeenCalledWith('/invitations/inv-1/decline', undefined, {
+      params: { sentAt: TO_A_MARKET.sentAt },
+    });
+  });
+
+  it('says so, reads the list again in place, and declines the newer send', async () => {
+    fetchInvitations.mockResolvedValueOnce([TO_A_MARKET, TO_AN_ORGANIZATION]);
+    declineInvitation.mockResolvedValueOnce(undefined);
+    const wrapper = await mountPage();
+    await press(wrapper, 'decline', 1);
+
+    const readAgain = deferred<Invitation[]>();
+    fetchInvitations.mockReturnValueOnce(readAgain.promise);
+    declineInvitation.mockRejectedValueOnce(refusal(409, { error: SENT_AGAIN }));
+    await press(wrapper, 'decline');
+    expect(wrapper.find('[data-testid="invitations-loading"]').exists()).toBe(false);
+    expect(fetchInvitations).toHaveBeenCalledTimes(2);
+    readAgain.resolve([NEWER]);
+    await flushPromises();
+
+    expect(rows(wrapper)).toHaveLength(2);
+    expect(row(wrapper).get('[data-testid="invitation-sentence"]').text()).toBe(
+      'dana@ember.test invited you to Riverside Spring Market as an Admin.',
+    );
+    expect(row(wrapper).get('[data-testid="invitation-refused"]').text()).toBe(SENT_AGAIN);
+    expect(row(wrapper, 1).get('[data-testid="invitation-outcome"]').text()).toBe(
+      'You declined the invitation to Ember Makers.',
+    );
+
+    declineInvitation.mockResolvedValueOnce(undefined);
+    await press(wrapper, 'decline');
+    expect(declineInvitation).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'inv-1', sentAt: NEWER.sentAt }),
+    );
+    expect(row(wrapper).get('[data-testid="invitation-outcome"]').text()).toBe(
+      'You declined the invitation to Riverside Spring Market.',
+    );
+  });
+
+  it('lists an invitation that came meanwhile, after those shown', async () => {
+    fetchInvitations.mockResolvedValueOnce([TO_A_MARKET]);
+    fetchInvitations.mockResolvedValueOnce([TO_AN_ORGANIZATION, NEWER]);
+    declineInvitation.mockRejectedValueOnce(refusal(409, { error: SENT_AGAIN }));
+    const wrapper = await mountPage();
+    await press(wrapper, 'decline');
+    expect(rows(wrapper).map((r) => r.get('[data-testid="invitation-sentence"]').text())).toEqual([
+      'dana@ember.test invited you to Riverside Spring Market as an Admin.',
+      'olive@ember.test invited you to the organization Ember Makers as a member.',
+    ]);
+  });
+
+  it('keeps the list and its words when the read after it fails', async () => {
+    fetchInvitations.mockResolvedValueOnce([TO_A_MARKET]);
+    fetchInvitations.mockRejectedValueOnce(refusal(500, {}));
+    declineInvitation.mockRejectedValueOnce(refusal(409, { error: SENT_AGAIN }));
+    const wrapper = await mountPage();
+    await press(wrapper, 'decline');
+    expect(wrapper.find('[data-testid="invitations-read-failed"]').exists()).toBe(false);
+    expect(rows(wrapper)).toHaveLength(1);
+    expect(row(wrapper).get('[data-testid="invitation-refused"]').text()).toBe(SENT_AGAIN);
   });
 });
 

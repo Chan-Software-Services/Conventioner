@@ -93,6 +93,27 @@ def test_the_invitee_lists_it_by_name_and_accepting_takes_its_counts_back(invite
             for key in keys] == [0, 0]
 
 
+def test_a_decline_ends_the_send_it_names_and_no_other(invited, real_db, market_records):
+    market, _owner, admin, invitee, invitation = invited
+    first = invitee.get("/invitations").get_json()["invitations"][0]["sentAt"]
+    again = admin.post(f"/markets/{market['id']}/invitations",
+                       json={"email": INVITED, "role": "viewer"})
+    assert again.status_code == 200, again.get_json()
+    newest = invitee.get("/invitations").get_json()["invitations"][0]["sentAt"]
+
+    refused = invitee.post(f"/invitations/{invitation}/decline", query_string={"sentAt": first})
+
+    assert refused.status_code == 409, refused.get_json()
+    assert [row["role"] for row in market_records.invitations.find({"id": invitation})] == [
+        "viewer"]
+
+    declined = invitee.post(f"/invitations/{invitation}/decline", query_string={"sentAt": newest})
+
+    assert declined.status_code == 200, declined.get_json()
+    assert list(market_records.invitations.find({"id": invitation})) == []
+    assert invitee.account_id not in _stored(real_db, market)["roles"]
+
+
 ORGANIZATION_READ = "organization_people.organization_people_of"
 
 

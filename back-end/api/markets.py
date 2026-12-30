@@ -1825,8 +1825,7 @@ def give_role_by_invitation(invitation: Dict[str, Any], invitee: Any) -> Dict[st
 def decline_market_invitation(invitation: Dict[str, Any], invitee_address: str) -> None:
     if markets_collection.find_one(live({"id": invitation["target_id"]}), {"_id": 1}) is None:
         raise _ended(invitation)
-    if not Invitations.end(invitation):
-        raise Invitations.InvitationEnded()
+    Invitations.end_declined(invitation)
     role = MarketRole(invitation["role"])
     History.unasked(
         invitation["target_id"], invitee_address, Actions.roles_row(role),

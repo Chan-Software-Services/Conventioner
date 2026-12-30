@@ -655,8 +655,8 @@ def _as(client, email):
     return client
 
 
-def _invited(world, invitation_id="invitation-1"):
-    sent = datetime.now(timezone.utc)
+def _invited(world, invitation_id="invitation-1", sent=None):
+    sent = sent or datetime.now(timezone.utc)
     Invitations.invitations_collection.insert_one({
         "id": invitation_id, "target_kind": Invitations.MARKET, "target_id": MARKET,
         "email": SAM, "role": "editor", "invited_by": "user-owner", "invited_by_email": OWNER,
@@ -672,7 +672,10 @@ def _accept_invitation(client, world):
 
 def _decline_invitation(client, world):
     world.market(MarketPhase.APPLICATIONS, roles={"user-owner": "owner"})
-    return _as(client, SAM).post(f"/invitations/{_invited(world)}/decline")
+    sent = datetime.now(timezone.utc)
+    return _as(client, SAM).post(
+        f"/invitations/{_invited(world, sent=sent)}/decline",
+        query_string={"sentAt": sent.isoformat()})
 
 
 def _change_role(client, world):
