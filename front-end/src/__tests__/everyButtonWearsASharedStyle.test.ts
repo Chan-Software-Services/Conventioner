@@ -228,6 +228,16 @@ describe('a kind of its own is named for its file', () => {
   }, 60_000);
 });
 
+const SET_TO_OFF = new RegExp(`^\\s*eslint\\s[^]*${RULE}["']?\\s*:\\s*\\[?\\s*["']?(?:off|0)\\b`);
+
+function turnsItOff(comment: string): boolean {
+  if (SET_TO_OFF.test(comment)) return true;
+  const [, rules] = /eslint-disable(?:-next-line|-line)?([^]*)/.exec(comment) ?? [];
+  if (rules === undefined) return false;
+  const named = rules.replace(/\s--\s[^]*/, '').trim();
+  return named === '' || named.includes(RULE);
+}
+
 type Suppressions = Record<string, Record<string, { count: number }>>;
 
 describe('the list of the places that stand only gets shorter', () => {
@@ -247,13 +257,28 @@ describe('the list of the places that stand only gets shorter', () => {
     expect(places).toBeLessThanOrEqual(MOST_PLACES_ON_THE_LIST);
   });
 
+  it.each([
+    ` eslint-disable ${RULE} `,
+    ' eslint-disable ',
+    ` eslint ${RULE}: "off" `,
+    ` eslint ${RULE}: 'off' `,
+    ` eslint ${RULE}: 0 `,
+    ` eslint ${RULE}: ["off"] `,
+    ` eslint "${RULE}": "off" `,
+    ` eslint vue/no-v-html: "error", ${RULE}: off `,
+  ])('takes the comment "%s" for one that turns the rule off', (comment) => {
+    expect(turnsItOff(comment)).toBe(true);
+  });
+
+  it.each([
+    ' eslint vue/no-v-html: "error" ',
+    ` eslint vue/no-v-html: "off", ${RULE}: "error" `,
+    ' eslint-disable vue/no-v-html ',
+  ])('takes the comment "%s" for one that leaves the rule on', (comment) => {
+    expect(turnsItOff(comment)).toBe(false);
+  });
+
   it('no file turns the rule off', () => {
-    const turnsItOff = (comment: string) => {
-      const [, rules] = /eslint-disable(?:-next-line|-line)?([^]*)/.exec(comment) ?? [];
-      if (rules === undefined) return false;
-      const named = rules.replace(/\s--\s[^]*/, '').trim();
-      return named === '' || named.includes(RULE);
-    };
     const offenders = globSync('src/**/*.vue', { cwd: ROOT }).filter((file) => {
       const source = readFileSync(resolve(ROOT, file), 'utf8');
       const comments = source.match(/<!--[^]*?-->|\/\*[^]*?\*\/|\/\/.*/g) ?? [];

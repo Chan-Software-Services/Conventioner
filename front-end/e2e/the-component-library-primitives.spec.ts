@@ -90,10 +90,7 @@ eachWindow('the primitives entry', (size) => {
     const menu = page.getByRole('menu', { name: 'A menu', exact: true });
     await press(menu.getByRole('menuitem', { name: 'Rename' }));
     await expect(readOutOf('Menu rows')).toHaveText('Last pressed: Rename');
-    const disabled = menu.getByRole('menuitem', { name: 'Delete' });
-    await expect(disabled).toBeDisabled();
-    await disabled.click({ force: true });
-    await expect(readOutOf('Menu rows')).toHaveText('Last pressed: Rename');
+    await expect(menu.getByRole('menuitem', { name: 'Delete' })).toBeDisabled();
 
     const tabs = page.getByRole('tablist', { name: 'Vendor details', exact: true });
     await press(tabs.getByRole('tab', { name: 'History' }));

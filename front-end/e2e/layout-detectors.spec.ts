@@ -222,7 +222,7 @@ test.describe('The layout detectors', () => {
     expect(of(found, 'small-target').map((f) => f.el)).toEqual(['p > a[own]']);
   });
 
-  test('a button set as underlined words in a sentence is exempt as a link is, and any other there is a target', async ({
+  test('a button set as words in a sentence, underlined or disabled, is exempt as a link is, and any other there is a target', async ({
     page,
   }) => {
     const asWords = 'display: inline; padding: 0; border: 0; background: none';
@@ -235,6 +235,11 @@ test.describe('The layout detectors', () => {
          <button data-testid="box" style="height: 24px">Clear it</button></p>
        <p style="margin: 0">Ceramics
          <button data-testid="cross" style="${asWords}">x</button></p>
+       <p style="margin: 0">Ceramics
+         <button data-testid="cross-off" style="${asWords}" disabled>×</button></p>
+       <p style="margin: 0">Ceramics
+         <button data-testid="sign-off" style="${asWords}" aria-label="Remove Ceramics" disabled>
+           <svg width="16" height="16"><title>Remove</title><path d="M2 2L14 14" /></svg></button></p>
        <p style="margin: 0">
          <button data-testid="alone" style="${asWords}; text-decoration: underline">Clear it</button></p>`,
       390,
@@ -242,6 +247,8 @@ test.describe('The layout detectors', () => {
     expect(of(found, 'small-target').map((f) => f.el)).toEqual([
       'p > button[box]',
       'p > button[cross]',
+      'p > button[cross-off]',
+      'p > button[sign-off]',
       'p > button[alone]',
     ]);
   });

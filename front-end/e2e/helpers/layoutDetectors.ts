@@ -129,18 +129,22 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       )
       .filter((x) => x.width > 0 && x.height > 0);
   };
-  const descendantTextRects = (el: Element): DOMRect[] => {
-    const rects: DOMRect[] = [];
+  const descendantTexts = (el: Element): { text: string; rects: DOMRect[] }[] => {
+    const texts: { text: string; rects: DOMRect[] }[] = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!(n.textContent || '').trim()) continue;
       if (n.parentElement && inertOrHidden(n.parentElement)) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
-      rects.push(...Array.from(range.getClientRects()).filter((x) => x.width > 0 && x.height > 0));
+      const rects = Array.from(range.getClientRects()).filter((x) => x.width > 0 && x.height > 0);
+      texts.push({ text: n.textContent || '', rects });
     }
-    return rects;
+    return texts;
   };
+  const descendantTextRects = (el: Element) => descendantTexts(el).flatMap(({ rects }) => rects);
+  const showsWords = (el: Element) =>
+    descendantTexts(el).some(({ text, rects }) => rects.length > 0 && /\p{L}{2}/u.test(text));
   const layers = new Map<Element, Element | null>();
   const layer = (el: Element | null): Element | null => {
     if (!el || el === document.body) return null;
@@ -348,7 +352,8 @@ export function detectLayout(opts: DetectOptions): Finding[] {
       const isButtonSetAsWords =
         tag === 'button' &&
         /^inline(-block)?$/.test(cs.display) &&
-        (cs.textDecorationLine.includes('underline') || (el as HTMLButtonElement).disabled) &&
+        (cs.textDecorationLine.includes('underline') ||
+          ((el as HTMLButtonElement).disabled && showsWords(el))) &&
         parseFloat(cs.borderTopWidth) === 0;
       const wordsInASentence =
         (isInlineLink || isButtonSetAsWords) && el.parentElement && ownText(el.parentElement);
