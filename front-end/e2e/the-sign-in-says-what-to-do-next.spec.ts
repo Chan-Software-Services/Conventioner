@@ -13,21 +13,6 @@ import { mongoEval } from './helpers/mongo';
 import { ROOM_IN_WINDOW_WAIT_MS, waitForRoomInWindow } from './helpers/signInWindow';
 import { ensureVerifiedUser } from './helpers/verifiedUser';
 
-/**
- * The sign-in screen's messages say what happened and what to do next (E38/F14/S02), on a phone
- * and on a desk:
- *
- * - a wrong password and an address with no account say the same, with "Forgot password?" in it;
- * - a right password on an account not yet verified says to verify first, and "Send the link
- *   again" makes a new link and says one is on its way;
- * - a wrong code replaces the "code sent" line: one line at a time;
- * - a few wrong passwords cost nothing, and past the limit the screen says how long to wait, with
- *   "Forgot password?" in it;
- * - past its limit, asking for a reset link says how long to wait too.
- *
- * No message says "log in", and none overflows its card.
- */
-
 const DO_NOT_MATCH = 'That email and password do not match.';
 const VERIFY_FIRST = 'Verify your email address first: we sent you a link when you registered.';
 const RESENT = 'If that address needs verifying, a new link is on its way.';
@@ -47,7 +32,6 @@ function uniqueEmail(): string {
   return `e2e-sign-in-words-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 }
 
-/** The sign-in card as drawn: nothing past the window, clipped or drawn over, and no "log in". */
 async function expectItSaysItWell(page: Page): Promise<void> {
   const { width } = page.viewportSize()!;
   const findings = await page.evaluate(detectLayout, {
@@ -85,8 +69,6 @@ for (const { name, viewport } of WIDTHS) {
       request,
     }) => {
       const email = uniqueEmail();
-      // The sign-up leaves the account unverified and makes a link of its own, whose hash is read
-      // below before the resend so the resend's new link tells from it.
       const created = await request.post('/api/register', {
         data: { email, password: PASSWORD, captcha_token: 'e2e' },
       });
@@ -105,7 +87,6 @@ for (const { name, viewport } of WIDTHS) {
         await expect(login.successMessage).toHaveText(RESENT);
         await expect(login.errorMessage).toBeHidden();
         await expect(login.resendVerificationButton).toHaveCount(0);
-        // A new link was made for the address, which the stack's mail would have carried.
         const after = storedAccountLinkHash(email, 'verify');
         expect(after).toMatch(/^[0-9a-f]{64}$/);
         expect(after).not.toBe(before);
@@ -130,8 +111,6 @@ for (const { name, viewport } of WIDTHS) {
         await login.waitForMarkets();
       } finally {
         deleteUser(email);
-        // Every page of a run reaches the back end as one caller, and these tries counted
-        // against it.
         mongoEval('db.sign_in_attempts.deleteMany({})');
       }
     });
@@ -141,7 +120,6 @@ for (const { name, viewport } of WIDTHS) {
       request,
       expectAccessible,
     }) => {
-      // The tries and the one past them must land in one window of the limit.
       test.setTimeout(test.info().timeout + ROOM_IN_WINDOW_WAIT_MS);
       await waitForRoomInWindow();
       const email = uniqueEmail();
@@ -165,8 +143,6 @@ for (const { name, viewport } of WIDTHS) {
         await expect(page).toHaveURL(/\/reset-password-request$/);
       } finally {
         deleteUser(email);
-        // Every page of a run, and a spec's `request` to `/api`, reaches the back end through the
-        // front end as one caller, and these tries counted against it.
         mongoEval('db.sign_in_attempts.deleteMany({})');
       }
     });
@@ -176,7 +152,6 @@ for (const { name, viewport } of WIDTHS) {
       request,
       expectAccessible,
     }) => {
-      // The requests and the one past them must land in one window of the limit.
       test.setTimeout(test.info().timeout + ROOM_IN_WINDOW_WAIT_MS);
       await waitForRoomInWindow();
       const email = uniqueEmail();
@@ -199,8 +174,6 @@ for (const { name, viewport } of WIDTHS) {
         await expectAccessible('asking for a reset link, past its limit');
       } finally {
         deleteUser(email);
-        // Every page of a run, and a spec's `request` to `/api`, reaches the back end through the
-        // front end as one caller, and these requests counted against it.
         mongoEval('db.sign_in_attempts.deleteMany({})');
       }
     });
@@ -208,8 +181,6 @@ for (const { name, viewport } of WIDTHS) {
     test('a wrong code replaces the "code sent" line', async ({ page }) => {
       const login = new LoginPage(page);
       await login.goto();
-      // No email leaves the stack: the code is asked for as usual, and set where the server keeps
-      // it, so a wrong one is wrong whatever ran before.
       await page.route('**/request-otp', (route) =>
         route.fulfill({
           status: 200,
@@ -230,7 +201,6 @@ for (const { name, viewport } of WIDTHS) {
         await expect(login.otpSuccessMessage).toBeHidden();
         await expectItSaysItWell(page);
       } finally {
-        // No code left behind for the next spec to be refused by.
         forgetSignInCode(TEST_USER.email);
       }
     });

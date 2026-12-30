@@ -3,29 +3,11 @@ import { test, expect, BACKEND_URL, TEST_USER } from './fixtures';
 import { PublicMapPage } from './pages/PublicMapPage';
 import { seedMarketDayMap, type SeededMarketDayMap } from './helpers/seedMarketDayMap';
 
-/**
- * The public map draws each hall's floorplan in step (T501), signed out, on the seam's market with
- * its map open: North Wing and South Wing are laid out on two fixture images of their own bytes.
- * A hall's tables and its image appear together, in the same frame, and a switch never draws one
- * hall's tables over the other's image; once the open image has landed the other one is fetched
- * with no click, so a switch to it, and back, asks for no image again. The image is the original,
- * in its own colours and at full strength. Past two seconds, or once the image failed, the tables
- * stand on the floor, and the page says nothing of it; a card opened by a link speaks from its table
- * once the held tables are drawn.
- *
- * What each frame drew is recorded in the page, by `requestAnimationFrame`: the image's object URL,
- * told by its blob's size in bytes, and the ids of the tables drawn, each hall's starting with its
- * own prefix (`north-table`, `south-table`).
- */
-
 interface Frame {
-  /** The drawn image's bytes; 0 for none, -1 for an object URL the page did not make here. */
   image: number;
-  /** Which hall's tables are drawn: none, or one hall's. */
   tables: 'none' | 'north' | 'south' | 'both';
 }
 
-/** Records every frame whose drawing differs from the one before, from the page's first. */
 async function recordFrames(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const w = window as unknown as {
@@ -68,18 +50,15 @@ async function framesOf(page: Page): Promise<Frame[]> {
   return page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
 }
 
-/** The bytes of the image the map draws now, 0 for none. */
 async function drawnImage(page: Page): Promise<number> {
   return (await framesOf(page)).at(-1)?.image ?? 0;
 }
 
 interface Images {
-  /** Each hall's image, by its location id: its size in bytes as served. */
   north: { id: string; bytes: number };
   south: { id: string; bytes: number };
 }
 
-/** The public image route of a hall. */
 const imagePath = (seeded: SeededMarketDayMap, locationId: string) =>
   `/public/markets/${seeded.slug}/map/image/${locationId}`;
 
@@ -90,12 +69,10 @@ async function imagesOf(request: APIRequestContext, seeded: SeededMarketDayMap):
     return { id, bytes: (await served.body()).length };
   };
   const images = { north: await image(seeded.north.id), south: await image(seeded.south.id) };
-  // Told apart by their bytes, as the frames tell them.
   expect(images.north.bytes).not.toBe(images.south.bytes);
   return images;
 }
 
-/** Every image request the page sends, by location id, in order. */
 function imageRequests(page: Page, seeded: SeededMarketDayMap): string[] {
   const sent: string[] = [];
   page.on('request', (request) => {
@@ -106,7 +83,6 @@ function imageRequests(page: Page, seeded: SeededMarketDayMap): string[] {
   return sent;
 }
 
-/** What the page says outside the drawing of the hall. */
 async function said(map: PublicMapPage): Promise<string> {
   return map.root.evaluate((root) => {
     const copy = root.cloneNode(true) as Element;
@@ -115,7 +91,6 @@ async function said(map: PublicMapPage): Promise<string> {
   });
 }
 
-/** A frame that draws one hall's tables over the other's image. */
 function mixed(frames: Frame[], images: Images): Frame[] {
   return frames.filter(
     (frame) =>
@@ -125,7 +100,6 @@ function mixed(frames: Frame[], images: Images): Frame[] {
   );
 }
 
-/** Holds each request for a hall's image until the test releases it; `arrived` once the first has. */
 async function holdImage(page: Page, seeded: SeededMarketDayMap, id: string) {
   let arrive: () => void = () => {};
   const arrived = new Promise<void>((resolve) => (arrive = resolve));
@@ -164,7 +138,6 @@ test.describe('the public map draws its floorplan in step', () => {
     await expect.poll(() => drawnImage(page)).toBe(images.north.bytes);
     await expect(map.table('Aisle A 1')).toBeVisible();
 
-    // The original image: in its own colours, at full strength.
     await expect(map.mapImage).not.toHaveAttribute('opacity');
     await expect(map.mapImage).toHaveCSS('filter', 'none');
     for (const words of ['Show the floorplan', 'Greyscale', 'Faded']) {
@@ -172,11 +145,9 @@ test.describe('the public map draws its floorplan in step', () => {
     }
     await expect(page.getByRole('checkbox')).toHaveCount(0);
 
-    // South Wing's image is asked for once North Wing's landed, with no click.
     await south.arrived;
     expect(sent).toEqual([images.north.id, images.south.id]);
 
-    // Switched while it is held: neither its tables nor North Wing's image stand on the map.
     await map.locationSelect.selectOption({ label: seeded.south.name });
     await expect(page).toHaveURL(new RegExp(`[?&]location=${seeded.south.id}(&|$)`));
     await expect(map.map.getByTestId('layout-table')).toHaveCount(0);
@@ -186,7 +157,6 @@ test.describe('the public map draws its floorplan in step', () => {
     await expect.poll(() => drawnImage(page)).toBe(images.south.bytes);
     await expect(map.table('Aisle B 1')).toBeVisible();
 
-    // A second opening of each asks for no image.
     await map.locationSelect.selectOption({ label: seeded.north.name });
     await expect.poll(() => drawnImage(page)).toBe(images.north.bytes);
     await expect(map.table('Aisle A 1')).toBeVisible();
@@ -197,7 +167,6 @@ test.describe('the public map draws its floorplan in step', () => {
 
     const frames = await framesOf(page);
     expect(mixed(frames, images)).toEqual([]);
-    // Each hall's tables first appear in the frame its image does.
     expect(frames.find((frame) => frame.tables === 'north')?.image).toBe(images.north.bytes);
     expect(frames.find((frame) => frame.tables === 'south')?.image).toBe(images.south.bytes);
   });
@@ -259,7 +228,6 @@ test.describe('the public map draws its floorplan in step', () => {
     await expect(map.mapImage).toHaveAttribute('href', /^blob:/);
     await expect(map.bubble).toBeVisible();
     await expect(map.bubble.getByTestId('public-map-card')).toContainText('Aisle A 1');
-    // It speaks from the table: the two boxes touch or overlap, the tail between them.
     const table = (await map.table('Aisle A 1').boundingBox())!;
     const bubble = (await map.bubble.boundingBox())!;
     const apart = Math.max(

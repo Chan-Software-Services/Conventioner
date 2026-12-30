@@ -3,13 +3,6 @@ import { seedPublishedMarketWithAssignments } from './helpers/seeds';
 import { TablesPage } from './pages/TablesPage';
 import type { Locator } from '@playwright/test';
 
-/**
- * A seat's hint sits in its top right corner (E28/F04/S01).
- *
- * "Change" floated just right of the occupant, so it moved with the length of their email; an
- * empty seat was 36px tall beside a 56px occupied one; and a whole-table occupant's name was meant
- * to be bold but was not, because weight does not inherit under the global reset.
- */
 async function hintGeometry(seat: Locator) {
   await seat.hover();
   return seat.evaluate((button) => {
@@ -59,7 +52,6 @@ test('the hint sits top right on every seat, and every seat is one height', asyn
   }
   expect(new Set(geometry.map((g) => Math.round(g.height))).size, 'one height').toBe(1);
 
-  // The whole-table occupant's name is bold.
   const weight = await occupied
     .first()
     .getByTestId('vendor-identity-name')

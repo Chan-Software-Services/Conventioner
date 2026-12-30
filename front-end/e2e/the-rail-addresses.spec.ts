@@ -4,15 +4,6 @@ import { seedPublishedMarketWithAssignments } from './helpers/seeds';
 import { transitionMarket } from './helpers/seedPhaseMarket';
 import { marketPagePath, marketScreenPath, vendorPagePath } from './helpers/marketScreens';
 
-/**
- * The rail's public addresses read in full and point at the right page (E30/F01/S03).
- *
- * A form market on its market days carried two - the vendor page and the check-in page - and each
- * once shrank the other to "localhost:5…"; archived, it dropped the check-in page, the reverse of
- * what its archive dialog promised stays up. The check-in page is gone (ADR 0022): its vendors
- * check in on the vendor page. The rail carries two again (T469): the market page, for the public,
- * and the vendor page, for its vendors, both of which a market that ran keeps.
- */
 test.describe("The rail's addresses", () => {
   test('read whole on a running form market, and the record stays once archived', async ({
     authenticatedPage: page,
@@ -35,8 +26,6 @@ test.describe("The rail's addresses", () => {
       for (const chip of [marketPage, vendorPage]) {
         await expect(chip).toBeVisible();
         const link = chip.locator('a');
-        // The address breaks at any character and shows one line, so a cut one runs on to a
-        // hidden second line rather than past the link's right edge.
         const cut = await link.evaluate(
           (a) => a.scrollWidth > a.clientWidth || a.scrollHeight > a.clientHeight,
         );
@@ -46,8 +35,6 @@ test.describe("The rail's addresses", () => {
 
     await transitionMarket(request, BACKEND_URL, TEST_USER.email, seed.marketId, 'archived');
     await page.goto(marketScreenPath(seed.marketId, 'assignments'));
-    // A market that ran keeps its pages: its vendor page is where its vendors read where they sat
-    // (ADR 0022), and its market page says it has ended (T469).
     await expect(marketPage.locator('a')).toHaveAttribute(
       'href',
       new RegExp(`${marketPagePath(seed.marketSlug)}$`),
@@ -58,7 +45,6 @@ test.describe("The rail's addresses", () => {
     );
   });
 
-  // A short address left the chip's floor empty after Copy, which then stood mid-chip (T260).
   test("Copy stands at the chip's end, however short the address", async ({
     authenticatedPage: page,
   }) => {

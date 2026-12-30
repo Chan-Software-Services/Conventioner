@@ -11,20 +11,13 @@ import { settle } from './helpers/settle';
 import { ApplicationMonitorPage } from './pages/ApplicationMonitorPage';
 import type { APIRequestContext, Page } from '@playwright/test';
 
-/**
- * "Show N reviewed" opens a dialog over the card (T217, E38/F10/S01).
- *
- * It used to unfold above the card, a market's every verdict pushing the work down. In a dialog the
- * card never moves, a find field and pages hold the rows, and changing a verdict leaves the reviewer
- * in the dialog, on that row.
- */
-
 const REVIEWED = 160;
+const ANCHORED_DIALOG_TOP_PX = 48;
+const DIALOG_GUTTER_PX = 24;
 const DOMAIN = 'reviewed-list.test';
 
 const address = (n: number) => `vendor-${String(n).padStart(3, '0')}@${DOMAIN}`;
 
-/** Row 1 of the list is the newest verdict, row `REVIEWED` the oldest. */
 function reviewedRows(marketId: string) {
   const now = Date.now();
   return Array.from({ length: REVIEWED }, (_, i) => {
@@ -45,7 +38,6 @@ function reviewedRows(marketId: string) {
   });
 }
 
-/** A market of its own: a test here changes a verdict, which reorders the others' rows. */
 async function aMarket(request: APIRequestContext): Promise<string> {
   const { marketId } = await seedPhaseMarket(
     request,
@@ -93,20 +85,17 @@ test.describe('The reviewed applications, in a dialog', () => {
     await expect(monitor.decidedEmails.first()).toHaveText(address(1));
     await expect(monitor.decidedFind).toBeFocused();
 
-    // Each row's change stands at the row's end, whatever the length of its giver's line.
     const rightEdges = new Set<number>();
     for (const verdict of ['approve', 'reject'] as const) {
       const box = await monitor.changeButton(verdict).first().boundingBox();
       rightEdges.add(Math.round(box!.x + box!.width));
     }
     expect(rightEdges.size).toBe(1);
-    // And the verdict over it is a chip of its own width, ending where the change ends.
     const chip = (await monitor.decidedStatusOf(address(1)).boundingBox())!;
     const change = (await monitor.changeButton('approve', address(1)).boundingBox())!;
     expect(chip.width).toBeLessThan(change.width);
     expect(Math.round(chip.x + chip.width)).toBe(Math.round(change.x + change.width));
 
-    // At most 80% of the window, its title and close held while its body scrolls.
     const box = (await monitor.decidedDialog.boundingBox())!;
     expect(box.height).toBeLessThanOrEqual(800 * 0.8 + 1);
     const title = monitor.decidedDialog.getByRole('heading', { level: 2 });
@@ -134,14 +123,12 @@ test.describe('The reviewed applications, in a dialog', () => {
     await monitor.decidedFind.fill('Number 120');
     await expect(monitor.decidedEmails).toHaveText([address(120)]);
     await expect(monitor.decidedCount).toHaveText(`1 of ${REVIEWED} matches "Number 120"`);
-    // The rows going leave the dialog shorter, with the field still under the caret.
     await settle(page);
     expect(await monitor.decidedFind.boundingBox()).toEqual(fieldAt);
 
     await monitor.decidedFind.fill(address(121).toUpperCase());
     await expect(monitor.decidedEmails).toHaveText([address(121)]);
 
-    // Enter in the field does nothing: there is nothing to submit, and the list is still open.
     await page.keyboard.press('Enter');
     await expect(monitor.decidedDialog).toBeVisible();
 
@@ -161,7 +148,6 @@ test.describe('The reviewed applications, in a dialog', () => {
     await monitor.decidedMore.click();
     await expect(monitor.decidedRows).toHaveCount(100);
 
-    // Every frame from here to the answer: where focus stands.
     await page.evaluate(() => {
       const seen: string[] = [];
       (window as unknown as { focusSeen: string[] }).focusSeen = seen;
@@ -172,7 +158,6 @@ test.describe('The reviewed applications, in a dialog', () => {
       look();
     });
 
-    // The answer held, so the moment the button is disabled is long enough to be seen.
     let answer!: () => void;
     const answered = new Promise<void>((resolve) => {
       answer = resolve;
@@ -205,7 +190,6 @@ test.describe('The reviewed applications, in a dialog', () => {
     await expect(monitor.decidedRows).toHaveCount(100);
     await expect(monitor.decidedEmails.nth(80)).toHaveText(row);
 
-    // Tab goes on from that row, to the next row's change.
     await page.keyboard.press('Tab');
     await expect(monitor.decidedRows.nth(81).getByRole('button')).toBeFocused();
 
@@ -225,7 +209,6 @@ test.describe('The reviewed applications, in a dialog', () => {
     await monitor.openDecided();
     expect(await firstFive()).toEqual([1, 2, 3, 4, 5].map(address));
 
-    // Row 3 was rejected and row 2 approved: each change is the newest verdict, and neither moves.
     await monitor.changeButton('approve', address(3)).click();
     await expect(monitor.decidedStatusOf(address(3))).toHaveText('Approved');
     expect(await firstFive()).toEqual([1, 2, 3, 4, 5].map(address));
@@ -268,14 +251,12 @@ test.describe('The reviewed applications, in a dialog', () => {
     request,
   }) => {
     const monitor = await theCardUp(page, await aMarket(request));
-    // A verdict first, so Z has one to undo.
     await monitor.approveButton.click();
     await expect(monitor.undoLine).toBeVisible();
     await expect(monitor.approveButton).toBeEnabled();
     const up = ((await monitor.email.textContent()) ?? '').trim();
     await monitor.openDecided();
 
-    // A verdict, an undo, a follow-up or a hand-out; a key may renew the claim, which moves nothing.
     const moved: string[] = [];
     page.on('request', (sent) => {
       if (/\/review(\/next|\/undo)?$|\/verdicts|\/follow-up/.test(new URL(sent.url()).pathname)) {
@@ -297,7 +278,6 @@ test.describe('The reviewed applications, in a dialog', () => {
     await expect(monitor.email).toHaveText(up);
     await expect(monitor.undoLine).toBeVisible();
 
-    // And it was the dialog that held them: with it closed, the same key is a verdict.
     await page.keyboard.press('a');
     await expect(monitor.email).not.toHaveText(up);
   });
@@ -341,10 +321,8 @@ test.describe('The reviewed applications, in a dialog', () => {
     await expect(monitor.decidedRow(address(140))).toHaveClass(/named/);
     await expect(monitor.decidedRow(address(140))).toBeInViewport();
 
-    // Behind it, a card is up as on any opening of the review.
     await expect(monitor.email).toBeAttached();
 
-    // Closing clears the words and gives focus to the button, which nothing pressed.
     await page.keyboard.press('Escape');
     await expect(monitor.decidedDialog).toHaveCount(0);
     await expect(monitor.decidedOpen).toBeFocused();
@@ -371,8 +349,7 @@ test.describe('The reviewed applications on a phone', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(390);
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(844);
-    // An anchored dialog: 48px above it for the top it holds, the 24px gutter below.
-    expect(box.height).toBeCloseTo(844 - 48 - 24, 0);
+    expect(box.height).toBeCloseTo(844 - ANCHORED_DIALOG_TOP_PX - DIALOG_GUTTER_PX, 0);
 
     const row = (await monitor.decidedRows.first().boundingBox())!;
     expect(row.x).toBeGreaterThanOrEqual(box.x);
@@ -393,7 +370,6 @@ test.describe('The reviewed applications on a phone', () => {
     await expect(monitor.decidedDialog).toBeVisible();
     await settle(page);
 
-    // Row 1 is the newest verdict: vendor-001, the address a phone broke mid-word.
     const email = monitor.decidedEmails.first();
     await expect(email).toHaveText(address(1));
     await expectWholeAddress(email, address(1));
@@ -401,7 +377,6 @@ test.describe('The reviewed applications on a phone', () => {
   });
 
   for (const { what, giver } of [
-    // 60 characters with no hyphen, so plain text has nowhere to break.
     { what: 'with no hyphen', giver: `${'giver'.repeat(10)}@fern.test` },
     { what: 'with hyphens', giver: `a-very-long-giver-address-for-a-narrow-row@${DOMAIN}` },
   ]) {
@@ -450,7 +425,6 @@ test.describe('The reviewed applications on a phone', () => {
     });
   }
 
-  /** An open application leading the queue, with an address that has to break on a phone. */
   function aLongCardFirst(marketId: string, applicant: string) {
     const at = '2026-01-01T00:00:00.000Z';
     insertApplications([
@@ -501,7 +475,6 @@ test.describe('The reviewed applications on a phone', () => {
             applicantEmail: up,
             verdictBy: { kind: 'person', email: giver },
             verdictAt: new Date().toISOString(),
-            // Served on every application an organizer reads, the 409's included.
             origin: 'applied',
             review: { state: 'approved', undecided: false, share: [], waiting: false },
           },
@@ -513,7 +486,6 @@ test.describe('The reviewed applications on a phone', () => {
     await expect(changed).toBeVisible();
     await settle(page);
 
-    // The band's margin keeps it off the answers below, which have none above them.
     const { margin, gap } = await changed.evaluate((el) => ({
       margin: getComputedStyle(el).marginBottom,
       gap: el.nextElementSibling!.getBoundingClientRect().top - el.getBoundingClientRect().bottom,

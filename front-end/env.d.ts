@@ -7,6 +7,5 @@ declare module '*.vue' {
 }
 
 interface ImportMetaEnv {
-  /** The front-end Sentry project's DSN; blank or unset, no error is tracked (ADR 0049). */
   readonly VITE_SENTRY_DSN?: string;
 }

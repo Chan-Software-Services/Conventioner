@@ -11,16 +11,6 @@ import {
 import { seedMarketWithVendors } from './helpers/seeds';
 import { savePlan } from './helpers/savePlan';
 
-/**
- * Every sentence says what is true (bugs 16, 17 and 42; E26/F10/S02).
- *
- * Each of these was said to a real organizer on the usage run, and each was false where it was
- * said: a form with 21 questions invited them to "Build the application form", a CSV market
- * promised applications would arrive by themselves, the essential questions left out the two
- * every form asks, an import refusal sent a market in Assignment back to a phase it cannot reach,
- * and the sign-in code was an "OTP".
- */
-
 const PLAN = {
   priority: [],
   marketDates: [{ date: '2099-05-01' }],
@@ -60,8 +50,6 @@ test('the plan says what the application form is, not only what it could be', as
       setupObject: planSetupObject(),
     },
   );
-  // Past draft, Market Setup is a settled record and says so; the form is its own tab's to describe
-  // (E31/F01/S03).
   await page.goto(marketSetupPath(open.marketId, 'setup'));
   await expect(page.getByTestId('plan-setup-settled')).toContainText('The setup is settled');
   await expect(page.getByTestId('plan-card-form')).toHaveCount(0);
@@ -71,8 +59,6 @@ test('an open market says where its applications come from', async ({
   authenticatedPage: page,
   request,
 }) => {
-  // The page's line says it on a market's own form; on a Google Form market the rail's sentence
-  // says it, just above, and the page says it no second time (T96).
   for (const [intakeMode, says, railSays] of [
     ['form', 'New ones keep arriving here.', null],
     ['csv', null, 'Every imported response is here.'],
@@ -84,7 +70,6 @@ test('an open market says where its applications come from', async ({
       TEST_USER.password,
       { intakeMode },
     );
-    // A Google Form market enters Review holding its imported responses (E38/F04/S01).
     if (intakeMode === 'csv') {
       seedApplicationWithStatus(marketId, 'open', 'imported@example.com');
       await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, 'applications');
@@ -112,7 +97,6 @@ test('the essential questions list both names every form asks', async ({
   const panel = page.getByTestId('essential-fields-panel');
   await expect(panel.getByTestId('essential-item-full-name')).toContainText('Full name');
   await expect(panel.getByTestId('essential-item-preferred-name')).toContainText('Preferred name');
-  // And no essential answer is said to be asked by every market: some are a market's to drop.
   await page.getByTestId('form-step-review').click();
   const highlights = page.getByTestId('review-highlights');
   await expect(highlights).not.toContainText('asked by every market');
@@ -131,12 +115,9 @@ test('a market past review is not sent back to a phase it cannot reach to import
     TEST_USER.email,
     TEST_USER.password,
   );
-  // The seed's plan is complete, so it may leave draft (E31/F01/S01).
   for (const phase of ['applications', 'assignment']) {
     await transitionMarket(request, BACKEND_URL, TEST_USER.email, marketId, phase);
   }
-  // The Applications tab offers no import (E38/F04/S03); the import's own address still says why,
-  // in words that name no phase it cannot reach.
   await page.goto(marketSetupPath(marketId, 'applications'));
   await expect(page.getByTestId('market-setup-import-button')).toHaveCount(0);
   await page.goto(marketScreenPath(marketId, 'import'));
@@ -171,7 +152,6 @@ test('a proposal does not call the dates unasked beside the tier grid that answe
     mimeType: 'text/csv',
     buffer: Buffer.from([headers.map((h) => `"${h}"`).join(','), ...rows].join('\n')),
   });
-  // The grid's days name no year, so the proposal asks for one first.
   await page.getByTestId('start-from-csv-year-dialog-submit-button').click();
   await expect(page.getByTestId('proposal-row').first()).toBeVisible();
   const unasked = page.getByTestId('proposal-not-asked');
@@ -194,8 +174,6 @@ test('a sign-in code is called a code', async ({ page }) => {
   const login = new LoginPage(page);
   await page.goto('/login');
   await login.tabOtp.click();
-  // An address with no account is answered exactly as one with an account, and is never held by
-  // the resend cooldown a real organizer's address is.
   await login.otpEmailInput.fill(`nobody-${Date.now()}@example.com`);
   await login.otpSubmitButton.click();
   await expect(login.otpSuccessMessage).toContainText('sign-in code');

@@ -9,13 +9,6 @@ import { withUser } from './helpers/withUser';
 import { marketScreenPath, marketSetupPath } from './helpers/marketScreens';
 import { mongoEval } from './helpers/mongo';
 
-/**
- * The Pricing card, and a price on each assignment (E43/F01/S01).
- *
- * Market Setup gains a full-table price per day for each tier and what a half table costs, and
- * every assignment shows its price on the drawer's date cards: the table's tier, half or full, even
- * at a tier the vendor did not pick (Q20).
- */
 const EDITOR = { email: 'e2e-pricing-editor@example.com', password: 'e2epassword123' };
 const SECOND_DATE = '2099-05-08';
 const GOLD = { id: 1, name: 'Gold' };
@@ -43,7 +36,6 @@ async function call(
   expect(res.ok(), `${method} ${path}: ${await res.text()}`).toBeTruthy();
 }
 
-/** The vendor's drawer, on its Assignments tab: a card for each of the market's `dates`. */
 async function dateCards(page: Page, marketId: string, email: string, dates: number) {
   const query = new URLSearchParams({ vendor: email, vendorTab: 'assignments' });
   await page.goto(`${marketScreenPath(marketId, 'vendors')}?${query.toString()}`);
@@ -69,7 +61,6 @@ test.describe('the Pricing card', () => {
       { dates: [SEED_MARKET_DATE, SECOND_DATE] },
     );
     const marketId = seed.marketId;
-    // Two sections, so every applicant ranks them.
     mongoEval(
       `db.applications.updateMany({ market_id: ${JSON.stringify(marketId)} },
         { $set: { 'form_data.essential_section_ranking': ['North Wing', 'Landing'] } })`,
@@ -92,7 +83,6 @@ test.describe('the Pricing card', () => {
       await expect(page.getByTestId('market-setup-plan-saved')).toBeVisible({ timeout: 10000 });
     });
 
-    // Stored in cents, read back as they were typed.
     const stored = await request.get(`${BACKEND_URL}/markets/${marketId}`);
     expect((await stored.json()).market.setupObject.pricing).toEqual({
       currency: 'CAD',
@@ -107,8 +97,6 @@ test.describe('the Pricing card', () => {
     for (const toPhase of ['applications', 'assignment']) {
       await call(request, 'post', `/markets/${marketId}/transition`, { toPhase });
     }
-    // Alice on a Gold full table on the first day and a Silver half table on the second: a tier she
-    // did not pick, priced at the table's tier all the same (Q20).
     const alice = 'alice@example.com';
     for (const [date, table_code, table_choice] of [
       [SEED_MARKET_DATE, 'North Wing 1', 'Full Table'],
@@ -131,7 +119,6 @@ test.describe('the Pricing card', () => {
         'Silver, half table, $15.00',
       );
 
-      // Past draft the card is read-only, under the setup's own lock line.
       await page.goto(marketSetupPath(marketId, 'setup'));
       const card = page.getByTestId('plan-card-pricing');
       await expect(card).toBeVisible({ timeout: 15000 });
@@ -182,7 +169,6 @@ test.describe('the Pricing card', () => {
       /.*/,
     );
 
-    // Focus walks to the last cell, past the edge, and brings it into view.
     const last = card.getByRole('textbox', { name: 'Everyone else A long tier 14' });
     await last.focus();
     await expect(last).toBeInViewport({ ratio: 1 });
@@ -191,8 +177,6 @@ test.describe('the Pricing card', () => {
     await frame.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
     await expect(right).toHaveCount(0);
 
-    // The caption says what every price is, so it stays in the card when the prices scroll: as the
-    // table's own caption, it left with the first column (T217).
     const caption = card.getByText('A full table for one market day, in CAD');
     await expect(caption).toBeInViewport({ ratio: 1 });
     const cardBox = await card.boundingBox();
@@ -237,18 +221,15 @@ test.describe('the Pricing card', () => {
     const gold = card.getByRole('textbox', { name: 'Everyone else Gold' });
     const silver = card.getByRole('textbox', { name: 'Everyone else Silver' });
 
-    // Typed as a number, left as money; focused again, the number to edit, the caret at its end.
     await gold.fill('50');
     await gold.press('Tab');
     await expect(gold).toHaveValue('$50.00');
-    // Pressed at its left edge, where the caret would land at the start of the text it replaced.
     await gold.click({ position: { x: 8, y: 10 } });
     await expect(gold).toHaveValue('50.00');
     expect(
       await gold.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]),
     ).toEqual([5, 5]);
 
-    // Money pasted as the app writes it is taken whole.
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.evaluate(() => navigator.clipboard.writeText('$1,234.50'));
     await silver.focus();
@@ -256,7 +237,6 @@ test.describe('the Pricing card', () => {
     await expect(silver).toHaveValue('$1,234.50');
     await silver.press('Tab');
     await expect(silver).toHaveValue('$1,234.50');
-    // Come back to by the keyboard, the number is not selected whole: the caret is at its end.
     await page.keyboard.press('Shift+Tab');
     await expect(silver).toBeFocused();
     await expect(silver).toHaveValue('1234.50');
@@ -265,9 +245,6 @@ test.describe('the Pricing card', () => {
     ).toEqual([7, 7]);
     await silver.press('Tab');
 
-    // Text that is no amount keeps its text and the card's error once left, until it is fixed.
-    // An amount field rewrites itself on focus, which drops a selection made before it: focus it,
-    // as a person does, before filling it.
     await gold.focus();
     await gold.fill('3x');
     await gold.press('Tab');
@@ -278,7 +255,6 @@ test.describe('the Pricing card', () => {
     await expect(gold).toHaveValue('$50.00');
     await expect(card.getByTestId('pricing-error')).toHaveCount(0);
 
-    // Another currency re-reads every left cell at once.
     const currency = card.getByTestId('pricing-currency');
     await currency.focus();
     await currency.selectOption('USD');
@@ -293,7 +269,6 @@ test.describe('the Pricing card', () => {
       ],
     });
 
-    // The vendor's date card names the price the cell read.
     for (const toPhase of ['applications', 'assignment']) {
       await call(request, 'post', `/markets/${marketId}/transition`, { toPhase });
     }
@@ -331,7 +306,6 @@ test.describe('the Pricing card', () => {
     const gold = card.getByRole('textbox', { name: 'Everyone else Gold' });
     const silver = card.getByRole('textbox', { name: 'Everyone else Silver' });
 
-    // As an organizer types: one key at a time, the cell never redrawn under the caret.
     await gold.pressSequentially('12.05');
     await expect(gold).toHaveValue('12.05');
     await silver.pressSequentially('30.01');
@@ -345,7 +319,6 @@ test.describe('the Pricing card', () => {
       ],
     });
 
-    // A share typed past 100 is shown with its error, and the plan keeps the share it had.
     const share = card.getByTestId('pricing-half-percent');
     await share.fill('');
     await share.pressSequentially('150');
@@ -376,11 +349,9 @@ test.describe('the Pricing card', () => {
     const card = page.getByTestId('plan-card-pricing');
     await expect(card).toBeVisible({ timeout: 15000 });
 
-    // A blank cell on its way to no amount: "3" is never kept as a price behind the error.
     await card.getByRole('textbox', { name: 'Everyone else Silver' }).pressSequentially('3x');
     await expect(card.getByTestId('pricing-error')).toBeVisible();
 
-    // Tier setup renames Silver: the text moves with it, still to fix, and fixing it saves both.
     await page.getByTestId('setup-tier-name-input-1').fill('Silvery');
     const silvery = card.getByRole('textbox', { name: 'Everyone else Silvery' });
     await expect(silvery).toHaveValue('3x');
@@ -393,7 +364,6 @@ test.describe('the Pricing card', () => {
       pricing: { everyoneElse: [{ tier: 'Silvery', cents: 3100 }] },
     });
 
-    // Leaving the page with a blank cell still on its way writes no price for it.
     await card.getByRole('textbox', { name: 'Everyone else Gold' }).pressSequentially('3x');
     await expect(card.getByTestId('pricing-error')).toBeVisible();
     await page.getByTestId('market-bar-tab-applications').click();

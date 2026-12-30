@@ -5,6 +5,7 @@ describes:
   - back-end/api/applicants.py#get_vendor_page
   - back-end/market_documents.py#vendor_page_market_by_slug
   - back-end/remembered_sign_ins.py
+  - front-end/e2e/the-vendor-page.spec.ts
   - front-end/src/views/VendorPage.vue
 status: accepted
 ---
@@ -28,6 +29,7 @@ Amended 2026-11-18 (T469, [ADR 0039](0039-a-markets-address-is-its-public-page.m
 Signed out, it names the market and asks for an email address and then the code sent to it.
 Signed in, it shows what fits the market's state: the application while applications are open, the application read-only and "Submitted" while the review and the assignment run, the result ("You have a table" with each day's table, or "You did not get assigned") once results are published, check-in on the market days, and the record of where the vendor sat and when they came once the market is archived after running ([an archived market that ran stays a record](../business/rules/an-archived-market-that-ran-stays-a-record.md)).
 It replaces the bare market home, the separate sign-in page, "Your application", the application form page and the public check-in page; their addresses (`/apply`, `/applicant-login`, `/applicant/dashboard`, `/check-in` under the slug) are deleted, not redirected, since nobody uses them (Daniel).
+So `/apply` under the slug, and under the vendor page's own address too (T469), is the app's not-found page, which [`the-vendor-page.spec.ts`](../../front-end/e2e/the-vendor-page.spec.ts) holds.
 The code email links to it and calls it "your page for <market>".
 Under the market's name it shows the market's dates, signed in or out, and while the public map is open a link to it, "See the market map".
 They keep the vendor's side from being only a form.

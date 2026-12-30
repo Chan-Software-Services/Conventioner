@@ -11,22 +11,8 @@ import {
 } from './helpers/seedApplicantMarket';
 import { seedApprovedVendor } from './helpers/seedApplication';
 
-/**
- * The review's tools hold still (T466, release walk F7).
- *
- * The Applications page's toolbar, the view switch and the list's Refresh and Export, scrolled away
- * with the 184 applications an organizer reads down. From 1024px it is pinned under the market's
- * frame from the start, so it never moves as the page scrolls, on All and on One by one alike, and
- * a failed refresh's line moves nothing either; on a phone it scrolls with the page, as the frame's
- * rail does, and its Refresh and Export stay put as the list lands and ages. On All the search and
- * the filters stand on one line pinned flush under the toolbar.
- */
-
-/**
- * Questions enough that one application's card is well over two windows tall: 36 left One by one's
- * page at 1990x900 a pixel short of scrolling 900px.
- */
-const QUESTIONS = Array.from({ length: 60 }, (_, at) => ({
+const QUESTIONS_FOR_A_CARD_OVER_TWO_WINDOWS_TALL = 60;
+const QUESTIONS = Array.from({ length: QUESTIONS_FOR_A_CARD_OVER_TWO_WINDOWS_TALL }, (_, at) => ({
   key: `question_${at + 1}`,
   label: `Question ${at + 1}`,
   type: 'text',
@@ -35,10 +21,8 @@ const QUESTIONS = Array.from({ length: 60 }, (_, at) => ({
   order: APPLICATION_FIELDS.length + at,
 }));
 const SCROLLS = [0, 5, 40, 200, 900];
-/** The list's own read, not a write under it nor the page of the same address. */
 const THE_LIST = /\/markets\/[^/]+\/applications(\?.*)?$/;
 
-/** A market in review holding 50 applications, every question answered, so both views scroll. */
 async function aLongReview(request: import('@playwright/test').APIRequestContext) {
   const { marketId } = await seedApplicantMarket(
     request,
@@ -67,11 +51,6 @@ async function aLongReview(request: import('@playwright/test').APIRequestContext
   return marketId;
 }
 
-/**
- * In px from the window's top, unrounded, so a fraction of a pixel shows: the frame's bottom, the
- * pinned block's top and bottom, the All view's filters line's top (`null` on One by one), and the
- * scroll.
- */
 function parts(page: Page) {
   return page.evaluate(() => {
     const edge = (testid: string, side: 'top' | 'bottom') => {
@@ -93,33 +72,30 @@ async function scrollTo(page: Page, y: number) {
   await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), `${y}px`).toBe(y);
 }
 
-/** Two edges less than half a hundredth of a pixel apart stand at the same place. */
-const AT = 2;
+const HUNDREDTH_OF_A_PIXEL_DIGITS = 2;
 
-/**
- * At every scroll the block's top is the frame's bottom, and on All the filters line's top is the
- * block's bottom, each where it stood at rest: pinned from the start, flush, never moving, not by a
- * fraction of a pixel.
- */
 async function expectHeldStill(page: Page, at: string, withFilters: boolean) {
   await scrollTo(page, 0);
   const rest = await parts(page);
   for (const y of SCROLLS) {
     await scrollTo(page, y);
     const now = await parts(page);
-    expect(now.tools, `${at}, ${y}px: the tools stand under the frame`).toBeCloseTo(now.frame, AT);
+    expect(now.tools, `${at}, ${y}px: the tools stand under the frame`).toBeCloseTo(
+      now.frame,
+      HUNDREDTH_OF_A_PIXEL_DIGITS,
+    );
     expect(now.tools, `${at}, ${y}px: the tools stand where they did at rest`).toBeCloseTo(
       rest.tools,
-      AT,
+      HUNDREDTH_OF_A_PIXEL_DIGITS,
     );
     if (withFilters) {
       expect(now.filters!, `${at}, ${y}px: the filters stand flush under the toolbar`).toBeCloseTo(
         now.toolsEnd,
-        AT,
+        HUNDREDTH_OF_A_PIXEL_DIGITS,
       );
       expect(now.filters!, `${at}, ${y}px: the filters stand where they did at rest`).toBeCloseTo(
         rest.filters!,
-        AT,
+        HUNDREDTH_OF_A_PIXEL_DIGITS,
       );
     }
   }
@@ -146,7 +122,6 @@ for (const { view, query, shown, withFilters } of VIEWS) {
       await expect(page.getByTestId('applications-refresh')).toBeVisible();
       await expectHeldStill(page, at, withFilters);
 
-      // A refresh that cannot reach the server says so before Refresh, so the end grows leftward.
       await page.route(THE_LIST, (route) =>
         route.request().method() === 'GET' ? route.abort() : route.continue(),
       );
@@ -158,11 +133,6 @@ for (const { view, query, shown, withFilters } of VIEWS) {
   });
 }
 
-/**
- * In the assignment, before results go out, Publish results and its hint share the toolbar's start,
- * so at 1100 a failed refresh's line moves the end under it and the block grows a line: the filters
- * follow its measured height, flush under it at every scroll.
- */
 test("All: the filters stay flush under a toolbar a failed refresh's line has grown", async ({
   authenticatedPage: page,
   request,
@@ -205,7 +175,7 @@ test('on a phone the toolbar scrolls with the page, on both views', async ({
       const now = await parts(page);
       expect(now.tools, `${view}, ${y}px: the tools went with the page`).toBeCloseTo(
         rest.tools - y,
-        AT,
+        HUNDREDTH_OF_A_PIXEL_DIGITS,
       );
     }
   }
@@ -312,11 +282,6 @@ test("on a phone the statuses wrap, and nothing on All's two lines passes the wi
   }
 });
 
-/**
- * Publish results' confirmation opens from inside the pinned toolbar, whose sticky block is a
- * stacking context from 1024px: the dialog stands over the app bar and the market's frame, its scrim
- * covering both, and its title is on top on a short window.
- */
 test("Publish results' confirmation stands over the app bar and the market's frame", async ({
   authenticatedPage: page,
   request,
@@ -346,8 +311,6 @@ test("Publish results' confirmation stands over the app bar and the market's fra
     await page.goto(marketSetupPath(marketId, 'applications'));
     await page.getByTestId('applications-publish-button').click();
     await expect(page.getByTestId('publish-results-window')).toBeVisible();
-    // What is painted on top at a part's centre. The page behind an open dialog is held `inert`,
-    // which hit-testing passes through, so the marks are lifted for the probe and put back.
     const onTop = (part: Locator) =>
       part.evaluate((element) => {
         const held = [...document.querySelectorAll('[inert]')];

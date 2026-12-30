@@ -5,14 +5,6 @@ import { savePlan } from './helpers/savePlan';
 import { marketSetupPath } from './helpers/marketScreens';
 import { mongoEval } from './helpers/mongo';
 
-/**
- * Tier is a filter only when the market asked it (bug 23, E26/F04/S02).
- *
- * A plan whose sections had no tier failed every run with a bare "Internal server error", and a
- * market that added a tier after its form froze placed nobody: no applicant had been asked, so no
- * applicant "accepted" any tier.
- */
-
 const UNTIERED = {
   priority: [],
   marketDates: [{ date: SEED_MARKET_DATE }],
@@ -39,7 +31,6 @@ async function walkToAssignment(request: APIRequestContext, marketId: string) {
   }
 }
 
-/** Allocate tables the way an organizer does, and count who it assigned. */
 async function assignFromThePage(page: Page, request: APIRequestContext, marketId: string) {
   await page.goto(marketSetupPath(marketId, 'settings'));
   await page.getByTestId('market-setup-assign-button').click();
@@ -70,7 +61,6 @@ test('a market whose sections have no tier assigns its vendors', async ({
 
   expect(await assignFromThePage(page, request, marketId)).toBeGreaterThan(0);
   await expect(page.getByText('Internal server error')).toHaveCount(0);
-  // And the result offers no tier to filter by, since there are none.
   await expect(page.getByTestId('tables-filter-section')).toBeVisible();
   await expect(page.getByTestId('tables-filter-tier')).toHaveCount(0);
 });
@@ -85,8 +75,6 @@ test('a tier added after the form froze places vendors, not nobody', async ({
     TEST_USER.email,
     TEST_USER.password,
   );
-  // The form froze when its first application arrived, while the plan had no tiers: nobody was
-  // asked which tiers they would take.
   mongoEval(`db.markets.updateOne({ id: ${JSON.stringify(marketId)} }, { $set: {
       'applicationForm.essentialOptions': { dates: [${JSON.stringify(SEED_MARKET_DATE)}],
         sections: ['Hall A'], tableTypes: ['Standard'], tiers: [], unasked: [] } } })`);

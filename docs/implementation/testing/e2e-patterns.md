@@ -60,6 +60,16 @@ describes:
   - front-end/e2e/the-market-frame-holds-still.spec.ts
   - front-end/e2e/the-markets-history.spec.ts
   - front-end/e2e/the-organizations-default.spec.ts
+  - front-end/e2e/the-payment-tab.spec.ts
+  - front-end/e2e/the-payments-page.spec.ts
+  - front-end/e2e/the-plan-saves-one-at-a-time.spec.ts
+  - front-end/e2e/the-pricing-card.spec.ts
+  - front-end/e2e/the-questions-come-from-the-file.spec.ts
+  - front-end/e2e/the-result-knows-what-it-was-made-from.spec.ts
+  - front-end/e2e/the-review-tools-hold-still.spec.ts
+  - front-end/e2e/the-rules-table-lines-up.spec.ts
+  - front-end/e2e/the-sideways-strips-shade-their-ends.spec.ts
+  - front-end/e2e/the-sign-in-says-what-to-do-next.spec.ts
   - front-end/e2e/what-a-page-throws-is-kept.spec.ts
   - front-end/src/utils/utils.ts#getFormattedDate
 sources:
@@ -288,7 +298,8 @@ CI retries a failed test twice in the same run, on the same counters, so a const
 [`helpers/signInLimits.ts`](../../../front-end/e2e/helpers/signInLimits.ts) names such a limit and fills it for an address in the current window (`fillSignInLimit`), through `mongoEval`, by the key `sign_in_limits.py` computes, after `waitForRoomInWindow`, and reads its count back (`signInLimitCount`), as `a-vendor-signs-in-past-others-wrong-codes.spec.ts` and `an-organizer-signs-in-past-others-wrong-tries.spec.ts` do.
 A spec that fills an organizer's count signs in with an account of its own (`ensureVerifiedUser`), so no other spec's sign-in as `TEST_USER` meets the check.
 **The organizer's password and code sign-ins are rate limited too**, each per caller and address, per address from all callers before a try asks the human check, and per caller, by the `password:*` and `organizer-code:*` counts in [the one table of limits](../data/users-and-email.md#the-sign-in-is-bounded).
-A try that signs in takes its count back, so the suite's hundreds of fixture sign-ins cost nothing; wrong passwords and codes share the caller's counts across a whole pass, so a spec that goes past a limit, or tries many wrong ones, clears the counters in its `finally` (`db.sign_in_attempts.deleteMany({})`), as `the-sign-in-says-what-to-do-next.spec.ts` does.
+A try that signs in takes its count back, so the suite's hundreds of fixture sign-ins cost nothing; wrong passwords and codes share the caller's counts across a whole pass, so a spec that goes past a limit, or tries many wrong ones, clears the counters in its `finally` (`db.sign_in_attempts.deleteMany({})`), as [`the-sign-in-says-what-to-do-next.spec.ts`](../../../front-end/e2e/the-sign-in-says-what-to-do-next.spec.ts) does.
+Its wrong-code test sends no email: the request for a code is answered by the spec, and the code is set where the server keeps it (`plantSignInCode`), so the code it types is wrong whatever ran before.
 Asking for an organizer's code, a reset link or a verification link, and signing up, take nothing back: each is counted per caller, per caller and address by the quarter hour and by the hour, and per address in the hour, so a spec that goes past one clears the counters in its `finally` too.
 **The counts are kept in fixed quarter hours on the clock** (`back-end/sign_in_limits.py`), so tries that straddle a quarter hour's end are counted in two windows: a spec that fills a limit and then meets it calls `waitForRoomInWindow` ([`helpers/signInWindow.ts`](../../../front-end/e2e/helpers/signInWindow.ts)) first, which waits out a window with less than a minute left, or the try past the limit can land in a fresh window and be allowed.
 Every signed-out vendor page, and every vendor request that finds its tab's sign-in ended, also asks to resume a remembered sign-in, counted per caller (`resume:caller`); a refused resume draws the sign-in as no cookie does, so only a spec that needs a resume to pass clears the counters first, as `remember-me-on-the-vendor-page.spec.ts` does.
@@ -428,6 +439,8 @@ A spec takes the follow-ups into the walk only once the save is done, when Appro
 **Headless Chromium hides scrollbars**, so a width that a scrollbar would change does not show there.
 [`the-market-frame-holds-still.spec.ts`](../../../front-end/e2e/the-market-frame-holds-still.spec.ts) asserts the rule that prevents it, `scrollbar-gutter: stable` on the root element, since the boxes it compares from page to page would match without it.
 
+**A window centred across the browser's window is measured against the box a fixed element is laid out in**, by putting one there, as [`the-payment-tab.spec.ts`](../../../front-end/e2e/the-payment-tab.spec.ts) does: headless Chromium's scroll bar gutter takes 15px from that box which `clientWidth` still counts.
+
 **A drag inside a drawer waits for the drawer to be done sliding in** (`toBeInViewport({ ratio: 1 })`), or its middle lies past the window's edge, as [`the-door-on-a-phone.spec.ts`](../../../front-end/e2e/the-door-on-a-phone.spec.ts) does before its touch scroll.
 
 **A spec that looks for a word on the page reads the page's text one text node a line**, since `textContent` runs neighbouring elements together: "Table A 1" then "Not yet" read "1Not yet", where the word does not stand alone.
@@ -444,6 +457,22 @@ Its Assignment options card once cut its second option off by 30px inside a scro
 It runs one test a window size, since each opens all ten screens and both sizes in one test took two thirds of its 30 seconds.
 
 **An import dialog that a jump between markets closed stays hidden while the frame draws the other market**, so [`the-first-import-offers-the-reviewers.spec.ts`](../../../front-end/e2e/the-first-import-offers-the-reviewers.spec.ts) asserts the fresh Upload step first, then waits two frames for an answer just in to draw what it would, and only then that no dialog shows.
+
+**A box scrolled up by a fraction of a pixel rounds to -0, which `toBe` tells from 0**, so [`the-payments-page.spec.ts`](../../../front-end/e2e/the-payments-page.spec.ts) rounds each edge it pins as `Math.round(...) || 0`.
+
+**A width that words must fit is read with `getBoundingClientRect`**, since `clientWidth` rounds and words can be cut by a fraction of a pixel, as [`the-rules-table-lines-up.spec.ts`](../../../front-end/e2e/the-rules-table-lines-up.spec.ts) reads a select's.
+
+**A change that must show as one does not land on the value already saved**: the fixture market's max-per-vendor is clamped to its one date, so changing it can give the value it had, and [`the-result-knows-what-it-was-made-from.spec.ts`](../../../front-end/e2e/the-result-knows-what-it-was-made-from.spec.ts) changes the half-table proportion instead.
+
+**Behind an open dialog the page is `inert`, which hit-testing passes through**, so a probe of what is painted on top lifts the marks, calls `elementFromPoint` and puts them back, as [`the-review-tools-hold-still.spec.ts`](../../../front-end/e2e/the-review-tools-hold-still.spec.ts) does.
+
+**A control that must answer to the keyboard is reached with Tab**, not by a script's `focus()`, as [`the-sideways-strips-shade-their-ends.spec.ts`](../../../front-end/e2e/the-sideways-strips-shade-their-ends.spec.ts) walks to the strip's last tab.
+
+**A screen or a state the walk of the screens never draws is checked in the spec that draws it.**
+No walk of every control sees a market started from a file, so [`the-questions-come-from-the-file.spec.ts`](../../../front-end/e2e/the-questions-come-from-the-file.spec.ts) asks `namelessControls` of its Questions step, whose new controls are named by the words they show.
+No walk reaches a question long enough to fold, and `expectAccessible` leaves contrast out, so the same spec sweeps the fold's text for AA.
+It measures that list at a phone's width in a plain window: the Questions tab keeps the desk's 1000px floor in a phone's window (`fitsAPhone`), so the page scrolls sideways there, list or no list, and a phone's own emulation widens its layout to that floor.
+A plain window of that width measures the same column, where the list must add nothing to the page's width.
 
 ## Chasing a flake
 

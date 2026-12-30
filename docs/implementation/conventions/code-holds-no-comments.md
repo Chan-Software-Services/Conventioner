@@ -64,10 +64,11 @@ A Python function, method or class whose body was only its docstring keeps a val
 
 ## What the baseline still holds
 
-The cleanup pull requests take the old comments out one directory at a time, and the last holds only the comments a program reads.
+The old comments are gone.
+What the baseline still holds is in three files, each comment there because a program reads it or a licence asks for it.
 
-- `front-end/src/assets/base.css` keeps its same-line token notes, which `front-end/scripts/design-md.ts` reads as the notes of `DESIGN.md`'s tokens ([ADR 0048](../../adr/0048-the-design-contract-is-generated-from-the-css.md)).
-  A change that has the generator compute or read them from data would remove them; until then each is held in the baseline's count of that file.
-- `front-end/src/components/icons/IconCheck.vue` and `front-end/src/components/icons/IconKeyboard.vue` keep the `/*! @license lucide-static ... */` banner that opens each (5 of the 6 lines the baseline holds for each), which the checker counts since it holds neither `SPDX-License-Identifier:` nor opens with `Copyright`: [ADR 0015](../../adr/0015-the-app-owns-its-components.md) keeps them as the ISC notice, and the build keeps them in the bundle.
+- `front-end/src/assets/base.css` (70 lines) keeps its same-line token notes, which `front-end/scripts/design-md.ts` reads as the notes of `DESIGN.md`'s tokens ([ADR 0048](../../adr/0048-the-design-contract-is-generated-from-the-css.md)).
+  A change that has the generator compute or read them from data would remove them; until then they stay.
+- `front-end/src/components/icons/IconCheck.vue` and `front-end/src/components/icons/IconKeyboard.vue` (5 lines each) keep the `/*! @license lucide-static ... */` banner that opens each one's script, which the checker counts since it holds neither `SPDX-License-Identifier:` nor opens with `Copyright`: [ADR 0015](../../adr/0015-the-app-owns-its-components.md) keeps them as the ISC notice, and the build keeps them in the bundle.
 
-A comment a later cleanup could not move is added here with its reason.
+A comment that cannot leave is added here with its reason.

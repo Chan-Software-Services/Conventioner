@@ -17,6 +17,7 @@ describes:
   - front-end/scripts/e2e-shard-timings.json
   - front-end/scripts/e2e-shards.ts
   - front-end/scripts/no-eval.ts
+  - front-end/vite.config.ts#VUEDRAGGABLE_SOURCE
   - front-end/vite.config.ts#noDevModules
   - scripts/affected-specs.py#ci_decision
   - scripts/affected-specs.py#shard_count
@@ -186,7 +187,9 @@ The script exits 0 when it reported, 1 when a page of runs could not be read (pa
 Within a shard the tests share one database; never across shards.
 Each shard runs its hand in two passes ([`front-end/scripts/e2e-shards.ts`](../../../front-end/scripts/e2e-shards.ts)): first the spec files of the `chromium-serial` project, the serial list's ([`front-end/e2e/serialSpecs.ts`](../../../front-end/e2e/serialSpecs.ts)), which share state a second worker would change under them, at one worker, then the rest at two (`E2E_WORKERS`, which only the shards set; the config's one when unset), and merges the two passes' reports into the one the `e2e` job reads.
 Both passes run whatever the first's result, so one failed serial spec never hides the rest of the hand, and the shard fails with the first pass that failed.
-Each pass keeps its own HTML report and traces, in `playwright-report/<pass>/` and `test-results/<pass>/`, so the failure artifact holds both; `test-results/e2e-phases.json` holds each pass's file count, wall seconds and exit status, and the shard's log a line for each pass (`e2e shard <n>/<total>: the serial pass, <files> files, took <s> s`).
+Each pass keeps its own HTML report and traces, in `playwright-report/<pass>/` and `test-results/<pass>/`, so the failure artifact holds both, each a folder of its own since Playwright empties a run's output folders before it starts.
+Each pass's JSON report is `test-results/results-<pass>.json`, outside the pass's output folder so Playwright never empties it, and the script removes it before the pass starts, so a pass that ends before its JSON reporter writes leaves none rather than an earlier run's.
+`test-results/e2e-phases.json` holds each pass's file count, wall seconds and exit status, and the shard's log a line for each pass (`e2e shard <n>/<total>: the serial pass, <files> files, took <s> s`).
 A spec joins the serial list by [E2E patterns](e2e-patterns.md#specs-that-need-the-stack-to-themselves)' rule.
 
 ## Which suite a run runs
@@ -299,11 +302,13 @@ Promotion reads a trial commit's run: [`promote_check.py`](../../../scripts/prom
 Each `e2e-shard` job runs [`front-end/scripts/e2e-shards.ts`](../../../front-end/scripts/e2e-shards.ts) `--shard=<n>/<shards>`, not Playwright's `--shard`.
 Playwright's `--shard` cuts the alphabetical list of spec files into runs of equal test count, whatever the tests cost (with `fullyParallel: false` a spec file is never split), so on the first six-shard run the three people-at-scale files, whose names sort together, all landed on one shard: 24 minutes of tests on it, 6 on another, and 28 minutes for the workflow.
 The script lists the suite with `playwright test --list`, deals the spec files heaviest first, each to the shard with the least wall time so far, by [the timings](#the-timings-refresh-themselves), and runs its own hand in alphabetical order, in the two passes [CI](#ci) describes.
+It resolves the committed timings' path when it reads them, not when it is imported, so a unit test can import it.
 A file weighs its share of its shard's wall time: a file of the serial list its seconds, since the serial pass runs one file at a time, and any other its seconds over the parallel pass's workers, the list's `config.workers` (`E2E_WORKERS`), since that pass runs that many at once.
 One deal over both passes' files evens each shard's two passes summed, which a deal per pass would not: it would even each pass, but not their sum.
 With no serial file and one worker it deals by the timings alone.
 The hands depend only on the list, the timings, the serial list and the workers, so every runner given the same ones deals the same hands and each spec file is in exactly one (`src/__tests__/e2eShards.test.ts`); before it runs, the script lists its hand again through the filters it passes and fails the shard if Playwright selects any other set of files.
 `fileFilter` writes each filter as a `/source/` regular expression anchored at both ends, since Playwright reads a command-line filter as a regular expression over the file's absolute path, so a bare `tables.spec.ts` would run `the-tables.spec.ts` too.
+It escapes the slashes of the path with the rest, since the filter is a `/source/`.
 A spec file with no timing yet weighs the median of those measured, divided as any other file is.
 With `--specs=<file>`, a JSON list of spec files, which CI passes on [a pull request that named specs](#what-a-pull-requests-e2e-run-runs), it deals that list alone, by the same weights, and fails before it runs anything on a name Playwright does not list, naming each, as for a spec file that holds no test.
 A shard that fails on such a name, or because its filters select another set, writes its deal record all the same, so its artifact says what it was asked to deal.
@@ -312,7 +317,7 @@ Its command-line tests of a shard and of a refresh run a copy of the script in a
 
 ### The timings refresh themselves
 
-The timings are each spec file's seconds, the summed duration of every attempt of every test in it, from CI's own reports; no one refreshes them by hand.
+The timings are each spec file's seconds, the summed duration of every attempt of every test in it (a retry takes the shard's time too), from CI's own reports; no one refreshes them by hand.
 
 - **Published.**
   On a push to `dev` or a trial commit, whose five shards all passed, the `e2e` job blends the timings the run dealt by with the seconds it measured, 0.3 of this run to 0.7 of the earlier timings (`BLEND_WEIGHT`), a file new to the timings taking its measure alone, and uploads them as the `e2e-shard-timings` artifact.
@@ -337,7 +342,7 @@ The timings are each spec file's seconds, the summed duration of every attempt o
   A re-run of the whole run then deals again by the same artifact.
 - **Read.**
   Each shard's log names the timings it dealt by, the minutes of wall time the weights give its hand and how many of its files are serial (`e2e shard 3/5: 57 of 284 spec files, 3 serial, about 16.4 minutes by <source>`), and marks each serial file of its hand.
-  The `e2e` job's summary opens with what ran and by which timings, "Every spec file the suite lists ran, dealt by <source>." or "The <n> spec files the test map named, of the <M> the suite lists, ran, dealt by <source>.", or, when the check found a problem, only "Dealt by <source>."; the source is each source and its shards when they differ; then for each shard its seconds of tests and the wall seconds of its serial pass and its parallel pass, from its `e2e-phases.json` (a dash for a pass it did not run, or a shard with no phases file); the spread between the fastest and the slowest shard is over the two passes summed when every shard has phases, else over the seconds of tests.
+  The `e2e` job's summary opens with what ran and by which timings, "Every spec file the suite lists ran, dealt by <source>." or "The <n> spec files the test map named, of the <M> the suite lists, ran, dealt by <source>.", or, when the check found a problem, only "Dealt by <source>.", since the files the shards were said to deal may never have run; the source is each source and its shards when they differ; then for each shard its seconds of tests and the wall seconds of its serial pass and its parallel pass, from its `e2e-phases.json` (a dash for a pass it did not run, or a shard with no phases file); the spread between the fastest and the slowest shard is over the two passes summed when every shard has phases, else over the seconds of tests.
 
 The committed file is the fallback, and `scripts/affected-specs.py` reads it.
 It was refreshed last from twelve whole runs on `dev` and the merge queue, 44525439048 to 44721661345, blended oldest first as CI publishes them; to refresh it again, download each run's reports into a folder of its own and give the folders oldest first, the newest a whole run:
@@ -461,6 +466,7 @@ The first fix to try is a lazily loaded route or component, which keeps the code
 **CI fails a build any of whose JavaScript calls `eval` or the `Function` constructor.**
 The front end's [Content-Security-Policy](../conventions/security-invariants.md#security-headers) has no `'unsafe-eval'`, so the browser refuses such a call, and a refusal in production reaches Sentry, once the build sets `VITE_SENTRY_DSN`, only as a policy violation, after it has broken the tab it ran in ([error tracking](../modules/error-tracking.md#the-front-end)): the build is where a new one is caught first.
 [`front-end/scripts/no-eval.ts`](../../../front-end/scripts/no-eval.ts) (`npm run no-eval`, after `npm run build-only`) reads every `.js` file under `dist/assets/`, prints each call with its file and a little context, and exits non-zero on any; it runs right after the bundle budget, on the same build, in `frontend-lint-and-types` and in `nm-test.sh`.
+A call counts when `eval(` or `Function(` stands on its own, `new Function(` included, not as a member's call, nor as a regular expression's group such as `/Function(?:Expression)/`.
 The first one it would have caught was vuedraggable's UMD build, whose bundled core-js finds the global object with `Function('return this')()` and whose `require("vue")` pulled in a second Vue with its template compiler; `vite.config.ts` resolves `vuedraggable` to the ES source the package publishes beside its builds, which has neither.
 
 ## No development page in the build

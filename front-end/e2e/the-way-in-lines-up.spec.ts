@@ -1,14 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
-/**
- * The bar's sheet and the password pages line up (items 10 and 11 of bug 43; E26/F10/S01; T161).
- *
- * Sign out sat a few pixels off the rows above it, shorter, with a wider divider, and read in
- * another font and ink than they did. The password pages were Title Case, with a left-aligned
- * title over a centred subtitle and an input whose right border was painted over by the input
- * inside it.
- */
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const box = async (locator: Locator) => {
@@ -52,8 +44,6 @@ async function readsLikeSignIn(page: Page, path: string) {
   expect((await box(description)).x).toBe((await box(title)).x);
   expect(await description.evaluate((el) => getComputedStyle(el).textAlign)).not.toBe('center');
 
-  // Every field is whole: its border box reaches the submit button's edge and no further, and
-  // nothing inside it paints past that border.
   const submit = await box(page.locator('button[type="submit"]'));
   for (const field of await page.locator('input').all()) {
     const holder = field.locator('xpath=ancestor-or-self::*[contains(@class, "field")][1]');
@@ -62,7 +52,6 @@ async function readsLikeSignIn(page: Page, path: string) {
     expect(Math.round(outer.x + outer.width)).toBe(Math.round(submit.x + submit.width));
     expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
   }
-  // Each field is named by a label, not by a placeholder that goes when typing starts.
   for (const field of await page.locator('input').all()) {
     const id = await field.getAttribute('id');
     await expect(page.locator(`label[for="${id}"]`)).toHaveCount(1);

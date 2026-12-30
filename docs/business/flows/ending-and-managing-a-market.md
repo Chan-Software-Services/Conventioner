@@ -228,6 +228,7 @@ Covered by:
 - `the-markets-history.spec.ts` for a long record of its changes, in their box
 - `the-organizations-default.spec.ts` for the copy again
 - [`the-permissions-section.spec.ts`](../../../front-end/e2e/the-permissions-section.spec.ts) (a group's title nearer its rows than the group above, at 1280 and 390; the dialog's height, its confirmations, focus and Manage market's scroll on closing, and a reader's keys)
+  The dialog reads its record of changes after it opens, so the spec waits for their box before it scrolls the body: a box that arrives later grows beneath the scroll and brings the bottom shade back.
 
 ## L4. Rename a market
 
