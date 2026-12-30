@@ -222,7 +222,7 @@ test.describe('The layout detectors', () => {
     expect(of(found, 'small-target').map((f) => f.el)).toEqual(['p > a[own]']);
   });
 
-  test('a button set as words in a sentence, underlined or disabled, is exempt as a link is, and any other there is a target', async ({
+  test('a button set as words in a sentence, underlined or disabled, is exempt as a link is, and one with a border, a sign with no underline or one on a line of its own is a target', async ({
     page,
   }) => {
     const asWords = 'display: inline; padding: 0; border: 0; background: none';
