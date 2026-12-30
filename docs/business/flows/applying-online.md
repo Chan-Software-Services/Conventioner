@@ -45,6 +45,16 @@ What a signed-in vendor is shown in each state of the market is decided in `vend
 The market page ([`MarketPublicView.vue`](../../../front-end/src/views/MarketPublicView.vue)) makes the vendor page's read itself and keeps the answer in the view, not in the store, which it asks only whether this tab is signed in for the market.
 The app's one `RouterView` is unkeyed (ADR 0036 rejected keying it), so a move in the app from one market's page to another's keeps the market page: it takes back what it told the bar, forgets the first market and reads the second afresh, dropping a read that answers for the first, and a move off the page reads nothing.
 
+Both pages draw their head through [`BandedPage`](../../../front-end/src/components/BandedPage.vue), so that a vendor meets the organizer's look before anything else ([an organization's colour](../../design-system.md#an-organizations-colour)).
+With a colour or a logo, a band holds the logo where there is one, the market's name, the organization's name and, on the market page, the dates.
+The vendor page's band is lower, and its dates, its link to the map and who is signed in stand under it.
+With a colour the page under the band takes the pale ground and its content stands on one white card; a logo alone brings neither.
+With neither colour nor logo both pages name no organization.
+A page that is first loading, failed or not found has no band.
+The vendor page keeps its head, the market's name and dates, in the band where the look draws one, while it reads the vendor's answers after they sign in on it.
+The market page draws the public map with no band and no colour.
+The main buttons take the colour ([an organization's colour](../../design-system.md#an-organizations-colour)).
+
 ## H3. Vendors apply online
 
 **Status:** Works (re-walked live on 2026-10-03; the sign-in and what a vendor reads read from the code as of T202: `front-end/src/views/VendorPage.vue`, `front-end/src/utils/vendorPage.ts`, `front-end/src/utils/applicantOutcome.ts`).
@@ -202,6 +212,8 @@ A code that lands while the same vendor is already signed in for that market lea
 [`VendorPage.vue`](../../../front-end/src/views/VendorPage.vue) reads the vendor's own page when a vendor comes to be signed in for its market, by a watch of the address the store's sign-in holds, not on an event from the sign-in section: signing in takes that section out of the page, and an event from a section already gone is never heard.
 A renewal of the same vendor's sign-in changes no address, so the page reads nothing again and keeps what was typed.
 When another vendor's sign-in comes to stand while the page is drawn or its own read is out, the page goes back to loading before it draws again, so nothing of the earlier vendor stays on screen, and reads again; of two such reads out, the later alone settles what the page shows.
+A move to another market's vendor page takes back what the page told the app bar of the market left, clears the messages it showed for that market, goes back to loading and reads the second market afresh, dropping an answer for the first.
+A sign-out still under way when the page moves settles only the market it left: its draft and session go only while they are that market's, and the page the move reaches neither waits on that request nor shows its failure.
 Its "Signed in as" line puts the space before the bracketed address inside the interpolation, since the template's own whitespace there is condensed away.
 
 ## The rules it obeys

@@ -44,16 +44,21 @@ const marketHere = computed(() => {
   const id = route.params.marketId;
   return typeof id === 'string' ? id : null;
 });
-const nameHere = computed(() =>
-  props.market?.id === marketHere.value ? (props.market?.name ?? null) : null,
-);
+const marketRead = computed(() => (props.market?.id === marketHere.value ? props.market : null));
+const nameHere = computed(() => marketRead.value?.name ?? null);
+const logoHere = computed(() => {
+  const look = marketRead.value?.organizationLook;
+  return look?.logoVersion
+    ? { organizationName: look.organizationName, version: look.logoVersion }
+    : null;
+});
 const readHasEnded = computed(
   () => !props.market && (status.value === 'missing' || status.value === 'failed'),
 );
 watch(
-  [marketHere, nameHere, readHasEnded],
-  ([marketId, name, ended]) =>
-    marketShown(thisFrame, marketId === null || ended ? null : { marketId, name }),
+  [marketHere, nameHere, logoHere, readHasEnded],
+  ([marketId, name, logo, ended]) =>
+    marketShown(thisFrame, marketId === null || ended ? null : { marketId, name, logo }),
   { immediate: true },
 );
 onBeforeUnmount(() => marketShown(thisFrame, null));

@@ -12,6 +12,7 @@ describes:
   - front-end/e2e/helpers/exampleCollegeMarket.ts
   - front-end/e2e/helpers/grantMarketRole.ts
   - front-end/e2e/helpers/invitations.ts
+  - front-end/e2e/helpers/organizationLook.ts
   - front-end/e2e/helpers/putVerdict.ts
   - front-end/e2e/helpers/saveApplicationForm.ts
   - front-end/e2e/helpers/savePlan.ts
@@ -134,6 +135,15 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - what an organizer has the moment the new-market dialog closes
   - its review setup undecided, as a new market's is
 
+**`seedOrganizationMarket()`** ([file](../../../front-end/e2e/helpers/organizationLook.ts))
+
+- Leaves: an approved organization wearing the look given, `colour`, `logoPath`, both or neither, and a `form` market of it in draft
+- Notes:
+  - makes an organization of its run's own, so the shared fixture organization never takes a look
+  - makes an owner for it, or takes the one an earlier seed answered, for a second organization of theirs
+  - answers the owner's sign-in, which the spec signs in with
+  - writes the look, when it is given one, through `PUT /organizations/{id}/look`
+
 **`seedPhaseMarket()`, `seedFormlessPhaseMarket()`** ([file](../../../front-end/e2e/helpers/seedPhaseMarket.ts))
 
 - Leaves: a draft that may open applications: a complete plan, and a two-field form or none
@@ -244,6 +254,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - a `form` one left a draft with `draft: true`, to be opened from the rail
 - Notes:
   - `fields` gives its form its own questions
+  - `orgId` puts it in that organization, which the signed-in user runs, rather than their first
   - its own two fields (`APPLICATION_FIELDS`) are required, so a save that skipped validation would be noticed
   - its review setup decided before it opens, the drafts' too, unless `reviewSetupUndecided: true`
   - it creates no application
@@ -343,6 +354,7 @@ Each helper is one block, what it leaves and its notes, one note a line; a new h
   - the form's three short text questions, a business name, a website and an Instagram handle, answered by most vendors in the shapes the map cleans, one answering none and one giving an email address as their business name
 - Reckons today and tomorrow from one instant, tomorrow as the next day on the calendar after it, and answers that instant as `seededAt`, at which a spec holds its pages' clock so they open on today; it once read the clock twice, so a seed that ran across midnight got days two apart
 - With `publicMap: true`, the map turned on through the Public map card's own write, its three questions chosen
+- With `orgId`, in that organization, which the signed-in user runs, rather than their first
 - With `inAssignment: true`, it stops in `assignment` once today's and tomorrow's seats are given: no location laid out, its sections' counts as Section setup typed them, its results not out and nobody checked in, so a spec starts a layout past Draft and publishes itself (the phase's journey, `a-market-past-draft-gets-a-public-map.spec.ts`)
 - Notes:
   - answers the vendors (`DAY_MAP_VENDORS`), their seats and answers, the halls and their ids, and `personalMarkers`, every name, address and note a public page must never show

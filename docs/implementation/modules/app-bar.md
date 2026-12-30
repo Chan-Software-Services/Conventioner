@@ -50,6 +50,7 @@ On Markets the link says nothing of being current, `aria-current-value="false"`,
 
 **Markets and Organizations are links in a `nav` named "Main", and Approvals a third for Conventioner's site admin alone.**
 Each is the band's full height; the current one is `--brand-words`, semibold, with a 2px underline over the band's line, and carries `aria-current="page"`.
+In a market's workspace `--brand-words` is [its organization's colour](../../design-system.md#an-organizations-colour), when it has one; everywhere else the bar sets the token back to the green on itself (`.app-bar-outside-market`).
 Every link holds its heavier words' width open, so moving between the places never nudges the link beside it.
 A link's words take `line-height: normal`, the line box `main.css` gives a control, so they stand level with the account button's words.
 
@@ -75,8 +76,16 @@ Its target is 44px square from the window's edge, and the arrow's own line ([`Ic
 A long name gives way between the arrow and the menu button and pushes neither out, at 390 and at 320.
 The arrow and the Markets link both go through the router, so [unsaved work asks](../conventions/unsaved-work-asks-before-it-is-dropped.md) as it does for any link.
 
+**Before the name stands the logo of the market's organization, when it has one** (T1118): [`OrganizationLogo`](../../../front-end/src/components/OrganizationLogo.vue) without its tile, 32px and contained, `--space-2` before the name, after the arrow on a phone, its text alternative the organization's name.
+It neither shrinks nor wraps, so a long name is what gives way.
+The bar loads the logo's component only once a frame has told it of a logo, so a visitor, and an organizer in the market of an organization with none, load nothing more.
+A space of the logo's size holds its place while the component and then the picture arrive, so the name does not move.
+A logo that cannot be read gives the place up, and so does a component that cannot be loaded.
+[`the-workspace-wears-the-look.spec.ts`](../../../front-end/e2e/the-workspace-wears-the-look.spec.ts) holds the top of a market's workspace, logo and [colour](../../design-system.md#an-organizations-colour), at a desk, at 1000px and on a phone.
+
 **The frame tells the bar its market; the bar never imports the market store**, which would put the store in the code every page loads first.
-[`MarketFrame`](../../../front-end/src/components/MarketFrame.vue) calls `marketShown` in [`currentPlace.ts`](../../../front-end/src/utils/currentPlace.ts) with a symbol of its own, the route's market id and the name, or no name while the market is read, and the bar draws what `shownMarketFor` answers for the route it is on.
+[`MarketFrame`](../../../front-end/src/components/MarketFrame.vue) calls `marketShown` in [`currentPlace.ts`](../../../front-end/src/utils/currentPlace.ts) with a symbol of its own, the route's market id, the name, or no name while the market is read, and its organization's logo, or none, and the bar draws what `shownMarketFor` answers for the route it is on.
+The bar asks for a logo at `/markets/<id>/organization-logo` with the logo's version in the query, so a replaced logo is read afresh.
 A frame takes back only what it told, since the next screen's frame mounts before the last one unmounts: were it one shared value, the leaving frame would clear the name the arriving one had just given.
 
 **While the market is read a muted block holds the name's place** (`market-bar-loading`), the arrow before it on a phone.
