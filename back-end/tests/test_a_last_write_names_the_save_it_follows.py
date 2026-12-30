@@ -62,6 +62,24 @@ class TestTheSaveThatMadeARevisionIsNamedOnIt:
 
         assert "saveId" not in _stored(at_revision_three)
 
+    @pytest.mark.parametrize("unreadable", [7, [SAVE_OUT]])
+    def test_a_stored_save_id_the_server_cannot_read_counts_as_none(
+            self, client, market, unreadable):
+        _with_plan(market, floorplans=[_floorplan(revision=3, saveId=unreadable)])
+
+        _saved(_send(client, _floorplan(), 3, save_id=SAVE_OUT))
+
+        held = _stored(market)
+        assert (held["revision"], held["saveId"]) == (4, SAVE_OUT)
+
+    @pytest.mark.parametrize("unreadable", [7, [SAVE_OUT]])
+    def test_a_posted_save_id_the_server_cannot_read_counts_as_none(
+            self, client, at_revision_three, unreadable):
+        floorplan = _saved(_send(client, _floorplan(saveId=unreadable), 3))
+
+        assert floorplan["revision"] == 4
+        assert "saveId" not in _stored(at_revision_three)
+
     def test_another_layouts_save_keeps_this_ones(self, client, market):
         _with_plan(market, floorplans=[
             _floorplan(revision=3),

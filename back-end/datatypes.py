@@ -960,6 +960,11 @@ class FloorplanObject(BaseModel):
     starting_counts: List[StartingCount] = []
     follows_plan: bool = False
 
+    @field_validator("save_id", mode="before")
+    @classmethod
+    def _an_unreadable_save_id_is_none(cls, value):
+        return value if isinstance(value, str) else None
+
 
 class FloorplanTemplate(BaseModel):
     id: str = Field(default_factory=new_id)
