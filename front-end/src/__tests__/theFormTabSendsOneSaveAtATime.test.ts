@@ -195,6 +195,24 @@ function marketChanged() {
     response: { status: 409, data: { error: SENTENCE, code: MARKET_CHANGED_CODE } },
   });
 }
+function formLockedRefusal() {
+  return Object.assign(new AxiosError('refused'), {
+    response: { status: 409, data: { error: LOCK } },
+  });
+}
+function holdMarketRead() {
+  const served = api.get.getMockImplementation()!;
+  let answer: () => void = () => {};
+  api.get.mockImplementation((url: string) =>
+    url === `/markets/${MARKET_ID}`
+      ? new Promise((resolve) => (answer = () => resolve(served(url))))
+      : served(url),
+  );
+  return async () => {
+    answer();
+    await flushPromises();
+  };
+}
 function offline() {
   return Object.assign(new AxiosError('Network Error'), { code: 'ERR_NETWORK' });
 }
@@ -582,7 +600,10 @@ describe('"Save form" pressed from the keyboard keeps the focus', () => {
       button.click();
       await flushPromises();
       if (typedWhileOut) await editQuestions(wrapper, form(typedWhileOut));
+      button.dispatchEvent(new FocusEvent('blur'));
       await puts.answer();
+      button.dispatchEvent(new FocusEvent('blur'));
+      await flushPromises();
 
       expect(document.activeElement).toBe(button);
       expect(button.disabled).toBe(false);
@@ -650,6 +671,59 @@ describe('"Save form" pressed from the keyboard keeps the focus', () => {
     await flushPromises();
     expect(document.activeElement).toBe(button);
     expect(button.getAttribute('aria-disabled')).toBeNull();
+    wrapper.unmount();
+  });
+
+  it('holds it while the market is still read again after the form was', async () => {
+    serve(form([SHOP]));
+    formApi.mockResolvedValue(formRead(form([SHOP]), 4));
+    const puts = heldPuts();
+    const wrapper = await mountOnFormTab({}, document.body);
+    await openStep(wrapper, 'questions');
+    await editQuestions(wrapper, form([SHOP, WEBSITE]));
+    const button = saveButton(wrapper).element as HTMLButtonElement;
+    button.focus();
+    const answerMarketRead = holdMarketRead();
+
+    button.click();
+    await flushPromises();
+    await puts.refuse(formLockedRefusal());
+
+    expect(formReads()).toBe(2);
+    button.click();
+    await flushPromises();
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+
+    await answerMarketRead();
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute('aria-disabled')).toBeNull();
+    wrapper.unmount();
+  });
+
+  it('holds it until the last of two reads after two refusals has ended', async () => {
+    serve(form([SHOP]));
+    formApi.mockResolvedValue(formRead(form([SHOP]), 4));
+    const puts = heldPuts();
+    const wrapper = await mountOnFormTab();
+    await openStep(wrapper, 'questions');
+    await editQuestions(wrapper, form([SHOP, WEBSITE]));
+    const answerMarketRead = holdMarketRead();
+    await saveButton(wrapper).trigger('click');
+    await flushPromises();
+    await puts.refuse(formLockedRefusal());
+    await openStep(wrapper, 'essentials');
+    await tick(wrapper, 'a');
+    formApi.mockReturnValue(new Promise(() => {}));
+    await puts.refuse(marketChanged());
+    expect(api.put).toHaveBeenCalledTimes(2);
+    expect(formReads()).toBe(3);
+
+    await answerMarketRead();
+    await openStep(wrapper, 'questions');
+
+    expect(saveButton(wrapper).attributes('aria-disabled')).toBe('true');
     wrapper.unmount();
   });
 });

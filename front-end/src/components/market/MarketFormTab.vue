@@ -54,7 +54,8 @@ const formRevision = ref<number | null>(null);
 const formErrorMessage = ref<string | null>(null);
 const formLoadStatus = ref<'loading' | 'loaded' | 'error'>('loading');
 const formLoadError = ref<string | null>(null);
-const takingBackARefusal = ref(false);
+const rereadsAfterARefusal = ref(0);
+const takingBackARefusal = computed(() => rereadsAfterARefusal.value > 0);
 const formLockReason = computed(
   () =>
     market.value?.applicationFormLockReason ||
@@ -174,7 +175,8 @@ const canSaveForm = computed(
     formEditable.value &&
     formIncompleteHint.value === null &&
     formValidationError.value === null &&
-    formSaveStatus.value !== 'saving',
+    formSaveStatus.value !== 'saving' &&
+    !takingBackARefusal.value,
 );
 
 const saveFormButton = useTemplateRef<HTMLButtonElement>('saveFormButton');
@@ -284,14 +286,14 @@ async function takeBackAfterARefusal(sentence: string) {
 
 async function rereadAfterARefusal(err: unknown) {
   if (getApiErrorStatus(err) !== 409) return;
-  takingBackARefusal.value = true;
+  rereadsAfterARefusal.value += 1;
   try {
     await Promise.all([
       isMarketChanged(err) ? Promise.resolve() : marketStore.refresh(),
       loadApplicationForm(),
     ]);
   } finally {
-    takingBackARefusal.value = false;
+    rereadsAfterARefusal.value -= 1;
   }
 }
 
@@ -308,6 +310,10 @@ function handleToggleUnasked(key: string, unasked: boolean) {
   ticks += 1;
   saveLeftQuestionsUnsaved.value = false;
   formAutosave.edited();
+}
+
+function handleSaveButtonBlur() {
+  saveButtonFocused.value = document.activeElement === saveFormButton.value;
 }
 
 async function saveApplicationForm() {
@@ -561,7 +567,7 @@ watch(formLocked, (locked, wasLocked) => {
               :aria-disabled="saveButtonHeld || undefined"
               @click="saveApplicationForm()"
               @focus="saveButtonFocused = true"
-              @blur="saveButtonFocused = false"
+              @blur="handleSaveButtonBlur"
               data-testid="form-builder-save-button"
             >
               {{ formSaveStatus === 'saving' ? SAVING : 'Save form' }}
