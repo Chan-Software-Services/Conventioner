@@ -69,35 +69,35 @@
   font-weight: 400;
 }
 
-.btn--primary:hover:not(:disabled) {
+.btn--primary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--brand-fill-hover);
 }
 
-.btn--primary:active:not(:disabled) {
+.btn--primary:active:not(:disabled, [aria-disabled='true']) {
   background: var(--brand-fill-pressed);
 }
 
-.btn--secondary:hover:not(:disabled) {
+.btn--secondary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--mm-white-hover);
 }
 
-.btn--secondary:active:not(:disabled) {
+.btn--secondary:active:not(:disabled, [aria-disabled='true']) {
   background: var(--mm-white-pressed);
 }
 
-.btn--destructive:hover:not(:disabled) {
+.btn--destructive:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--mm-grey-hover);
 }
 
-.btn--destructive:active:not(:disabled) {
+.btn--destructive:active:not(:disabled, [aria-disabled='true']) {
   background: var(--mm-grey-pressed);
 }
 
-.btn--secondary.btn--destructive:hover:not(:disabled) {
+.btn--secondary.btn--destructive:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--mm-white-hover);
 }
 
-.btn--secondary.btn--destructive:active:not(:disabled) {
+.btn--secondary.btn--destructive:active:not(:disabled, [aria-disabled='true']) {
   background: var(--mm-white-pressed);
 }
 
@@ -109,15 +109,16 @@
   font-weight: 600;
 }
 
-.btn[aria-pressed='true']:hover:not(:disabled) {
+.btn[aria-pressed='true']:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--on-fill-hover);
 }
 
-.btn[aria-pressed='true']:active:not(:disabled) {
+.btn[aria-pressed='true']:active:not(:disabled, [aria-disabled='true']) {
   background: var(--on-fill-pressed);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   background: var(--mm-beige);
   color: var(--mm-text-muted-on-beige);
   border-color: var(--mm-border);
@@ -125,7 +126,8 @@
   cursor: not-allowed;
 }
 
-.btn[aria-pressed='true']:disabled {
+.btn[aria-pressed='true']:disabled,
+.btn[aria-pressed='true'][aria-disabled='true'] {
   border-color: var(--mark);
   font-weight: 600;
 }
