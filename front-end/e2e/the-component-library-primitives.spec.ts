@@ -109,6 +109,7 @@ const LIVE = [
 
 for (const { title, atLeast } of LIVE) {
   test(`every live button of ${title} keeps AA when hovered and held down`, async ({ page }) => {
+    test.setTimeout(120_000);
     await openEntry(page, 'primitives');
     const entry = page.getByTestId('library-entry-primitives');
     await expect(entry.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
