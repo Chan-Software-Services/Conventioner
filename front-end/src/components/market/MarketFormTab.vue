@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MarketAction, actionRefusal, mayTake } from '@/utils/marketActions';
 import { whoMayTake } from '@/utils/permissionTable';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useUnsavedWork } from '@/utils/useUnsavedWork';
 import { useAutosave } from '@/utils/useAutosave';
 import { useRoute, useRouter } from 'vue-router';
@@ -177,8 +177,16 @@ const canSaveForm = computed(
     formSaveStatus.value !== 'saving',
 );
 
+const saveFormButton = useTemplateRef<HTMLButtonElement>('saveFormButton');
+const saveButtonFocused = ref(false);
+watch(saveFormButton, () => {
+  saveButtonFocused.value = false;
+});
 const saveButtonHeld = computed(
-  () => formSaveStatus.value === 'saving' || takingBackARefusal.value,
+  () =>
+    formSaveStatus.value === 'saving' ||
+    takingBackARefusal.value ||
+    (saveButtonFocused.value && !canSaveForm.value),
 );
 const saveRowStands = computed(
   () => formEditable.value || (takingBackARefusal.value && !formLocked.value),
@@ -547,10 +555,13 @@ watch(formLocked, (locked, wasLocked) => {
           >
             <button
               v-if="savesHere"
+              ref="saveFormButton"
               class="btn btn--primary done-button"
               :disabled="!canSaveForm && !saveButtonHeld"
               :aria-disabled="saveButtonHeld || undefined"
               @click="saveApplicationForm()"
+              @focus="saveButtonFocused = true"
+              @blur="saveButtonFocused = false"
               data-testid="form-builder-save-button"
             >
               {{ formSaveStatus === 'saving' ? SAVING : 'Save form' }}

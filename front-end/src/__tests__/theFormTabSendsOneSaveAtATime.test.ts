@@ -554,6 +554,73 @@ describe('"Save form" pressed from the keyboard keeps the focus', () => {
     },
   );
 
+  it.each([
+    {
+      landed: 'removed the last question',
+      stored: [SHOP],
+      pressed: [] as FormField[],
+      typedWhileOut: null,
+    },
+    {
+      landed: 'met a new question with no label',
+      stored: [SHOP],
+      pressed: [SHOP, WEBSITE],
+      typedWhileOut: [SHOP, WEBSITE, field('', '', 2)],
+    },
+  ])(
+    'holds it, and only then drops the press, once a save that $landed leaves nothing to save',
+    async ({ stored, pressed, typedWhileOut }) => {
+      serve(form(stored));
+      formApi.mockResolvedValue(formRead(form(stored), 4));
+      const puts = heldPuts();
+      const wrapper = await mountOnFormTab({}, document.body);
+      await openStep(wrapper, 'questions');
+      await editQuestions(wrapper, form(pressed));
+      const button = saveButton(wrapper).element as HTMLButtonElement;
+      button.focus();
+
+      button.click();
+      await flushPromises();
+      if (typedWhileOut) await editQuestions(wrapper, form(typedWhileOut));
+      await puts.answer();
+
+      expect(document.activeElement).toBe(button);
+      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      button.click();
+      await flushPromises();
+      expect(api.put).toHaveBeenCalledTimes(1);
+
+      button.blur();
+      await flushPromises();
+      expect(button.disabled).toBe(true);
+      wrapper.unmount();
+    },
+  );
+
+  it('drops the press on a button drawn again after one that went with the focus on it', async () => {
+    serve(form([SHOP]));
+    formApi.mockResolvedValue(formRead(form([SHOP]), 4));
+    const puts = heldPuts();
+    const wrapper = await mountOnFormTab({}, document.body);
+    await openStep(wrapper, 'questions');
+    await editQuestions(wrapper, form([]));
+    const gone = saveButton(wrapper).element as HTMLButtonElement;
+    gone.focus();
+    gone.click();
+    await flushPromises();
+    await puts.answer();
+
+    await openStep(wrapper, 'essentials');
+    await openStep(wrapper, 'questions');
+
+    const drawnAgain = saveButton(wrapper).element as HTMLButtonElement;
+    expect(drawnAgain).not.toBe(gone);
+    expect(drawnAgain.disabled).toBe(true);
+    expect(drawnAgain.getAttribute('aria-disabled')).toBeNull();
+    wrapper.unmount();
+  });
+
   it('holds it while the form is read again after a refusal', async () => {
     serve(form([SHOP]));
     formApi.mockResolvedValue(formRead(form([SHOP]), 4));

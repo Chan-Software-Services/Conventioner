@@ -110,7 +110,7 @@ The business name, where the screen gives one, and the address under the name st
    A reload keeps the entry it reloaded, so the drawer closes as it would have before the reload.
    A drawer reached by a link or a reload closes onto the page too, never out of the site ([every market page has an address](../../implementation/conventions/every-market-page-has-an-address.md#a-pages-own-state-is-replaced-the-drawers-opening-is-pushed)).
    The drawer opens with focus on "×", and takes it there again when it shows another vendor in place, such as one its History tab names; closing gives focus back to what opened it, a row, a name or a button ([dialogs](../../implementation/conventions/dialogs.md)).
-   A control that goes with what it did, as a payment entry's "..." menu does once the entry is removed, leaves focus inside the drawer, on the control nearest where it stood.
+   A control that goes with what it did, as a payment entry's "..." menu does once the entry is removed, leaves focus inside the drawer: on the next control after where it stood that is not destructive, else on the nearest such control before it, and on "×" when there is none.
    A screen reader meets it as a dialog named by its title, the vendor's name or else their address, a second-level heading over the third-level headings of its notes and tabs.
 
 On Attendance, opening the drawer never checks anyone in, and a first note added there appears under the vendor's row.
