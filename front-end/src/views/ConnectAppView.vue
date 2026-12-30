@@ -215,7 +215,6 @@ const busy = computed(() => answer.sending.value || leaving.value);
   align-items: flex-start;
   gap: var(--space-2);
   min-height: var(--target-min);
-  line-height: var(--leading);
 }
 
 .connect-tick {

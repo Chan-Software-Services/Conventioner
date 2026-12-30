@@ -66,10 +66,22 @@ for (const size of PHONE_AND_DESK) {
         page.getByTestId('connect-never-reads'),
         ...(await page.getByRole('listitem').all()),
       ];
-      const inks = await Promise.all(
-        bodyText.map((block) => block.evaluate((drawn) => getComputedStyle(drawn).color)),
+      const styles = await Promise.all(
+        bodyText.map((block) =>
+          block.evaluate((drawn) => {
+            const { color, lineHeight } = getComputedStyle(drawn);
+            return { color, lineHeight };
+          }),
+        ),
       );
-      expect([...new Set(inks)], "the consent card's body text is one ink").toHaveLength(1);
+      expect(
+        [...new Set(styles.map((style) => style.color))],
+        "the consent card's body text is one ink",
+      ).toHaveLength(1);
+      expect(
+        [...new Set(styles.map((style) => style.lineHeight))],
+        "the consent card's body text has one line spacing",
+      ).toHaveLength(1);
 
       const changes = page.getByTestId('connect-changes');
       const offCentre = await changes.evaluate((box) => {
