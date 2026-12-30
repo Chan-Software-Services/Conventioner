@@ -150,7 +150,7 @@ These stored shapes on this folder's pages have none, sorted by collection:
 - applications, `main_application_id`: [its page](application-document.md#the-fields-that-matter) says it names the main application of a waitlist one, and no code gives it a value
 - applications, `reviewer`: the record of whose share it was, absent on one never dealt
 - applications, `submitted_at`: one imported before the import converted times may hold the file's own text
-- applications, `updated_at` and `verdict_reason`: when and why; nothing asks yet that a `verdict_reason` stands only beside a rule's `verdict_by`
+- applications, `updated_at`, `verdict_at` and `verdict_reason`: when and why; nothing asks yet that a `verdict_reason` stands only beside a rule's `verdict_by`, or that an open application has no `verdict_at` and no person's `verdict_by`
 - [connected apps' collections](connected-apps.md): short-lived requests, and hashes
 - the deletion trail: a record of what was deleted, so what it names is rightly gone
 - history, every field but its market or organization: what was so when it was written, never brought up to date
