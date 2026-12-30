@@ -12,6 +12,7 @@ import {
   chosenColumns,
   columnGroups,
   exportFiltersSummary,
+  exportSearchLabel,
   exportSummary,
   tickedColumn,
   type ExportColumn,
@@ -183,12 +184,15 @@ watch(
         >
           <div class="export-fields">
             <div class="export-field">
-              <label class="field-label" for="vendor-export-search">Name or email</label>
+              <label class="field-label" for="vendor-export-search">
+                {{ exportSearchLabel(filters) }}
+              </label>
               <input
                 id="vendor-export-search"
                 v-model="filters.search"
                 type="search"
                 autocomplete="off"
+                spellcheck="false"
                 class="field"
                 name="vendor-export-search"
                 data-testid="vendor-export-search"
