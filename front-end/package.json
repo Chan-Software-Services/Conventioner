@@ -29,13 +29,13 @@
     "lint:css": "stylelint --max-warnings 0 \"src/**/*.{css,vue}\""
   },
   "dependencies": {
-    "@sentry/browser": "^11.28.0",
+    "@sentry/browser": "^11.29.0",
     "@vueuse/core": "^15.1.0",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "pinia": "^4.1.1",
     "qrcode": "^1.5.4",
     "vue": "^3.5.48",
-    "vue-router": "^5.7.6",
+    "vue-router": "^5.7.7",
     "vuedraggable": "^4.1.0"
   },
   "devDependencies": {
